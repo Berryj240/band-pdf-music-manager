@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Settings Dropbox connected{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>One more step</h1>
+<p>Dropbox has allowed the site's app. Copy this token into the host's environment settings as <code>DBX_REFRESH_TOKEN</code>, then redeploy.</p>
+<div class="panel"><code id="tok">{{ token }}</code></div>
+<div class="actions"><button type="button" id="copy">Copy the token</button></div>
+<p class="muted small">This page is the only place the token is shown. Don't share it: anyone with it can read the settings folder.</p>
+{% endblock %}
+{% block scripts %}<script>
+document.getElementById("copy").onclick = function () {
+  navigator.clipboard.writeText(document.getElementById("tok").textContent).then(function () {
+    document.getElementById("copy").textContent = "Copied";
+  });
+};
+</script>{% endblock %}

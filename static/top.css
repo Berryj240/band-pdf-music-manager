@@ -1,0 +1,54 @@
+/* Band Music Manager: the top of every page (site name, account menu, the jobs along the top).
+   Its own file so the full-screen Annotate page can use it too; colours come from the page's tokens
+   (style.css), with light fallbacks for pages that don't load it. */
+
+.top { background: var(--surface, #fff); border-bottom: 1px solid var(--line, #dde1de); }
+.top-inner { max-width: 960px; margin: 0 auto; padding: 12px 20px 0; display: flex; align-items: center;
+  gap: 12px 24px; flex-wrap: wrap; }
+.top .brand { font-weight: 700; font-size: 19px; color: var(--ink, #1d2421); text-decoration: none;
+  margin-right: auto; min-width: 0; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 10px; }
+/* The site logo (Site admin → Logos): greyscale on white, so it sits on a white tile in dark mode too */
+.top .brand-logo { height: 40px; width: auto; max-width: 120px; object-fit: contain; flex: none;
+  background: #fff; border-radius: 6px; padding: 3px; }
+
+/* The account menu, top right */
+.acct { position: relative; }
+.acct > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; border: 1px solid var(--line, #dde1de); border-radius: 999px; color: var(--ink, #1d2421);
+  font-weight: 700; font-size: 15px; max-width: 60vw; }
+.acct > summary::-webkit-details-marker { display: none; }
+.acct > summary .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct > summary::after { content: "▾"; font-weight: 400; color: var(--muted, #5d6762); }
+.acct[open] > summary { background: var(--accent-soft, #e4efeb); }
+.acct-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 220px;
+  background: var(--surface, #fff); border: 1px solid var(--line, #dde1de); border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14); padding: 6px; display: flex; flex-direction: column; }
+.acct-menu .acct-who { padding: 8px 12px 6px; font-size: 14px; color: var(--muted, #5d6762); overflow-wrap: anywhere; }
+.acct-menu a, .acct-menu button { display: block; width: 100%; text-align: left; padding: 10px 12px;
+  border-radius: 6px; color: var(--ink, #1d2421); text-decoration: none; background: none; border: 0;
+  font: inherit; font-size: 16px; cursor: pointer; }
+.acct-menu a:hover, .acct-menu button:hover { background: var(--accent-soft, #e4efeb); }
+
+/* The jobs */
+.jobs { max-width: 960px; margin: 0 auto; padding: 6px 20px 0; display: flex; gap: 4px 6px; flex-wrap: wrap; }
+.jobs a { color: var(--muted, #5d6762); text-decoration: none; padding: 8px 10px 10px;
+  border-bottom: 3px solid transparent; font-size: 16px; }
+.jobs a:hover { color: var(--ink, #1d2421); }
+.jobs a[aria-current="page"] { color: var(--ink, #1d2421); font-weight: 700; border-bottom-color: var(--accent, #1f5c4f); }
+
+/* Log out: asked first */
+dialog.ask { border: 1px solid var(--line, #dde1de); border-radius: 10px; padding: 22px 24px; max-width: 420px;
+  width: calc(100% - 32px); background: var(--surface, #fff); color: var(--ink, #1d2421); }
+dialog.ask::backdrop { background: rgba(0, 0, 0, 0.35); }
+dialog.ask h2 { margin: 0 0 10px; font-size: 20px; overflow-wrap: anywhere; }
+dialog.ask .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+dialog.ask button { font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--accent, #1f5c4f); background: var(--surface, #fff); color: var(--accent, #1f5c4f); }
+dialog.ask button.go { background: var(--accent, #1f5c4f); color: var(--accent-ink, #fff); }
+
+@media (max-width: 560px) {
+  .top-inner { padding: 10px 16px 0; }
+  .jobs { padding: 4px 10px 0; }
+  .jobs a { padding: 8px 8px 9px; font-size: 15px; }
+  .top .brand-logo { height: 32px; max-width: 90px; }
+}

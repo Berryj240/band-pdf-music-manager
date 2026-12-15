@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ plan.title }}{% endblock %}
+{% block crumbs %}<span class="sep" aria-hidden="true">›</span><span class="here">{{ plan.title }}</span>{% endblock %}
+{% block content %}
+<h1>{{ plan.title }}{% if plan.status == 'archived' %} <span class="tag">Archived</span>{% endif %}</h1>
+{% set real = plan.pieces|reject('divider')|list %}
+<p class="lead">{{ real|length }} piece{{ '' if real|length == 1 else 's' }}{% if plan.include_title %} · title page{% endif %}{% if plan.include_index %} · index page{% endif %} · saved {{ plan.updated|when }}</p>
+
+{% if plan.youtube %}
+<div class="note" id="yt-note">
+  {% if plan.playlist and plan.playlist.url %}<b>YouTube playlist:</b> <a href="{{ plan.playlist.url }}" target="_blank" rel="noopener">{{ plan.playlist.url }}</a>{% if plan.include_title %} (QR code on the title pages){% else %} (tick Title page to put its QR code on the parts){% endif %}{% else %}<b>YouTube playlist:</b> not made yet{% if manage %} (connect YouTube on the Setup page, then save the setlist again){% endif %}.{% endif %}
+  {% if yt_job.message %}<br><span class="small" id="yt-status">{{ yt_job.message }}</span>{% endif %}
+</div>
+{% endif %}
+
+<div class="actions">
+  {% if mine %}<a class="button" href="{{ url_for('builder', ens_id=view.id, plan=plan.title) }}">Edit the setlist</a>{% endif %}
+  <a class="button {{ 'quiet' if mine }}" href="{{ url_for('builder', ens_id=view.id, **{'from': plan.title}) }}">New setlist from this one</a>
+  {% if plan.status == 'archived' or mine %}
+  <form method="post" action="{{ url_for('plan_status', ens_id=view.id, title=plan.title) }}" class="inline">
+    {% if plan.status == 'archived' %}
+    <input type="hidden" name="status" value="active"><button class="quiet" type="submit">Make active</button>
+    {% else %}
+    <input type="hidden" name="status" value="archived"><button class="quiet" type="submit">Archive</button>
+    {% endif %}
+  </form>
+  {% endif %}
+  {% if manage and plan.status == 'archived' %}
+  <form method="post" action="{{ url_for('plan_delete', ens_id=view.id, title=plan.title) }}" class="inline"
+        onsubmit="return confirm('Delete this setlist for good? This can\'t be undone.');">
+    <button class="danger" type="submit">Delete</button>
+  </form>
+  {% endif %}
+  
+</div>
+
+<div class="builder">
+  <section>
+    <h2>Running order</h2>
+    <div class="panel"><ol class="pick">{% set n = namespace(i=0) %}{% for t in plan.pieces %}{% if t is divider %}<li class="divider"><span class="pos"></span><span class="name">{{ t|divider_name }}</span><span class="tag">Divider</span></li>{% else %}{% set n.i = n.i + 1 %}<li><span class="pos">{{ n.i }}</span><span class="name">{{ t }}</span></li>{% endif %}{% endfor %}</ol></div>
+  </section>
+  <section>
+    <h2>Parts</h2>
+    {% set allow = view.settings().allow_downloads %}
+    {% if allow and names %}
+    <div class="field">
+      <label for="annotations-player">Print annotations on the downloads</label>
+      <select id="annotations-player">
+        <option value="">No annotations (clean music)</option>
+        {% for n in names %}<option value="{{ n }}">{{ n }}'s annotations</option>{% endfor %}
+      </select>
+      <span class="hint">The annotations that player has drawn on each piece (on their Kobo or in Annotate) are printed on the part.</span>
+    </div>
+    {% endif %}
+    <ul class="rows">
+    {% for folder, part in plan.parts.items() %}
+      {% set missing = part.files|selectattr('missing')|list|length %}
+      <li>
+        <span><b>{{ part.name }}</b> <span class="muted small">{{ folder }}</span>
+          {% if missing %}<br><span class="tag warn">{{ missing }} missing</span>{% endif %}</span>
+        {% if allow %}
+        <form method="post" action="{{ url_for('part_download', ens_id=view.id) }}" class="inline" data-download
+              data-sources="{{ url_for('part_sources', ens_id=view.id) }}" data-pages="{{ url_for('part_pages_route', ens_id=view.id) }}">
+          <input type="hidden" name="title" value="{{ plan.title }}">
+          <input type="hidden" name="folder" value="{{ folder }}">
+          <input type="hidden" name="player" value="" class="annotations-of">
+          <button class="quiet small" type="submit">Download PDF</button>
+        </form>
+        {% endif %}
+      </li>
+    {% endfor %}
+    </ul>
+    {% if not allow %}<p class="muted small">Part downloads from the website are turned off for this ensemble.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if view.settings().allow_downloads %}<script src="{{ url_for('static', filename='part_build.js') }}"></script>{% endif %}
+<script>
+(function () {
+  var sel = document.getElementById("annotations-player");
+  if (!sel) return;
+  try { var last = localStorage.getItem("bmm-annotations-player"); if (last && [].some.call(sel.options, function (o) { return o.value === last; })) sel.value = last; } catch (e) {}
+  function label() {
+    document.querySelectorAll("form[data-download] button[type=submit]").forEach(function (b) {
+      b.textContent = sel.value ? "Download PDF with " + sel.value + "'s annotations" : "Download PDF";
+    });
+  }
+  sel.addEventListener("change", function () { try { localStorage.setItem("bmm-annotations-player", sel.value); } catch (e) {} label(); });
+  label();
+  document.addEventListener("submit", function (e) {
+    var input = e.target.querySelector && e.target.querySelector("input.annotations-of");
+    if (input) input.value = sel.value;
+  }, true);
+})();
+</script>
+{% if yt_job.status == 'running' %}
+<script>
+(function () {
+  var url = {{ url_for('plan_youtube_status', ens_id=view.id, title=plan.title)|tojson }};
+  function poll() {
+    fetch(url, { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
+      var el = document.getElementById("yt-status");
+      if (el && j.message) el.textContent = j.message;
+      if (j.status === "running") setTimeout(poll, 3000);
+    }).catch(function () { setTimeout(poll, 6000); });
+  }
+  setTimeout(poll, 2000);
+})();
+</script>
+{% endif %}
+{% endblock %}

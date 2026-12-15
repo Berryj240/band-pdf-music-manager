@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block title %}Pieces · {{ view.name }}{% endblock %}
+{% block content %}
+<div class="actions head-actions">
+  <h1 class="grow">Pieces</h1>
+  <a class="button" href="{{ url_for('library_add', ens_id=view.id) }}">+ Add a piece</a>
+</div>
+<p class="lead">Add, edit, rename or delete pieces. A piece is every file named <code>Piece - NN - Part.pdf</code> in the ensemble's part folders; the folder a file is in decides which part gets it.</p>
+
+{% if not any_video %}
+<details class="tip" id="video-tip">
+  <summary>Add videos and lengths…</summary>
+  <div>
+    <p>Each piece can have a video link and a length (minutes:seconds). With them:</p>
+    <ul>
+      <li>the setlist builder shows each piece's length and the setlist's total time, and index pages and Kobos show the lengths too;</li>
+      <li>a setlist can have its own YouTube playlist, kept in setlist order, with a QR code on its title page to play along.</li>
+    </ul>
+    <p>The links can be any YouTube videos, not just the band's own: a recording you like of the piece works well.</p>
+    <button type="button" class="quiet small" id="show-videos">Show the video columns</button>
+  </div>
+</details>
+{% endif %}
+<label for="find" class="sr">Find a piece</label>
+<input id="find" type="search" placeholder="Find a piece" class="lib-find" autocomplete="off">
+<p class="muted small" id="count">{{ pieces|length }} piece{{ 's' if pieces|length != 1 }} · {{ parts|length }} parts on the Parts sheet</p>
+
+{% set misnamed = odd|selectattr(1, 'equalto', 'misnamed')|map(attribute=0)|list %}
+{% set loose = odd|selectattr(1, 'equalto', 'loose')|map(attribute=0)|list %}
+{% set numbered = odd|selectattr(1, 'equalto', 'number')|map(attribute=0)|list %}
+{% if misnamed %}
+<details class="more note warn">
+  <summary>{{ misnamed|length }} file{{ 's aren\'t' if misnamed|length != 1 else ' isn\'t' }} named <code>Piece - NN - Part.pdf</code>, so {{ 'they aren\'t' if misnamed|length != 1 else 'it isn\'t' }} used</summary>
+  <ul class="small">{% for path in misnamed %}<li><code>{{ path }}</code></li>{% endfor %}</ul>
+  <p class="small">Rename them in Dropbox, or use <b>Rename to…</b> on the <a href="{{ url_for('issues_page', ens_id=view.id) }}">Things to fix</a> tab (the same files are listed there).</p>
+</details>
+{% endif %}
+{% if loose %}
+<details class="more note warn">
+  <summary>{{ loose|length }} PDF{{ 's are' if loose|length != 1 else ' is' }} straight in the Music folder, not in a part folder, so {{ 'they aren\'t' if loose|length != 1 else 'it isn\'t' }} used</summary>
+  <ul class="small">{% for path in loose %}<li><code>{{ path }}</code></li>{% endfor %}</ul>
+  <p class="small">Move each into its part's folder (<code>Music/01</code>, <code>Music/02</code>…) in Dropbox, or delete it if it isn't needed.</p>
+</details>
+{% endif %}
+{% if numbered %}
+<details class="more note">
+  <summary>{{ numbered|length }} file{{ 's have' if numbered|length != 1 else ' has' }} a number that isn't {{ 'their' if numbered|length != 1 else 'its' }} folder's (fine: still used)</summary>
+  <ul class="small">{% for path in numbered %}<li><code>{{ path }}</code></li>{% endfor %}</ul>
+  <p class="small">Nothing needs doing: the folder a file is in decides which part gets it, so these are used as their folder's music. They're listed in case one is in the wrong folder by mistake. Renaming them to their folder's number keeps things tidy, but isn't needed.</p>
+</details>
+{% endif %}
+
+{% if any_video %}
+<div class="actions vid-tools">
+  {% if yt_connected %}<button type="button" class="quiet small" id="v-all">Get the missing lengths from YouTube</button>{% endif %}
+  <span class="hint" id="v-msg" role="status"></span>
+</div>
+{% endif %}
+<div class="table-wrap"><table class="lib" data-videos="{{ 'on' if any_video else 'off' }}">
+  <thead><tr><th>Piece</th><th>Parts</th><th>In setlists</th><th class="vid">Video</th><th class="vid num">Length</th><th></th></tr></thead>
+  <tbody>
+  {% for p in pieces %}
+  {% set u = used.get(p.key, {}) %}
+  <tr data-title="{{ p.title|lower }}">
+    <td><a href="{{ url_for('library_piece', ens_id=view.id, title=p.title) }}"><b>{{ p.title }}</b></a>
+      <details class="more small"><summary>{{ p.files|length }} file{{ 's' if p.files|length != 1 }}</summary>
+        <ul class="small lib-files">{% for f in p.files %}<li><code>{{ f.folder_name }}/{{ f.name }}</code>{% if view.music.stores|length > 1 %} <span class="muted">(storage {{ f.storage }})</span>{% endif %}</li>{% endfor %}</ul>
+      </details>
+    </td>
+    <td class="small" data-label="Parts">{{ p.folders|length }} of {{ parts|length }}{% set extra = p.files|length - p.folders|length %}{% if extra > 0 %} <span class="muted">({{ extra }} extra file{{ 's' if extra != 1 }})</span>{% endif %}</td>
+    <td class="small" data-label="In setlists">{% if u.active %}{{ u.active|length }} active{% endif %}{% if u.active and u.archived %}, {% endif %}{% if u.archived %}{{ u.archived|length }} archived{% endif %}{% if not u.active and not u.archived %}<span class="muted">–</span>{% endif %}</td>
+    {% set v = videos.get(p.key, {}) %}
+    <td class="vid small" data-piece="{{ p.title }}" data-link="{{ v.link or '' }}" data-length="{{ fmt_length(v.length) if v.length else '' }}" data-notes="{{ v.notes or '' }}">
+      {% if v.link %}<a href="{{ v.link }}" target="_blank" rel="noopener">▶ Video</a>{% else %}<span class="muted">–</span>{% endif %}
+      {% if v.notes %}<div class="muted">{{ v.notes }}</div>{% endif %}
+      <div><button type="button" class="quiet small v-edit" aria-label="Video and length for {{ p.title }}">{{ 'Change…' if v.link or v.length or v.notes else 'Add…' }}</button></div>
+    </td>
+    <td class="vid num small" data-label="Length">{{ fmt_length(v.length) if v.length else '–' }}</td>
+    <td class="num">
+      <a class="button quiet small" href="{{ url_for('library_piece', ens_id=view.id, title=p.title) }}">Edit…</a>
+      <button type="button" class="quiet small" data-download-piece="{{ p.title }}" data-files="{{ p.files|length }}">Download…</button>
+      <details class="fix lib-act">
+        <summary class="button quiet small">Rename…</summary>
+        <form method="post" action="{{ url_for('library_rename', ens_id=view.id) }}" class="fix-options">
+          <input type="hidden" name="title" value="{{ p.title }}">
+          <div class="field"><label for="rn-{{ loop.index }}">New name</label>
+            <input id="rn-{{ loop.index }}" name="new" type="text" value="{{ p.title }}" required maxlength="120"></div>
+          <p class="hint">Renames its {{ p.files|length }} file{{ 's' if p.files|length != 1 }} and brings its setlists, filters, players' annotations and video along.</p>
+          <button type="submit" class="small">Rename</button>
+        </form>
+      </details>
+      <form method="post" action="{{ url_for('library_delete', ens_id=view.id) }}" class="inline"
+            onsubmit="return confirm({{ ('Delete “' ~ p.title ~ '” (' ~ (p.files|length) ~ ' files)?' ~ ((' It is in ' ~ (u.active|length) ~ ' active setlist(s): it will show as missing there.') if u.active else '') ~ '\n\nDropbox keeps deleted files for a while (Deleted files on dropbox.com).')|tojson|forceescape }})">
+        <input type="hidden" name="title" value="{{ p.title }}">
+        <button class="danger small" type="submit">Delete</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">No music yet. Choose “+ Add a piece”.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% if not_in_music %}
+<details class="more">
+  <summary>{{ not_in_music|length }} row{{ 's' if not_in_music|length != 1 }} on the Videos sheet for pieces not in the music</summary>
+  <ul class="rows">
+    {% for v in not_in_music %}
+    <li><span>{{ v.piece }}{% if v.link %} · <a href="{{ v.link }}" target="_blank" rel="noopener">video</a>{% endif %}{% if v.length %} · {{ fmt_length(v.length) }}{% endif %}</span>
+      <button type="button" class="danger small v-drop" data-piece="{{ v.piece }}">Delete the row</button></li>
+    {% endfor %}
+  </ul>
+  <p class="small">Perhaps the piece was renamed in Dropbox, or isn't added yet. Renaming a piece here (Rename…) brings its video row along.</p>
+</details>
+{% endif %}
+
+<dialog class="crop-dialog ask-dialog" id="dl-dialog" aria-labelledby="dl-title">
+  <form method="post" action="{{ url_for('library_download', ens_id=view.id) }}" data-download
+        data-piece-plan="{{ url_for('library_download_plan', ens_id=view.id) }}" id="dl-form">
+    <h2 id="dl-title">Download</h2>
+    <p id="dl-text"></p>
+    <input type="hidden" name="title" id="dl-piece">
+    <label class="check"><input type="checkbox" name="annotations" value="1" id="dl-ann" disabled>
+      <span id="dl-ann-text">Include annotated copies (looking…)</span></label>
+    <p class="hint" id="dl-hint">Each annotated copy comes straight after its part, with a bookmark naming whose annotations they are.</p>
+    <div class="actions">
+      <button type="submit" id="dl-go">Download the PDF</button>
+      <button type="button" class="quiet" id="dl-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="crop-dialog ask-dialog" id="v-dialog" aria-labelledby="v-title">
+  <form method="dialog" id="v-form">
+    <h2 id="v-title">Video and length</h2>
+    <div class="field"><label for="v-link">YouTube link</label>
+      <input id="v-link" type="url" placeholder="https://youtu.be/…">
+      <span class="hint">Any YouTube video of the piece, not just the band's own.</span></div>
+    <div class="field"><label for="v-len">Length</label>
+      <div class="actions" style="margin:0"><input id="v-len" type="text" placeholder="m:ss" style="max-width:7em">
+      {% if yt_connected %}<button type="button" class="quiet small" id="v-get">From YouTube</button>{% endif %}</div>
+      <span class="hint">Minutes:seconds, e.g. 3:25.</span></div>
+    <div class="field"><label for="v-notes">Notes</label><input id="v-notes" type="text"></div>
+    <p class="hint" id="v-said" role="status"></p>
+    <div class="actions">
+      <button type="submit" value="save" id="v-save">Save</button>
+      <button type="button" class="quiet" id="v-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<form method="post" action="{{ url_for('ensemble_refresh', ens_id=view.id) }}" class="actions">
+  <input type="hidden" name="back" value="{{ url_for('library_page', ens_id=view.id) }}">
+  <button class="quiet small" type="submit">Read the Dropbox folder again</button>
+  <span class="hint">The list updates by itself within a minute of changes made in Dropbox; this reads it now.</span>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='part_build.js') }}"></script>
+<script>
+// Videos and lengths, one piece at a time (saved straight to the workbook's Videos sheet)
+(function () {
+  var SAVE = {{ url_for('library_videos', ens_id=view.id)|tojson }}, LENGTHS = {{ url_for('settings_video_lengths', ens_id=view.id)|tojson }};
+  var LEN = /^\s*(\d+:)?\d{1,2}:\d{2}\s*$/;
+  var $ = function (id) { return document.getElementById(id); };
+  var table = document.querySelector("table.lib"), dlg = $("v-dialog"), cell = null;
+  var show = $("show-videos");
+  if (show) show.addEventListener("click", function () { table.setAttribute("data-videos", "on"); $("video-tip").open = false; });
+  function post(rows) {
+    return fetch(SAVE, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+                         body: JSON.stringify({ rows: rows }) })
+      .then(function (r) { return r.json().then(function (j) { if (j.status !== "success") throw new Error(j.message || r.status); return j; }); });
+  }
+  function lengths(links) {
+    return fetch(LENGTHS, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ links: links }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".v-edit"), function (b) {
+    b.addEventListener("click", function () {
+      cell = b.closest("td");
+      $("v-title").textContent = cell.getAttribute("data-piece");
+      $("v-link").value = cell.getAttribute("data-link"); $("v-len").value = cell.getAttribute("data-length");
+      $("v-notes").value = cell.getAttribute("data-notes"); $("v-said").textContent = "";
+      dlg.showModal();
+    });
+  });
+  $("v-cancel").addEventListener("click", function () { dlg.close(); });
+  if ($("v-get")) $("v-get").addEventListener("click", function () {
+    var l = $("v-link").value.trim();
+    if (!l) { $("v-said").textContent = "Add the link first."; return; }
+    $("v-said").textContent = "Asking YouTube…";
+    lengths([l]).then(function (j) {
+      if (j.lengths[l]) { $("v-len").value = j.lengths[l]; $("v-said").textContent = "Length filled in from YouTube."; }
+      else $("v-said").textContent = "YouTube didn't know that link: check it.";
+    }).catch(function (e) { $("v-said").textContent = "Couldn't ask YouTube: " + e.message; });
+  });
+  $("v-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var len = $("v-len").value.trim();
+    if (len && !LEN.test(len)) { $("v-said").textContent = "Type the length like 3:25."; return; }
+    var row = { piece: cell.getAttribute("data-piece"), link: $("v-link").value.trim(), length: len, notes: $("v-notes").value.trim() };
+    $("v-save").disabled = true;
+    window.bmmBusy(post([row]).then(function () { location.reload(); })
+      .catch(function (e) { $("v-said").textContent = e.message; $("v-save").disabled = false; }), "Saving…", "Writing it into the workbook.");
+  });
+  if ($("v-all")) $("v-all").addEventListener("click", function () {
+    var cells = Array.prototype.filter.call(document.querySelectorAll("td.vid[data-piece]"), function (c) {
+      return c.getAttribute("data-link") && !c.getAttribute("data-length"); });
+    if (!cells.length) { $("v-msg").textContent = "Every piece with a link already has a length."; return; }
+    var links = cells.map(function (c) { return c.getAttribute("data-link"); });
+    window.bmmBusy(lengths(links).then(function (j) {
+      var rows = [], none = [];
+      cells.forEach(function (c) {
+        var l = c.getAttribute("data-link");
+        if (j.lengths[l]) rows.push({ piece: c.getAttribute("data-piece"), link: l, length: j.lengths[l], notes: c.getAttribute("data-notes") });
+        else none.push(c.getAttribute("data-piece"));
+      });
+      if (!rows.length) { $("v-msg").textContent = "YouTube didn't know any of those links: " + none.join(", ") + "."; return; }
+      return post(rows).then(function () { location.reload(); });
+    }).catch(function (e) { $("v-msg").textContent = "Couldn't get the lengths: " + e.message; }),
+    "Asking YouTube…", "Getting the videos' lengths, then saving them into the workbook.");
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".v-drop"), function (b) {
+    b.addEventListener("click", function () {
+      if (!confirm("Delete the Videos sheet row for “" + b.getAttribute("data-piece") + "”?")) return;
+      window.bmmBusy(post([{ piece: b.getAttribute("data-piece"), link: "", length: "", notes: "" }]).then(function () { location.reload(); })
+        .catch(function (e) { alert(e.message); }));
+    });
+  });
+})();
+</script>
+<script>
+// Download…: every part of a piece in one PDF, in folder order, optionally with the annotated copies
+(function () {
+  var dlg = document.getElementById("dl-dialog"), ann = document.getElementById("dl-ann"), annText = document.getElementById("dl-ann-text");
+  var WHO = {{ url_for('library_annotators', ens_id=view.id)|tojson }}, token = 0;
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-download-piece]");
+    if (!b) return;
+    var title = b.getAttribute("data-download-piece"), n = +b.getAttribute("data-files"), mine = ++token;
+    document.getElementById("dl-title").textContent = "Download “" + title + "”";
+    document.getElementById("dl-text").textContent = "One PDF of its " + n + " file" + (n !== 1 ? "s" : "") +
+      ", in folder order, with a bookmark for each part.";
+    document.getElementById("dl-piece").value = title;
+    ann.checked = false; ann.disabled = true; annText.textContent = "Include annotated copies (looking…)";
+    dlg.showModal();
+    fetch(WHO + "?title=" + encodeURIComponent(title), { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (mine !== token) return;
+        if (d.status !== "success") { annText.textContent = "Include annotated copies (couldn't look: " + (d.message || "error") + ")"; return; }
+        if (!d.players.length) { annText.textContent = "Include annotated copies (no one has annotated this piece yet)"; return; }
+        ann.disabled = false;
+        annText.textContent = "Include annotated copies: " + d.copies + " cop" + (d.copies !== 1 ? "ies" : "y") + " by " + d.players.join(", ");
+      })
+      .catch(function () { if (mine === token) annText.textContent = "Include annotated copies (couldn't look)"; });
+  });
+  document.getElementById("dl-cancel").addEventListener("click", function () { dlg.close(); });
+  // the "Making the PDF" pop-up sits under an open dialog, so close it as the form goes
+  document.getElementById("dl-form").addEventListener("submit", function () { setTimeout(function () { if (dlg.open) dlg.close(); }, 0); }, true);
+})();
+</script>
+<script>
+(function () {
+  var box = document.getElementById("find");
+  if (!box) return;
+  var rows = document.querySelectorAll("table.lib tbody tr[data-title]");
+  var count = document.getElementById("count"), total = rows.length, base = count.textContent;
+  box.addEventListener("input", function () {
+    var q = box.value.trim().toLowerCase(), n = 0;
+    Array.prototype.forEach.call(rows, function (r) {
+      var show = !q || r.getAttribute("data-title").indexOf(q) >= 0;
+      r.hidden = !show; if (show) n++;
+    });
+    count.textContent = q ? (n + " of " + total + " pieces") : base;
+  });
+})();
+</script>
+{% endblock %}

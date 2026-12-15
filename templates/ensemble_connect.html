@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ view.name }}{% endblock %}
+{% block content %}
+<h1>Connect {{ view.name }} to Dropbox</h1>
+<p class="lead">Waiting for {{ lead_account.username if lead_account else "the ensemble's lead" }} to connect Dropbox.</p>
+<div class="panel">
+  <p>The ensemble's music lives in a folder in the lead's own Dropbox. Dropbox asks you to sign in and allow this site; check it shows the account the music should be in.</p>
+  <form method="post" action="{{ url_for('ensemble_connect', ens_id=ens.id) }}" class="inline"><button type="submit">{{ 'Connect the test folder' if local_mode else 'Connect with Dropbox' }}</button></form>
+</div>
+<p class="small"><a href="{{ url_for('storage_page', ens_id=ens.id) }}">Remove this ensemble from the site instead</a></p>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Plugins{% endblock %}
+{% block content %}
+<h1>Plugins</h1>
+<p class="lead">Choose which of the band's Kobo plugins every Kobo gets, which players can choose for themselves, and
+which aren't offered at all. Kobos follow your choices the next time they check for updates (every sync).</p>
+
+{% if not ready %}
+<div class="note">The site's settings folder isn't connected yet (Site admin → Setup), so choices can't be saved.
+Until then every plugin follows its own default.</div>
+{% endif %}
+
+<form method="post" id="plugins-form" data-no-busy>
+<div class="table-wrap"><table>
+  <thead><tr><th>Plugin</th><th>Version</th><th>Who gets it</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><b>{{ r.name }}</b>
+        {% if r.description %}<div class="muted small">{{ r.description }}</div>{% endif %}</td>
+      <td class="small">
+        {% if r.released %}{{ r.released }}{% else %}<span class="muted">not released</span>{% endif %}
+        {% if r.beta %}<div class="muted">test version {{ r.beta }}</div>{% endif %}
+        {% if r.beta_only %}<div><span class="tag warn">beta Kobos only</span></div>{% endif %}
+      </td>
+      <td>
+        {% if r.locked %}
+          <b>{{ names.everyone }}</b>
+          <div class="muted small">Always: Kobos can't sync or update without it.</div>
+        {% else %}
+          <select name="c_{{ r.folder }}" data-was="{{ r.chosen }}" data-name="{{ r.name }}" aria-label="Who gets {{ r.name }}">
+            {% for c in ["everyone", "choose", "none"] %}
+            <option value="{{ c }}" {% if c == r.chosen %}selected{% endif %}>{{ names[c] }}{% if c == r.default %} (default){% endif %}</option>
+            {% endfor %}
+          </select>
+          {% if r.effective != r.chosen %}
+          <div class="small"><span class="tag warn">{{ names[r.effective] }}</span>
+            {% if r.reason.startswith('needs ') %}because it needs a plugin that's not offered{% else %}because another plugin every Kobo gets needs it{% endif %}</div>
+          {% endif %}
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<div class="actions"><button type="submit" {% if not ready %}disabled{% endif %}>Save</button></div>
+</form>
+
+<p class="muted small"><strong>Every Kobo gets it:</strong> Band Updater adds it to every Kobo and players can't remove it.
+<strong>Players choose:</strong> it's offered in Band Updater's “Add or remove band plugins” and, unticked, on Set up a Kobo.
+<strong>Not offered:</strong> it isn't listed anywhere, and Kobos that have it remove it at their next update.</p>
+<p class="muted small">A plugin that needs one that's not offered isn't offered either (the games need Band Chat &amp; Games),
+and one that every Kobo gets brings what it needs with it. Band Home's buttons follow what's on each Kobo by themselves.</p>
+<p class="muted small">Which versions exist comes from the band's copy of the program, and whether a Kobo gets test
+versions is each player's own choice (Band Updater → Beta test versions). Test-only plugins reach only Kobos with test
+versions on, whatever is chosen here.</p>
+
+<script>
+document.getElementById("plugins-form").addEventListener("submit", function (ev) {
+  var going = [];
+  this.querySelectorAll("select[data-was]").forEach(function (s) {
+    if (s.value === "none" && s.dataset.was !== "none") going.push(s.dataset.name);
+  });
+  if (going.length && !confirm("Stop offering " + going.join(", ") + "? Kobos that have " +
+      (going.length > 1 ? "them" : "it") + " will remove " + (going.length > 1 ? "them" : "it") +
+      " at their next update.")) {
+    ev.preventDefault();
+  }
+});
+</script>
+{% endblock %}

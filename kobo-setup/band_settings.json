@@ -1,0 +1,165 @@
+{
+ "_about": "The band's KOReader settings for playing music, in one place: Set up a Kobo (both pages) and Band Updater's 'Restore band taps, gestures, sleep and view settings' both use this file (John, 13 Nov 2026). touch: [key, value as Lua text, value]. set: [key, value, what it does (band page; null = goes with the row before), the public page's wording (false = band page only), other values that count as already set]. footer: the status bar, handed to Band Sync Tool as band_footer. The gestures are kobo-setup/koreader/settings/gestures.lua. Rotation 3 (landscape the other way round) also counts as landscape. not_on: rows replaced on some devices (models = KOReader's Device.model, codes = the end of a Kobo's .kobo/version): standby off on the Kobo Libra 2 and Libra H2O (not the Libra Colour, which keeps the battery saving), which froze a Libra 2 twice (John, 13 Nov 2026).",
+ "touch": [
+  [
+   "default_highlight_action",
+   "\"nothing\"",
+   "nothing"
+  ],
+  [
+   "disable_double_tap",
+   "true",
+   true
+  ]
+ ],
+ "set": [
+  [
+   "input_ignore_gsensor",
+   true,
+   "The screen doesn't turn when the device is tilted"
+  ],
+  [
+   "auto_suspend_timeout_seconds",
+   1800,
+   "Goes to sleep after 30 minutes without a touch"
+  ],
+  [
+   "autoshutdown_timeout_seconds",
+   604800,
+   "Powers off only after 7 days asleep (KOReader's own default is 3), so it stays in KOReader for longer"
+  ],
+  [
+   "auto_standby_timeout_seconds",
+   4,
+   "Saves battery between page turns: rests after 4 seconds without a touch, on devices that can (e.g. a Kobo Sage)"
+  ],
+  [
+   "wifi_enable_action",
+   "turn_on",
+   "Wi-Fi turns on by itself when a sync needs it",
+   "Wi-Fi turns on by itself when something needs it"
+  ],
+  [
+   "wifi_disable_action",
+   "turn_off",
+   "Wi-Fi turns off again after a sync",
+   "Wi-Fi turns off again afterwards"
+  ],
+  [
+   "full_refresh_count",
+   5,
+   "A full screen refresh every 5 pages (clears e-ink ghosting)"
+  ],
+  [
+   "end_document_action",
+   "nothing",
+   "Nothing pops up at the end of a document"
+  ],
+  [
+   "kopt_rotation_mode",
+   1,
+   "PDFs open in landscape",
+   null,
+   [
+    3
+   ]
+  ],
+  [
+   "fm_rotation_mode",
+   1,
+   "The file browser is in landscape",
+   null,
+   [
+    3
+   ]
+  ],
+  [
+   "closed_rotation_mode",
+   1,
+   "KOReader starts in landscape",
+   null,
+   [
+    3
+   ]
+  ],
+  [
+   "kopt_page_scroll",
+   0,
+   "PDFs show one page at a time, not a continuous scroll"
+  ],
+  [
+   "kopt_zoom_mode_genus",
+   4,
+   "PDFs fit the whole page on the screen, not just its width"
+  ],
+  [
+   "kopt_zoom_mode_type",
+   2,
+   null
+  ],
+  [
+   "ignore_power_sleepcover",
+   true,
+   "Sleep covers and magnets (some music stands have them) don't wake it or send it to sleep"
+  ],
+  [
+   "band_files_classic",
+   true,
+   "The file browser shows file names only (no covers), everywhere",
+   false,
+   [
+    "done"
+   ]
+  ],
+  [
+   "coverbrowser_initial_default_setup_done",
+   true,
+   null,
+   false
+  ]
+ ],
+ "footer": {
+  "disabled": false,
+  "all_at_once": true,
+  "disable_progress_bar": false,
+  "chapter_progress_bar": false,
+  "toc_markers": true,
+  "progress_bar_position": "alongside",
+  "auto_refresh_time": true,
+  "time": true,
+  "battery": true,
+  "battery_hide_threshold": 100,
+  "percentage": false,
+  "frontlight": true,
+  "wifi_status": true,
+  "page_progress": true,
+  "pages_left": false,
+  "pages_left_book": false,
+  "book_time_to_read": false,
+  "chapter_time_to_read": false,
+  "book_title": false,
+  "book_author": false,
+  "book_chapter": false,
+  "bookmark_count": false,
+  "chapter_progress": false,
+  "mem_usage": false
+ },
+ "not_on": [
+  {
+   "key": "auto_standby_timeout_seconds",
+   "models": [
+    "Kobo_storm",
+    "Kobo_io"
+   ],
+   "codes": [
+    "384",
+    "388"
+   ],
+   "row": [
+    "auto_standby_timeout_seconds",
+    -1,
+    "No resting between touches (on a Kobo Libra 2 or Libra H2O, standby can freeze it)"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}{{ ('Edit ' ~ piece) if piece else 'Add a piece' }} · {{ view.name }}{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block crumbs %}<span class="sep" aria-hidden="true">›</span><a href="{{ url_for('library_page', ens_id=view.id) }}">Pieces</a>{% if piece %}<span class="sep" aria-hidden="true">›</span><a href="{{ url_for('library_piece', ens_id=view.id, title=piece) }}">{{ piece }}</a><span class="sep" aria-hidden="true">›</span><span class="here">Replace or add parts</span>{% else %}<span class="sep" aria-hidden="true">›</span><span class="here">Add a piece</span>{% endif %}{% endblock %}
+{% block content %}
+{% if piece %}
+<h1>Replace or add parts: {{ piece }}</h1>
+{% else %}
+<h1>Add a piece</h1>
+{% endif %}
+<ol class="steps" id="steps">
+  <li data-step="1" aria-current="step">1 Choose the PDFs</li>
+  <li data-step="2">2 Check the parts</li>
+  <li data-step="3">3 Save to the library</li>
+</ol>
+
+<section id="step1" class="panel">
+  {% if piece %}
+  <p>Drop the PDFs with the new or corrected parts of <b>{{ piece }}</b>. For each part you choose whether it replaces the music the part has or goes beside it; parts that aren't in the PDFs keep their music.</p>
+  {% else %}
+  <p>Drop the piece's music: <b>one PDF for the whole band</b>, <b>one for each section</b> (brass, woodwind…) or <b>one for each part</b>, in any mix. Choose several at once (hold Ctrl, or ⌘ on a Mac).</p>
+  {% endif %}
+  <p class="hint">Each PDF is split into parts by the part name at the top of its pages; a PDF whose pages don't say uses its file name (“Abide With Me - 2nd Cornet.pdf”). They're read on this computer: nothing is sent anywhere until you choose Save.</p>
+  <p class="hint">Pages for a part this ensemble hasn't got a folder for yet (a score, say) can go in a new part folder, be downloaded to this computer, or be left out.</p>
+  <label class="drop" id="drop" for="pdf">
+    <input type="file" id="pdf" accept="application/pdf,.pdf" multiple>
+    <b>Drop the PDFs here</b>
+    <span class="hint">or tap to choose them</span>
+  </label>
+  <div id="reading" class="hidden">
+    <p id="reading-text">Reading…</p>
+    <div class="bar"><div id="reading-bar" style="width: 0%"></div></div>
+    <p class="hint">Scanned pages are read with OCR, which takes a few seconds a page (the first time, the OCR tool downloads about 10 MB).</p>
+  </div>
+</section>
+
+<section id="step2" class="hidden">
+  <div class="panel add-head">
+    <div class="field">
+      <label for="title">Piece name</label>
+      <input id="title" type="text" maxlength="120" autocomplete="off">
+      <span class="hint" id="title-note">Files are saved as <code>Piece name - NN - Part.pdf</code>.</span>
+    </div>
+    <p class="small" id="summary"></p>
+    <div class="actions">
+      <label class="button quiet small add-more" for="more-pdf">+ Add another PDF…<input type="file" id="more-pdf" accept="application/pdf,.pdf" multiple></label>
+      <details class="add-every">
+        <summary class="small">For every part…</summary>
+        <div class="actions">
+          <button type="button" class="quiet small" id="merge-all">Two pages side by side in every part</button>
+          <button type="button" class="quiet small" id="unmerge-all">One page per page in every part</button>
+          <button type="button" class="quiet small" id="autocrop-all">Auto-crop every page again</button>
+          <button type="button" class="quiet small" id="start-again">Start again</button>
+        </div>
+      </details>
+    </div>
+    <div id="more-reading" class="hidden">
+      <p id="more-reading-text" class="small">Reading…</p>
+      <div class="bar"><div id="more-reading-bar" style="width: 0%"></div></div>
+    </div>
+  </div>
+  <div id="nav-top" class="add-navbox"></div>
+  <div id="parts"></div>
+  <div id="nav-bottom" class="add-navbox"></div>
+  <div id="bin" class="panel hidden">
+    <h2>Deleted pages</h2>
+    <div id="bin-pages" class="add-pages"></div>
+  </div>
+  <div class="panel add-save">
+    <p id="save-note" class="small"></p>
+    <div class="actions">
+      <button type="button" id="save">Save to the library</button>
+      <button type="button" class="quiet hidden" id="save-jump"></button>
+    </div>
+  </div>
+</section>
+
+<section id="step3" class="panel hidden">
+  <p id="saving-text">Saving…</p>
+  <div class="bar"><div id="saving-bar" style="width: 0%"></div></div>
+  <ul id="saved" class="small"></ul>
+  <div class="actions hidden" id="after">
+    {% if piece %}
+    <a class="button" href="{{ url_for('library_piece', ens_id=view.id, title=piece) }}">Back to {{ piece }}</a>
+    <a class="button quiet" href="{{ url_for('library_page', ens_id=view.id) }}">Back to the library</a>
+    {% else %}
+    <a class="button" href="{{ url_for('library_add', ens_id=view.id) }}">Add another piece</a>
+    <a class="button quiet" href="{{ url_for('library_page', ens_id=view.id) }}">Back to the library</a>
+    {% endif %}
+  </div>
+</section>
+
+<dialog id="new-dialog" class="crop-dialog ask-dialog" aria-labelledby="new-title">
+  <h2 id="new-title">New part folders</h2>
+  <p>Saving makes these part folders and adds them to the Parts sheet of <code>Ensemble Settings.xlsx</code>:</p>
+  <ul id="new-list"></ul>
+  <p><b>Everyone on the band's names list will be able to have them</b> (Allow all is marked on their rows). To choose who gets them instead, edit their rows on the Parts sheet afterwards.</p>
+  <p>If <code>Ensemble Settings.xlsx</code> is open in Excel, close it first: otherwise Dropbox may keep two copies ("conflicted copy") and your changes in Excel won't be the ones the website reads.</p>
+  <p class="small">To have another part also use a new folder's music ("Also include in builds"), fill that in on the Parts sheet.</p>
+  <div class="actions">
+    <button type="button" id="new-ok">Make the folders and save</button>
+    <button type="button" class="quiet" id="new-cancel">Go back</button>
+  </div>
+</dialog>
+
+<dialog id="view-dialog" class="crop-dialog view-dialog" aria-labelledby="view-title">
+  <div class="view-head">
+    <h2 id="view-title">Page</h2>
+    <button type="button" class="quiet small" id="view-close">Close</button>
+  </div>
+  <p class="small muted" id="view-from"></p>
+  <div class="view-stage" id="view-stage"></div>
+  <div class="actions view-actions">
+    <button type="button" class="quiet" id="view-prev" title="Or the ← key">◀ Previous page</button>
+    <button type="button" class="quiet" id="view-next" title="Or the → key">Next page ▶</button>
+    <span class="view-sep" aria-hidden="true"></span>
+    <button type="button" class="quiet small" id="view-left">⟲ Turn left</button>
+    <button type="button" class="quiet small" id="view-right">⟳ Turn right</button>
+    <button type="button" class="quiet small" id="view-tilt">Straighten…</button>
+    <button type="button" class="quiet small" id="view-crop">Crop…</button>
+    <button type="button" class="quiet small danger-text" id="view-delete">Delete this page</button>
+  </div>
+</dialog>
+<dialog id="crop-dialog" class="crop-dialog" aria-labelledby="crop-title">
+  <h2 id="crop-title">Crop</h2>
+  <p class="hint">Drag each edge to where the music starts and ends.</p>
+  <label class="check hidden" id="crop-split-box"><input type="checkbox" id="crop-split-on"> Two pages side by side: crop each one on its own</label>
+  <div class="crop-stage" id="crop-stage">
+    <div class="crop-inner" id="crop-inner">
+      <canvas id="crop-canvas"></canvas>
+      <svg class="crop-shade hidden" id="crop-shade" aria-hidden="true"><path id="crop-shade-path" fill-rule="evenodd"></path></svg>
+      <div class="crop-box" id="crop-box">
+        <span class="h n" data-h="n"></span><span class="h s" data-h="s"></span>
+        <span class="h e" data-h="e"></span><span class="h w" data-h="w"></span>
+      </div>
+      <div class="crop-box crop-own-shade hidden" id="crop-box2">
+        <span class="h n" data-h="n"></span><span class="h s" data-h="s"></span>
+        <span class="h e" data-h="e"></span><span class="h w" data-h="w"></span>
+      </div>
+      <div class="crop-split hidden" id="crop-split"><span class="grip" title="Drag to where the two pages meet">⇔</span></div>
+    </div>
+  </div>
+  <label class="check"><input type="checkbox" id="crop-all"> <span id="crop-all-text">Use this crop for every page of this part</span></label>
+  <div class="actions">
+    <button type="button" id="crop-done">Done</button>
+    <button type="button" class="quiet" id="crop-auto">Auto-crop</button>
+    <button type="button" class="quiet" id="crop-whole">Whole page</button>
+    <button type="button" class="quiet" id="crop-cancel">Cancel</button>
+  </div>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+window.LIB = {
+  api: {{ url_for('library_api', ens_id=view.id, what='')|tojson }},
+  ocr: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",
+  worker: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
+  library: {{ url_for('library_page', ens_id=view.id)|tojson }},
+  piece: {{ piece|tojson }}
+};
+</script>
+<script src="{{ url_for('static', filename='tilt.js') }}"></script>
+<script src="{{ url_for('static', filename='library_add.js') }}"></script>
+{% endblock %}

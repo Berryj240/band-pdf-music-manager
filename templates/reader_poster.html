@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ band_name or "Band" }} Web Reader poster</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+  /* A4 portrait, printed as it shows; nothing from the site's own look but the font and the green */
+  @page { size: A4 portrait; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Atkinson Hyperlegible", system-ui, sans-serif; color: #111; background: #f3f3f0; }
+  .sheet { width: 182mm; min-height: 269mm; margin: 12px auto; background: #fff; padding: 12mm 12mm 10mm;
+    display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .logo { max-height: 28mm; max-width: 60%; margin-bottom: 4mm; }
+  h1 { font-size: 30pt; margin: 0 0 2mm; line-height: 1.1; }
+  .sub { font-size: 16pt; margin: 0 0 8mm; }
+  .qr { width: 105mm; height: 105mm; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .addr { font-size: 13pt; margin: 3mm 0 9mm; word-break: break-all; }
+  ol { text-align: left; font-size: 17pt; line-height: 1.35; margin: 0; padding-left: 1.4em; max-width: 150mm; }
+  ol li { margin-bottom: 4mm; }
+  .foot { margin-top: auto; font-size: 10pt; color: #555; padding-top: 6mm; }
+  .bar { text-align: center; margin: 14px; font-size: 15px; }
+  .bar button { font: inherit; font-weight: 700; padding: 10px 22px; border-radius: 8px; border: 2px solid #1f5d3a;
+    background: #1f5d3a; color: #fff; cursor: pointer; }
+  .bar a { color: #1f5d3a; margin-left: 14px; }
+  @media print { body { background: #fff; } .bar { display: none; } .sheet { margin: 0; width: auto; min-height: 268mm; padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar"><button type="button" onclick="print()">Print the poster</button>
+  <a href="{{ url_for('kobo_setup_page') }}">Back to Set up a device</a></div>
+<div class="sheet">
+  <img class="logo" src="/site-logo.png" alt="" onerror="this.remove()">
+  <h1>{{ band_name or "The band" }} music<br>on your phone or tablet</h1>
+  <p class="sub">Scan me with your camera</p>
+  <div class="qr">{{ qr_svg|safe }}</div>
+  <div class="addr">{{ address }}</div>
+  <ol>
+    <li>Scan the code and open the link.</li>
+    <li>Do what the page says to <strong>install the Web Reader</strong>.</li>
+    <li>Open <strong>Web Reader</strong> from your Home screen and type the <strong>band password</strong>.</li>
+  </ol>
+  <div class="foot">Don't know the band password? Ask the band's librarian or a section leader.</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Logos{% endblock %}
+{% block content %}
+<h1>Logos</h1>
+<p class="lead">Pictures that can go on setlists' title pages, beside the YouTube QR code when there is one. Whoever makes a setlist picks one (or none) in the setlist builder. Up to {{ most }}; each is turned into greyscale, as Kobos show grey, not colour.</p>
+<p>One of them can be the <b>site logo</b>: it's shown beside the band's name at the top of every page, on the login page, as the icon on the browser tab and on the cover of the Getting started guide. {% if site_logo_name %}Now: <b>{{ site_logo_name }}</b>.{% else %}None chosen yet.{% endif %}</p>
+
+<h2>Home button on Kobos</h2>
+<p>Every band Kobo has a treble clef button that opens Band Home (in the top bar of the games and setlist builders, and in KOReader's menu bar). {% if home_button %}Now it shows a small black-and-white version of <b>{{ home_button.name }}</b>: <img class="home-btn-img" src="{{ url_for('home_button_preview', name=home_button.name) }}" alt="" width="36" height="36">.{% else %}Now it shows the treble clef.{% endif %} A change reaches each Kobo at its next sync and takes effect after KOReader restarts.</p>
+{% if home_button %}
+<form method="post"><input type="hidden" name="home_button" value=""><button class="quiet small" type="submit">Go back to the treble clef</button></form>
+{% endif %}
+{% if offer and not (home_button and home_button.name|lower == offer|lower) %}
+<div class="panel">
+  <h3>Use “{{ offer }}” as the Home button on Kobos?</h3>
+  <p>Here is the small version Kobos would show, at its real size and enlarged. It's black and white, as e-ink shows soft greys badly at this size. If it looks muddy, keep the treble clef.</p>
+  <p class="home-btn-compare">
+    <span class="home-btn-demo"><img src="{{ url_for('home_button_preview', name=offer) }}" alt="Small version of {{ offer }}" width="36" height="36"></span>
+    <span class="home-btn-demo"><img src="{{ url_for('home_button_preview', name=offer) }}" alt="" width="96" height="96"></span>
+    <span class="muted small">real size · enlarged</span>
+  </p>
+  <form method="post" class="row">
+    <button type="submit" name="home_button" value="{{ offer }}">Use it as the Home button</button>
+    <button class="quiet" type="submit" name="home_button" value="">Keep the treble clef</button>
+  </form>
+</div>
+{% elif site_logo_name and not offer %}
+<form method="get"><input type="hidden" name="offer" value="{{ site_logo_name }}"><button class="quiet small" type="submit">Preview “{{ site_logo_name }}” as the Home button…</button></form>
+{% endif %}
+
+{% if logos %}
+<h2>Your logos</h2>
+<ul class="logo-list">
+  {% for lg in logos %}
+  <li class="panel">
+    <img src="{{ url_for('logo_image', name=lg.name) }}" alt="{{ lg.name }}">
+    {% set is_site = site_logo_name and site_logo_name|lower == lg.name|lower %}
+    <div class="logo-name"><b>{{ lg.name }}</b> <span class="muted small">{{ (lg.size / 1024)|round|int }} KB</span>
+      {% if is_site %}<span class="tag ok">Site logo</span>{% endif %}</div>
+    <form method="post">
+      {% if is_site %}
+      <input type="hidden" name="site" value="">
+      <button class="quiet small" type="submit">Stop using as the site logo</button>
+      {% else %}
+      <input type="hidden" name="site" value="{{ lg.name }}">
+      <button class="small" type="submit">{{ 'Make this the site logo instead' if site_logo_name else 'Make this the site logo' }}</button>
+      {% endif %}
+    </form>
+    <form method="post" onsubmit="return confirm({{ ('Delete the logo “' ~ lg.name ~ '”? Setlists that use it get a title page without it.' ~ (' It is the site logo, so the site will have none.' if is_site else ''))|tojson|forceescape }})">
+      <input type="hidden" name="delete" value="{{ lg.name }}">
+      <button class="danger small" type="submit">Delete</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No logos yet.</p>
+{% endif %}
+
+{% if logos|length < most %}
+<h2>Add a logo</h2>
+<form method="post" enctype="multipart/form-data" class="panel">
+  <div class="field">
+    <label for="picture">Picture</label>
+    <input id="picture" name="picture" type="file" accept="image/png,image/jpeg,image/gif,image/webp" required>
+    <span class="hint">A PNG or JPEG. A clear picture on a white or see-through background works best; it's made at most 800 pixels across.</span>
+  </div>
+  <div class="field">
+    <label for="name">Name</label>
+    <input id="name" name="name" type="text" maxlength="60" placeholder="e.g. Band badge">
+    <span class="hint">What it's called in the setlist builder. Left empty: the picture's file name.</span>
+  </div>
+  <button type="submit">Add the logo</button>
+</form>
+{% else %}
+<p class="small">That's {{ most }} logos, the most there can be. Delete one to add another.</p>
+{% endif %}
+{% endblock %}

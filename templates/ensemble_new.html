@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Add an ensemble{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Add an ensemble</h1>
+<p class="lead">Name the ensemble, then connect the Dropbox its music will live in. {% if role == 'lead' %}It's yours to look after, like your other ensembles.{% else %}You'll look after it (to give an ensemble to someone else, invite them as a lead under Site admin → Leads instead).{% endif %}</p>
+<form method="post" class="panel">
+  <div class="field">
+    <label for="label">Ensemble name</label>
+    <input id="label" name="label" type="text" required maxlength="80" value="{{ label }}" autofocus>
+    <span class="hint">Also the name of its folder in Dropbox. Connecting a Dropbox that already has a folder of this name carries on with it (its settings, music and setlists are kept).</span>
+  </div>
+  <p class="small">Dropbox asks you to sign in and allow this site. Check it shows the account you want the music in before you allow it.</p>
+  <button type="submit">{{ 'Add it and connect the test folder' if local_mode else 'Add it and connect Dropbox' }}</button>
+</form>
+{% endblock %}

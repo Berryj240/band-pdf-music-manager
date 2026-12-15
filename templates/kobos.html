@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Devices{% endblock %}
+{% block content %}
+<h1>Devices</h1>
+<p class="lead">Each Kobo and each Web Reader signs in once and then has a key of its own. Remove a lost device here: only that one is signed out.</p>
+{% if kobos %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Device</th><th>Type</th><th>Code</th><th>Name last used</th><th>Set up</th><th>Last seen</th><th>Plugins</th><th>Replace setlists</th><th></th></tr></thead>
+  <tbody>
+  {% for k in kobos %}
+    <tr>
+      <td>{{ k.name }}</td>
+      <td>{{ "Web Reader" if k.kind == "web" else "Kobo" }}</td>
+      <td><code>{{ k.code }}</code></td>
+      <td>{{ k.player or '' }}</td>
+      <td>{{ k.created|when }}</td>
+      <td>{{ k.last_seen|when }}</td>
+      <td class="small">
+        {% if k.plugin_rows is defined %}
+        <details class="more"><summary>{{ k.plugin_rows|length }} plugins{% if k.channel == 'beta' %} · <span class="tag warn">beta</span>{% endif %}
+          {% set waiting = k.plugin_rows|selectattr('newer')|list|length + k.plugin_rows|selectattr('going')|list|length %}
+          {% if waiting %} · <span class="tag">{{ waiting }} to update</span>{% endif %}</summary>
+          <ul class="plain">
+          {% for p in k.plugin_rows %}
+            <li>{{ p.name }} {{ p.version }}{% if p.newer %} <span class="muted">→ {{ p.newer }} next update</span>{% endif %}{% if p.going %} <span class="muted">→ removed next update</span>{% endif %}</li>
+          {% endfor %}
+          </ul>
+          <div class="muted">As of {{ k.plugins_at|when }}</div>
+        </details>
+        {% elif k.kind == "web" %}<span class="muted">none: updates itself</span>
+        {% else %}<span class="muted">not known yet</span>{% endif %}
+      </td>
+      <td>
+        {% if k.kind == "web" %}<span class="muted small">no (reads music only)</span>
+        {% elif k.trusted_now %}
+        <span class="tag warn">{{ k.trusted_text }}</span>
+        <form method="post" action="{{ url_for('kobo_trust', kobo_id=k.id) }}" class="inline">
+          <input type="hidden" name="days" value="0">
+          <button class="quiet small" type="submit">Stop</button>
+        </form>
+        {% else %}
+        <details class="more"><summary class="small">Allow…</summary>
+          <form method="post" action="{{ url_for('kobo_trust', kobo_id=k.id) }}" class="inline"
+                onsubmit="return confirm('Let “' + {{ k.name|tojson }} + '” (' + {{ k.code|tojson }} + ') replace and archive any setlist on this website? ' + (this.days.value == '{{ trust_always }}' ? 'It carries on until you press Stop.' : 'It stops by itself.'));">
+            <select name="days" aria-label="For how long">
+              {% for d in trust_days %}<option value="{{ d }}" {% if d == 21 %}selected{% endif %}>for {{ d }} days</option>{% endfor %}
+              <option value="{{ trust_always }}">until stopped (a librarian's Kobo)</option>
+            </select>
+            <button class="quiet small" type="submit">Allow</button>
+          </form>
+        </details>
+        {% endif %}
+      </td>
+      <td class="num">
+        <form method="post" action="{{ url_for('kobo_remove', kobo_id=k.id) }}" class="inline"
+              onsubmit="return confirm({{ ('Sign this Web Reader out? It will need a new setup code from Set up a device.' if k.kind == 'web' else 'Sign this Kobo out? It will need the band password again.')|tojson }});">
+          <button class="danger small" type="submit">Remove</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="panel"><p>No devices have signed in yet. A Kobo signs in from Band Sync Tool with the band password, or from
+<a href="{{ url_for('kobo_setup_page') }}">Set up a device</a>; a Web Reader with a setup code from Set up a device.</p></div>
+{% endif %}
+{% if passing %}
+<h2>Renames being passed to devices</h2>
+<p class="small">A player renamed, or a part folder given a new number: each device follows it at its next sync. Until then
+(for 30 days at most) the website still accepts the old one from devices that haven't caught up.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Rename</th><th>Made</th><th>Devices still to sync</th></tr></thead>
+  <tbody>
+  {% for p in passing %}
+  <tr><td>{{ p.what }}</td><td>{{ p.when }}</td>
+      <td>{% if p.waiting %}{{ p.waiting|join(", ") }}{% else %}<span class="muted">None: every device has it</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+<p class="muted small"><strong>Code:</strong> each Kobo shows its code in small letters at the bottom right of
+its Band Home screen (and in Band Home's About), and each Web Reader under ⋯ → About, so you can tell which device is which.</p>
+<p class="muted small"><strong>Plugins:</strong> what each Kobo had the last time it checked for updates (Band
+Updater 1.3.0 or newer says; older ones show “not known yet”), and “beta” when its player has test versions on.
+Choose which plugins Kobos get on the <a href="{{ url_for('plugins_page') }}">Plugins</a> page.</p>
+<p class="muted small">Changing the band password doesn't sign devices out; only new Kobos need the new one.</p>
+<p class="muted small"><strong>Replace setlists:</strong> Kobos can add setlists but never replace or archive one.
+Another setlist system that signs in here like a Kobo (while a band moves over to this website) can be allowed to,
+for a few weeks: it then saves over setlists with the same title and archives them. It stops by itself on the date shown.
+A librarian's Kobo can be allowed <strong>until stopped</strong> (the Kobo setlist builders don't offer replacing yet).</p>
+{% endblock %}

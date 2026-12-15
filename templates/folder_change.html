@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Change folder number · {{ view.name }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('ensemble_settings', ens_id=view.id) }}">Parts &amp; players</a><span class="sep">›</span>Change folder number{% endblock %}
+{% block content %}
+<h1>Change folder number</h1>
+{% if error %}<div class="flash">{{ error }}</div>{% endif %}
+{% if busy %}
+<div class="panel">
+  <p><strong>A change didn't finish:</strong> folder {{ busy.from }} to {{ busy.to }}. Kobos are leaving {{ view.name }} alone
+  until it's done. Nothing is lost; finish it here.</p>
+  <form method="post" class="actions">
+    <input type="hidden" name="from" value="{{ busy.from }}">
+    <input type="hidden" name="to" value="{{ busy.to }}">
+    <button type="submit">Finish the change</button>
+  </form>
+</div>
+{% else %}
+<p class="lead">Gives one of {{ view.name }}'s parts a new folder number. Everything that uses the number moves with it.</p>
+<form method="post" class="panel">
+  <div class="field">
+    <label for="from">Part</label>
+    <select id="from" name="from">
+      {% for p in parts %}<option value="{{ p.folder }}"{% if p.folder == old %} selected{% endif %}>{{ p.folder }} {{ p.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="to">New folder number</label>
+    <input id="to" name="to" type="text" value="{{ new }}" maxlength="30" required>
+    <p class="hint">A number no other part or Music folder has.</p>
+  </div>
+  <p class="small">What happens:</p>
+  <ul class="small">
+    <li>The part's folder in <code>Music</code> gets the new number, in every storage that has it.</li>
+    <li>Players' annotations on its music move with it.</li>
+    <li>The Parts sheet gets the new number, including any part that also includes this one.</li>
+    <li>The numbers inside the music's file names stay as they are; Things to fix offers to change them.</li>
+    <li>Kobos follow at their next sync: the music moves on the Kobo, nothing is downloaded again and nobody is
+      asked about their parts again. Older Kobos catch up for 30 days (Site admin → Kobos shows which are still to sync).</li>
+    <li>While it's happening (usually a few seconds) Kobos syncing leave {{ view.name }} alone.</li>
+  </ul>
+  <p class="small">Close <code>Ensemble Settings.xlsx</code> in Excel first, or Dropbox may make a conflicted copy.</p>
+  <div class="actions">
+    <button type="submit">Change the folder number</button>
+    <a class="button quiet" href="{{ url_for('ensemble_settings', ens_id=view.id) }}">Cancel</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

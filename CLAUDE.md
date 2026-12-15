@@ -1,0 +1,100 @@
+# Band Music Manager: notes for working on it
+
+Read this first. Keep it current and short: describe how things work now, not the story.
+
+**Who:** John Berry's project and repository. Every plugin's About screen, the website's footer and the README say
+"Band Music Manager · created by John Berry". **Licence:** PolyForm Strict 1.0.0 (`LICENSE`) plus John's permission
+for a band's own site to give the plugins and Web Reader to its members' devices; Stockfish (GPL), Noto Music (OFL)
+and wasmoon (MIT) keep theirs.
+
+**Full history of decisions** (every feature, why, what was tested): `CLAUDE.md` in John's private archive repo
+`Berryj240/band-music-manager`, up to the day this repo started (Dec 2026). Look there before redoing a decision.
+
+## What it is
+
+Sheet music, setlists and annotations for a band (brass bands first), for e-readers and tablets:
+- **Website** (Flask, `app.py` + `bmm/`), one per band, on a free host (Render), configured only by environment
+  variables. Music and settings live in the band's own Dropbox (one Dropbox app for the site; each ensemble a folder
+  in its lead's Dropbox; the website hands devices temporary links, devices never hold a Dropbox login).
+- **KOReader plugins** for Kobos, Kindles and Android (`kobo-plugins/` released, `kobo-plugins-beta/` test versions):
+  Band Sync Tool (downloads music, builds each setlist part on the device), Band Home (the band's home screen), Band
+  PDF Annotator, Online/Offline Setlist Builders, Band Updater, Band Chat & Games and its games, Band Raw PDF Merger.
+- **Web Reader** (`static/reader/`, `/reader/`): an installed web app for iPads and anything with a browser, doing the
+  plugins' main job; it runs the games' own Lua rule files in the browser (wasmoon).
+- **Set up a device** pages (`/kobo-setup`, public `/koreader-setup`): KOReader, the menu, plugins and settings onto a
+  Kobo from Chrome/Edge.
+
+## Branches and updates
+
+- `main` = John's own band's site; its players try new things first. `stable` = what other bands run. `stable` only
+  moves when John says ("release to stable"), by merging `main` into it.
+- **No site redeploys on a push.** Every site has Render's Auto-Deploy off and its deploy hook in `DEPLOY_HOOK_URL`
+  (`bmm/selfupdate.py`): it updates itself between 02:00 and 05:00 when GitHub shows a newer commit on its branch, or
+  when the admin presses **Update now** on Site admin → Setup, which also lists what's waiting.
+- **The first line of every commit message is what band admins read** in that list: plain English, what changed for
+  them ("Web Reader 1.18.0: bigger page-turn zones"). Notes-only commits carry `[skip render]` and aren't listed.
+- Test versions of plugins exist only on a site running `main` (`plugins.betas_on()`; `BETA_PLUGINS=on|off`
+  overrides; a branch Render doesn't say counts as `stable`). If Render ever stops saying the branch, John's site sets
+  `UPDATE_BRANCH=main`.
+- **Only push when John says.** A reminder for John, not a rule: merge into `main` or `stable` outside working hours.
+
+## Website essentials
+
+- Logins: band member (`USER_PASSWORD`), admin (`ADMIN_PASSWORD`), both may be werkzeug hashes (Setup → Passwords
+  makes them); ensemble leads have their own accounts (`bmm/accounts.py`). The login page locks out repeated wrong
+  passwords (`bmm/lockout.py`); the device sign-in and setup codes use the same lockout.
+- Devices (Kobos and Web Readers) sign in once with a password or a setup code and get their own key
+  (`X-Kobo-Key`, only its hash stored); Site admin → Devices lists and removes them.
+- Each ensemble's `Ensemble Settings.xlsx` (Parts sheet: folder, part name, Allow all, Also include, a column per
+  player) and the site's `Site Settings.xlsx` (the names list) are the source of truth; the website edits them too.
+- **Music files are `Piece - NN - Part.pdf`** in `Music/<NN>/` (strict: anything else is listed under Things to fix and
+  isn't a piece). Folders are text everywhere (`00` works). Setlist plans store only pieces and options; each part's
+  files are worked out every time from the music as it is.
+- Website and device builders lay a part out the same way: title page, one-page index, pieces, dividers, "Not in the
+  <part> music yet" pages. Part downloads are put together in the browser from Dropbox, with the website as fallback.
+- Look: one stylesheet `static/style.css`, Atkinson Hyperlegible, plain and calm, one deep green for actions, no
+  one-off styles. Text wraps, never cut off; check pages at 1280 and 390 px.
+- Every `Image.open` on uploaded data gets a `formats=` list (Pillow can hand EPS to Ghostscript).
+- Secrets never go in the repo or in chat; they live in the host's environment variables.
+
+## Plugin conventions
+
+- Folder `band<name>.koplugin`, its own module prefix (they share one KOReader namespace), menu key `band_<name>`,
+  settings `koreader/settings/band<name>.lua`. `_meta.lua` flags: `band_public`, `band_hidden`, `band_essential`,
+  `band_requires`, `band_kind = "game"`, `band_beta_only`.
+- Change the beta copy, bump its version (1.0.1 fix, 1.1.0 feature); release = copy the tested folder into
+  `kobo-plugins/`. Each band chooses on Site admin → Plugins which plugins every device gets.
+- Devices and KOReader versions vary (Kobo, Kindle, Android; 2026.03, 2026.07, nightlies): check a module/function
+  exists before using it and fall back; say which versions something was tested on. Kobos are used in landscape:
+  design and test there first.
+- Screens: a tick is the positive action and a cross the way out, never a row of a list. Full-screen screens open
+  with a "full" refresh. **Never `bb:paintCircle`** (misplaced on a Libra); **never `break` out of `lfs.dir`** (use
+  `listDir`: open folders crashed a Kobo). Trapper can't be called inside an `http.request` sink.
+- Wording about parts: "your parts" / "set up for", never "may have" / "allowed".
+- **Game rules are shared with the Web Reader**: a game's `*core.lua` (and the files `bmm/webgames.py` lists) must stay
+  plain Lua that runs in LuaJIT and Lua 5.4 (no KOReader modules, no `ffi`/`setfenv`; keep numbers that become text
+  or keys whole). Online game states are shared between Kobos and Web Readers.
+- The Web Reader's `VERSION` at the top of `static/reader/reader.js` goes up with every Web Reader change; change
+  `SHELL` in `static/reader/sw.js` when its list of files changes.
+- `docs/kobo-library.md` describes the device's music library and index: keep it in step. The Getting started guide
+  (`bmm/guide_pdf.py`) must match the gestures file and the plugins' menu names; Kobos fetch it again when it changes.
+
+## Testing (in Claude's own workspace)
+
+- **Website:** `BMM_LOCAL_DROPBOX=<folder>` + `ADMIN_PASSWORD`, `USER_PASSWORD`, `FLASK_SECRET_KEY`, `TOKEN_KEY` →
+  Flask test client, or gunicorn on 127.0.0.1 for Playwright/KOReader (`/local-file`, `/local-upload` stand in for
+  Dropbox links). Build fixtures with the site's own code. Playwright: block Google Fonts; put CDN routes on the
+  context so pdf.js workers are covered.
+- **KOReader:** the AppImage from GitHub releases (`koreader-v2026.03-x86_64.AppImage --appimage-extract`), run
+  `squashfs-root/AppRun` with `KO_HOME=<test home>`, `EMULATE_READER_W=1448 EMULATE_READER_H=1072` under `xvfb-run -a`.
+  Test plugins go in `<home>/plugins` and that path in `settings.reader.lua`'s `extra_plugin_paths`. Sign in with
+  `POST /api/kobo/register`; a small driver plugin schedules taps, logs and screenshots. Run under `ulimit -n 64` to
+  catch leaked handles. Its `luajit` runs plain Lua tests (`LD_LIBRARY_PATH=libs`).
+- Lua trap: `x and t[k] or nil` turns a stored `false` into `nil`.
+- Say plainly what was tested where, and what hasn't been tried on a real device yet.
+
+## Recent changes
+
+Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
+
+- **Dec 2026:** this repository started as a fresh copy of the private one, public, with the Update now button.

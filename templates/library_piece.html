@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}{{ piece.title }} · {{ view.name }} library{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block crumbs %}<span class="sep" aria-hidden="true">›</span><a href="{{ url_for('library_page', ens_id=view.id) }}">Pieces</a><span class="sep" aria-hidden="true">›</span><span class="here">{{ piece.title }}</span>{% endblock %}
+{% block content %}
+<h1>{{ piece.title }}</h1>
+{% set have = piece.parts|selectattr('files')|list|length %}
+<p class="lead">{{ piece.files }} file{{ 's' if piece.files != 1 }} in {{ have }} of {{ piece.parts|length }} parts{% if piece.used.active %} · in {{ piece.used.active|length }} active setlist{{ 's' if piece.used.active|length != 1 }}{% endif %}{% if piece.used.archived %} · {{ piece.used.archived|length }} archived{% endif %}</p>
+{% if request.args.said %}<div class="note" role="status">{{ request.args.said }}</div>{% endif %}
+
+<div class="actions">
+  <a class="button" href="{{ url_for('library_add', ens_id=view.id, piece=piece.title) }}">Replace or add parts from one PDF…</a>
+  <details class="fix lib-act">
+    <summary class="button quiet">Rename…</summary>
+    <form method="post" action="{{ url_for('library_rename', ens_id=view.id) }}" class="fix-options">
+      <input type="hidden" name="title" value="{{ piece.title }}">
+      <input type="hidden" name="back" value="piece">
+      <div class="field"><label for="rn">New name</label>
+        <input id="rn" name="new" type="text" value="{{ piece.title }}" required maxlength="120"></div>
+      <p class="hint">Renames its {{ piece.files }} file{{ 's' if piece.files != 1 }} and brings its setlists, filters, players' annotations and video along.</p>
+      <button type="submit" class="small">Rename</button>
+    </form>
+  </details>
+  <form method="post" action="{{ url_for('library_delete', ens_id=view.id) }}" class="inline"
+        onsubmit="return confirm({{ ('Delete “' ~ piece.title ~ '” (' ~ piece.files ~ ' files)?' ~ ((' It is in ' ~ (piece.used.active|length) ~ ' active setlist(s): it will show as missing there.') if piece.used.active else '') ~ '\n\nDropbox keeps deleted files for a while (Deleted files on dropbox.com).')|tojson|forceescape }})">
+    <input type="hidden" name="title" value="{{ piece.title }}">
+    <button class="danger" type="submit">Delete the piece</button>
+  </form>
+</div>
+
+<p class="small">Each part's setlists use every file its folder holds for this piece, in file-name order. A replaced file keeps its name, so players' annotations stay with it (if the new pages are laid out differently, the annotations may need moving in Annotate). Kobos get the new music at their next sync.</p>
+
+<div class="table-wrap"><table class="lib piece-parts">
+  <thead><tr><th>Part</th><th>Music</th><th></th></tr></thead>
+  <tbody>
+  {% for p in piece.parts %}
+  <tr data-folder="{{ p.folder }}">
+    <td><b>{{ p.folder }}</b> {{ p.name }}
+      {% if p.include %}<br><span class="hint">Also uses folder {{ p.include|join(', ') }}'s music</span>{% endif %}</td>
+    <td>
+      {% if p.files %}
+      <ul class="piece-files">
+        {% for f in p.files %}
+        <li>
+          <a href="{{ url_for('library_api', ens_id=view.id, what='open', title=piece.title, path=f.path) }}" target="_blank" rel="noopener">{{ f.name }}</a>
+          <span class="muted small">{{ (f.size / 1024)|round|int }} KB{% if piece.stores > 1 %} · storage {{ f.storage }}{% endif %}</span>
+          <span class="piece-file-act">
+            <button type="button" class="quiet small" data-act="crop" data-folder="{{ p.folder }}" data-path="{{ f.path }}" data-name="{{ f.name }}" data-part="{{ f.part }}">Crop…</button>
+            <button type="button" class="quiet small" data-act="tilt" data-folder="{{ p.folder }}" data-path="{{ f.path }}" data-name="{{ f.name }}" data-part="{{ f.part }}">Straighten…</button>
+            <button type="button" class="quiet small" data-act="pages" data-folder="{{ p.folder }}" data-path="{{ f.path }}" data-name="{{ f.name }}" data-part="{{ f.part }}">Pages…</button>
+            <button type="button" class="quiet small" data-act="rename-file" data-folder="{{ p.folder }}" data-path="{{ f.path }}" data-name="{{ f.name }}" data-part="{{ f.part }}"
+              data-labels="{{ p.files|map(attribute='part')|list|tojson|forceescape }}">Rename…</button>
+            <button type="button" class="quiet small" data-act="replace" data-folder="{{ p.folder }}" data-path="{{ f.path }}" data-name="{{ f.name }}" data-part="{{ f.part }}">Replace…</button>
+            <button type="button" class="quiet small danger-text" data-act="delete" data-path="{{ f.path }}" data-name="{{ f.name }}">Delete</button>
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <span class="muted small">No music for this part</span>
+      {% endif %}
+    </td>
+    <td class="num"><button type="button" class="quiet small" data-act="add" data-folder="{{ p.folder }}" data-part="{{ p.name }}"
+        data-labels="{{ p.files|map(attribute='part')|list|tojson|forceescape }}">{{ '+ Add another file' if p.files else '+ Add a PDF' }}</button></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<input type="file" id="pick" accept="application/pdf,.pdf" class="sr" aria-hidden="true" tabindex="-1">
+
+<dialog id="file-dialog" class="ask-dialog" aria-labelledby="fd-title">
+  <h2 id="fd-title"></h2>
+  <p id="fd-text"></p>
+  <div class="field hidden" id="fd-label-box"><label for="fd-label">Part name in the file name</label>
+    <input id="fd-label" type="text" maxlength="80">
+    <span class="hint" id="fd-name"></span></div>
+  <p class="small bad-text" id="fd-problem" role="alert"></p>
+  <div class="actions">
+    <button type="button" id="fd-ok">Save</button>
+    <button type="button" class="quiet" id="fd-cancel">Cancel</button>
+  </div>
+</dialog>
+<p id="status" class="small" role="status"></p>
+
+<dialog id="rename-dialog" class="ask-dialog" aria-labelledby="rn-title">
+  <h2 id="rn-title">Rename</h2>
+  <p id="rn-text"></p>
+  <div class="field"><label for="rn-part">Part name in the file name</label>
+    <input id="rn-part" type="text" maxlength="80">
+    <span class="hint" id="rn-name"></span></div>
+  <p class="small">Players' annotations on this file follow it to its new name.</p>
+  <p class="small bad-text" id="rn-problem" role="alert"></p>
+  <div class="actions">
+    <button type="button" id="rn-ok">Rename</button>
+    <button type="button" class="quiet" id="rn-cancel">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="pages-dialog" class="crop-dialog pages-dialog" aria-labelledby="pg-title">
+  <h2 id="pg-title">Pages</h2>
+  <p class="hint">Each picture is one page of the file. Between two pages, ⇄ Put side by side makes them one page; a page holding
+    two pages side by side can be split into two (✂ Split into two pages). Move pages with ◀ ▶, or delete one.</p>
+  <div class="add-pages pages-list" id="pg-list"></div>
+  <div class="hidden" id="pg-bin-box">
+    <h3 class="small">Deleted pages</h3>
+    <div class="add-pages" id="pg-bin"></div>
+  </div>
+  <p class="small" id="pg-summary"></p>
+  <p class="small">Players' annotations on this file move with the music (annotations on a deleted page go with it).</p>
+  <p class="small bad-text" id="pg-problem" role="alert"></p>
+  <div class="actions">
+    <button type="button" id="pg-save">Save the pages</button>
+    <button type="button" class="quiet" id="pg-reset">Start again</button>
+    <button type="button" class="quiet" id="pg-cancel">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="split-dialog" class="crop-dialog" aria-labelledby="sp-title">
+  <h2 id="sp-title">Split into two pages</h2>
+  <p class="hint">Drag the orange ⇔ above the page to where the two pages meet.</p>
+  <div class="crop-stage crop-room" id="sp-stage">
+    <canvas id="sp-canvas"></canvas>
+    <div class="crop-split" id="sp-split"><span class="grip" title="Drag to where the two pages meet">⇔</span></div>
+  </div>
+  <div class="actions">
+    <button type="button" id="sp-ok">Split here</button>
+    <button type="button" class="quiet" id="sp-cancel">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="crop-dialog" class="crop-dialog" aria-labelledby="crop-title">
+  <h2 id="crop-title">Crop</h2>
+  <p class="hint">Drag each edge to where the music should start and end. Past the page's edge adds a white margin.
+    For a sheet with two pages side by side, tick the box below the page numbers to crop each page on its own (move the line between them by the orange ⇔ above the page): they're put back side by side when saved.</p>
+  <div class="actions crop-pages hidden" id="crop-pages">
+    <button type="button" class="quiet small" id="crop-prev" aria-label="Previous page">◀</button>
+    <span id="crop-page-no" class="small"></span>
+    <button type="button" class="quiet small" id="crop-next" aria-label="Next page">▶</button>
+  </div>
+  <label class="check hidden" id="crop-split-box"><input type="checkbox" id="crop-split-on"> Two pages side by side: crop each one on its own</label>
+  <div class="crop-stage crop-room" id="crop-stage">
+    <canvas id="crop-canvas"></canvas>
+    <svg class="crop-shade" id="crop-shade" aria-hidden="true"><path id="crop-shade-path" fill-rule="evenodd"></path></svg>
+    <div class="crop-box crop-own-shade" id="crop-box">
+      <span class="h n" data-h="n"></span><span class="h s" data-h="s"></span>
+      <span class="h e" data-h="e"></span><span class="h w" data-h="w"></span>
+    </div>
+    <div class="crop-box crop-own-shade hidden" id="crop-box2">
+      <span class="h n" data-h="n"></span><span class="h s" data-h="s"></span>
+      <span class="h e" data-h="e"></span><span class="h w" data-h="w"></span>
+    </div>
+    <div class="crop-split hidden" id="crop-split"><span class="grip" title="Drag to where the two pages meet">⇔</span></div>
+  </div>
+  <label class="check hidden" id="crop-all-box"><input type="checkbox" id="crop-all" checked> The same crop for every page</label>
+  <p class="small">Players' annotations on this file are moved with the music, so they stay where they were drawn.</p>
+  <p class="small bad-text" id="crop-problem" role="alert"></p>
+  <div class="actions">
+    <button type="button" id="crop-save">Save the crop</button>
+    <button type="button" class="quiet" id="crop-auto">Auto-crop</button>
+    <button type="button" class="quiet" id="crop-whole">Whole page</button>
+    <button type="button" class="quiet" id="crop-cancel">Cancel</button>
+  </div>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<script>
+window.PIECE = {
+  api: {{ url_for('library_api', ens_id=view.id, what='')|tojson }},
+  title: {{ piece.title|tojson }},
+  page: {{ url_for('library_piece', ens_id=view.id)|tojson }}
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>window.PIECE.worker = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";</script>
+<script src="{{ url_for('static', filename='tilt.js') }}"></script>
+<script src="{{ url_for('static', filename='library_piece.js') }}"></script>
+{% endblock %}

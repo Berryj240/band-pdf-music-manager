@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Storage · {{ view.name }}{% endblock %}
+{% block content %}
+<h1>Storage</h1>
+{% if view.connected %}
+<p class="lead">{{ view.name }} is in the folder <code>{{ ens.folder }}</code> in {{ ens.account }}'s Dropbox · {% if lead_account %}lead account {{ lead_account.username }}{% else %}looked after by the admin{% endif %}.</p>
+  {% set stor = view.storage_list() %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Storage</th><th>Dropbox account</th><th class="num">Pieces' files</th><th class="num">Space used</th></tr></thead>
+    <tbody>
+    {% for st in stor %}
+      <tr>
+        <td>{{ st.n }}{% if st.n == 1 %} <span class="muted small">(main)</span>{% endif %}</td>
+        <td>{{ st.account }}</td>
+        <td class="num">{{ st.files }}</td>
+        <td class="num">{% if st.allowed %}{{ (st.used / 1073741824)|round(1) }} of {{ (st.allowed / 1073741824)|round(1) }} GB
+          {% if st.used / st.allowed > 0.9 %}<br><span class="tag warn">Nearly full</span>{% endif %}{% else %}<span class="muted">Unknown</span>{% endif %}</td>
+</tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted small">Storage 1 holds the workbook, setlists and annotations. Music can be in any storage, in the same <code>Music/&lt;part folder&gt;/</code> layout; keep each piece in one storage only.</p>
+  {% for st in stor if st.n != 1 %}
+  <form method="post" action="{{ url_for('storage_connect', ens_id=ens.id, n=st.n) }}" class="actions">
+    <button class="quiet small" type="submit">Connect storage {{ st.n }} again</button>
+    <span class="hint">Same Dropbox account ({{ st.account }}), if the storage stops working.</span>
+  </form>
+  <details class="panel small">
+    <summary>Disconnect storage {{ st.n }} ({{ st.account }})</summary>
+    <form method="post" action="{{ url_for('storage_remove', ens_id=ens.id, n=st.n) }}">
+      <p>Its pieces leave the library; its Dropbox folder isn't touched. Type <code>disconnect</code> to confirm.</p>
+      <div class="field"><input name="confirm" type="text" autocomplete="off" aria-label="Type disconnect to confirm"></div>
+      <button class="danger small" type="submit">Disconnect storage {{ st.n }}</button>
+    </form>
+  </details>
+  {% endfor %}
+  <form method="post" action="{{ url_for('storage_add', ens_id=ens.id) }}" class="actions">
+    <button class="quiet" type="submit">Add more storage</button>
+    <span class="hint">Connects another Dropbox account (sign in to it when Dropbox asks). Its folder gets the same part folders.</span>
+  </form>
+
+
+<h2>Connect again</h2>
+<div class="panel">
+  <p>If the connection stops working (for example the site was removed from the Dropbox account's connected apps), connect again with the same Dropbox account ({{ ens.account }}). The folder and everything in it carries on as before.</p>
+  <form method="post" action="{{ url_for('ensemble_connect', ens_id=ens.id) }}" class="inline"><button class="quiet small" type="submit">Connect with Dropbox again</button></form>
+</div>
+{% else %}
+<p class="lead">{{ view.name }} isn't connected to Dropbox yet.</p>
+<p><a class="button" href="{{ url_for('manage_home', ens_id=ens.id) }}">Connect it</a></p>
+{% endif %}
+
+<section class="panel danger-zone">
+  <h2>Remove {{ view.name }} from this site</h2>
+  <form method="post" action="{{ url_for('ensemble_remove', ens_id=ens.id) }}">
+    <p>The site forgets this ensemble and its connection. The Dropbox folder itself isn't touched. Kobos remove its music at their next sync.</p>
+    <div class="field">
+      <label for="confirm">Type <code>remove</code> to confirm</label>
+      <input id="confirm" name="confirm" type="text" autocomplete="off">
+    </div>
+    <button class="danger" type="submit">Remove {{ view.name }}</button>
+  </form>
+</section>
+{% endblock %}

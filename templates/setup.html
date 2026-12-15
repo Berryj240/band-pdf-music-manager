@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Setup{% endblock %}
+{% block content %}
+<h1>Setup</h1>
+<p class="lead">The site's own settings, kept in the site's app folder in your Dropbox.</p>
+
+<h2>Host settings</h2>
+{% if info.missing %}
+<div class="note bad">These aren't set on the host yet: {% for m in info.missing %}<code>{{ m }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.
+Add them in the host's environment settings, then redeploy.</div>
+{% else %}
+<div class="note">All the required settings are there.</div>
+{% endif %}
+
+<h2 id="passwords">Passwords</h2>
+{% set plain = passwords|selectattr('state', 'equalto', 'plain')|list %}
+{% for p in passwords %}
+  {% if p.state == 'hashed' %}
+  <div class="note"><code>{{ p.name }}</code> is stored as a hash.</div>
+  {% elif p.state == 'plain' %}
+  <div class="note warn"><code>{{ p.name }}</code> is stored in plain text on the host. It works, but anyone who sees
+    the host's settings (a screenshot, a handover email) could use it to log in. Make its hash below and use that instead.</div>
+  {% elif p.state == 'broken' %}
+  <div class="note bad"><code>{{ p.name }}</code> starts like a hash but isn't a whole one: it may have been cut short
+    when it was pasted, so logging in with it fails. Paste the whole hash again, or put the plain password back.</div>
+  {% endif %}
+{% endfor %}
+{% if made_hash %}
+<div class="panel" id="made-hash">
+  <p><b>The hash</b> (shown only this once):</p>
+  <p><code id="hash-text">{{ made_hash }}</code></p>
+  <div class="actions"><button type="button" id="hash-copy">Copy the hash</button></div>
+  <ol class="small">
+    <li>In Render, open this service → <b>Environment</b>, set <code>ADMIN_PASSWORD</code> or <code>USER_PASSWORD</code>
+      to the hash in place of the password, and save. The site redeploys, which takes a minute or two.</li>
+    <li>Keep this window open (you stay logged in), and try the password in a private window. Change one password at a
+      time and try each.</li>
+    <li>If it doesn't work, put the plain password back in Render: everything is as it was. Don't keep retrying: five
+      wrong tries in a row lock logging in for 15 minutes.</li>
+  </ol>
+  <p class="muted small">People still type the password itself, never the hash. A hash can't be turned back into the
+    password, and making one again gives a different hash: any of them works.</p>
+</div>
+{% endif %}
+<details class="more" id="hash-make"{% if plain and not made_hash %} open{% endif %}>
+  <summary>Make a hash for a password…</summary>
+  <form method="post" action="{{ url_for('setup_password_hash') }}" autocomplete="off">
+    <div class="field">
+      <label for="hp-password">Password</label>
+      <input id="hp-password" name="password" type="password" autocomplete="new-password" required>
+      <span class="hint">Type the password as it is now to keep it, or a new one to change it. Nothing is saved here:
+        the hash only takes effect once you put it in Render.</span>
+    </div>
+    <div class="field">
+      <label for="hp-again">Type it again</label>
+      <input id="hp-again" name="again" type="password" autocomplete="new-password" required>
+    </div>
+    <div class="actions"><button type="submit">Make the hash</button></div>
+  </form>
+</details>
+
+<h2 id="updates">Updates</h2>
+{% if upd.commit %}
+<p>This site runs <code>{{ upd.commit }}</code> of the <b>{{ upd.branch }}</b> branch{% if upd.repo %} of {{ upd.repo }}{% endif %}.
+{% if not betas %}Kobos get released plugins only (no test versions).{% endif %}</p>
+{% endif %}
+{% if upd.on %}
+{% if waiting and waiting.known %}
+  {% if waiting.count %}
+  <p><b>{{ waiting.count }} change{{ "s" if waiting.count != 1 }} waiting:</b></p>
+  <ul>{% for line in waiting["items"] %}<li>{{ line }}</li>{% endfor %}
+  {% if waiting.more %}<li>… and {{ waiting.more }} more</li>{% endif %}</ul>
+  {% else %}
+  <p>This site is up to date.</p>
+  {% endif %}
+{% else %}
+  <p>This site can't see what's waiting right now, but Update now still gets the newest version.</p>
+{% endif %}
+<form method="post" action="{{ url_for('setup_update_now') }}"
+      onsubmit="return confirm('The site will be away for a minute or two while it updates. Update now?')">
+  <div class="actions"><button type="submit">Update now</button></div>
+</form>
+<div class="note">Between 2am and 5am the site also checks for a newer version by itself and, if there is one,
+updates (it's away for a few minutes). It only checks while it's awake, so keep UptimeRobot pinging it.
+{% if upd.checked %}<br>Last: {{ upd.checked }}: {{ upd.result }}{% endif %}</div>
+{% else %}
+<div class="note">Updates aren't set up yet. In Render, open this service → <b>Settings</b>:
+<ol>
+  <li>Under <b>Deploy Hook</b>, copy the address, and add it under <b>Environment</b> as <code>DEPLOY_HOOK_URL</code>.
+      Keep it secret: anyone with it can redeploy the site.</li>
+  <li>Set <b>Auto-Deploy</b> to <b>Off</b>, so the site updates only overnight or when you press Update now here.</li>
+</ol>
+Then this section shows what's waiting and an <b>Update now</b> button.</div>
+{% endif %}
+
+<h2>Dropbox</h2>
+{% if info.linked %}
+  <div class="panel">
+    <p><span class="ok">Linked</span> to {{ info.account }}.</p>
+  </div>
+{% else %}
+  <div class="panel">
+    <p>Register the site's Dropbox app first (the <a href="{{ url_for('guide') }}">Dropbox app guide</a> shows how), with this return address:</p>
+    <p><code>{{ return_address }}</code></p>
+    <p>Put its App key and App secret on the host as <code>DBX_APP_KEY</code> and <code>DBX_APP_SECRET</code>, then connect your own Dropbox here: it holds the site's settings. You'll get a token to add as <code>DBX_REFRESH_TOKEN</code>.</p>
+    <form method="post" action="{{ url_for('setup_connect') }}"><button type="submit">Connect your Dropbox</button></form>
+  </div>
+{% endif %}
+
+{% if info.linked %}
+<h2 id="names">Site names list</h2>
+{% if info.has_site_file %}
+  <p>{{ info.names|length }} name{{ '' if info.names|length == 1 else 's' }} in <code>Site Settings.xlsx</code>. These are the names players choose on their Kobos.</p>
+  {% if info.names %}<div class="panel small">{{ info.names|join(', ') }}</div>{% endif %}
+  <details class="more" id="names-edit"{% if info.names_typed is not none %} open{% endif %}>
+    <summary>Edit the names list…</summary>
+    <form method="post" action="{{ url_for('setup_names') }}" id="names-form" data-before="{{ info.names|tojson|forceescape }}">
+      <input type="hidden" name="rev" value="{{ info.names_rev }}">
+      <div class="field">
+        <label for="names-text">One name per line</label>
+        <textarea id="names-text" name="names" rows="{{ [info.names|length + 3, 8]|max if info.names|length < 30 else 30 }}" spellcheck="false">{{ info.names_typed if info.names_typed is not none else info.names|join('\n') }}</textarea>
+        <span class="hint">Add someone on a new line; delete a line to take them off. Their notes in the workbook stay with their name.
+          Changing a spelling here doesn't change it in the ensembles' Parts sheets or move their annotations: to rename
+          someone, use <b>Rename a player</b> below instead.</span>
+      </div>
+      <div class="actions"><button type="submit">Save the names list</button></div>
+    </form>
+  </details>
+  {% if info.names %}
+  <details class="more" id="rename-player">
+    <summary>Rename a player…</summary>
+    <form method="post" action="{{ url_for('setup_rename_player') }}"
+          onsubmit="return confirm('Rename ' + this.old.value + ' to ' + this.new.value + ' everywhere?');">
+      <div class="field">
+        <label for="rp-old">Player</label>
+        <select id="rp-old" name="old">{% for n in info.names %}<option>{{ n }}</option>{% endfor %}</select>
+      </div>
+      <div class="field">
+        <label for="rp-new">New name</label>
+        <input id="rp-new" name="new" type="text" maxlength="60" required>
+        <span class="hint">Changes the names list, their column in every ensemble's Parts sheet (and lead, where it's
+          them) and moves their annotations. Kobos follow at their next sync, keeping their parts; until then (30 days at
+          most) the old name still works. Chat messages and game scores keep the old name. A name already on the list
+          is refused.</span>
+      </div>
+      <div class="actions"><button type="submit">Rename</button></div>
+    </form>
+  </details>
+  {% endif %}
+  <p class="muted small">You can also edit <code>Site Settings.xlsx</code> in your Dropbox (<code>Apps/&lt;the site's app&gt;/</code>). Changes show here within a minute.</p>
+  <div class="actions"><a class="button quiet" href="{{ url_for('site_file_download') }}" download>Download Site Settings.xlsx</a></div>
+{% else %}
+  <p>There's no <code>Site Settings.xlsx</code> yet.</p>
+  <form method="post" action="{{ url_for('setup_site_file') }}"><button type="submit">Create Site Settings.xlsx</button></form>
+{% endif %}
+{% endif %}
+
+{% if info.linked %}
+<h2 id="youtube">YouTube playlists (optional)</h2>
+<p>With YouTube connected, an admin can tick <b>YouTube playlist and QR code</b> when saving a setlist: the site keeps an unlisted playlist of its pieces' videos (from the ensemble's Videos sheet), in setlist order, and the title page of every part gets a QR code for it. The settings editor can also fetch video lengths. Band members don't see any of this.</p>
+{% if yt.connected %}
+  <div class="panel">
+    <p><span class="ok">Connected</span> to the YouTube channel <b>{{ yt.channel }}</b>{% if yt.connected_at %} (since {{ yt.connected_at }}){% endif %}.</p>
+    <p class="small muted">Playlists are made on this channel, unlisted (anyone with the link or the QR code can watch, nobody can find them by searching). YouTube allows about 10,000 units of work a day: a new 100-piece playlist uses about half of that; small changes very little.</p>
+    <div class="actions">
+      <form method="post" action="{{ url_for('youtube_connect') }}" class="inline"><button class="quiet" type="submit">Connect a different channel</button></form>
+      <form method="post" action="{{ url_for('youtube_disconnect') }}" class="inline" onsubmit="return confirm('Disconnect YouTube? Playlists already made stay on the channel.');"><button class="quiet" type="submit">Disconnect</button></form>
+    </div>
+  </div>
+{% else %}
+  <div class="panel">
+    <p>Set up once, about 20 minutes, signed in to Google with the account that owns (or will own) the band's YouTube channel. Use the band's shared account if it has one, so the playlists don't belong to one person.</p>
+    <ol class="howto">
+      <li><b>Make a Google Cloud project.</b> Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com/projectcreate</a>, give it a name (e.g. "Band setlists") and choose <b>Create</b>. Make sure it's the project selected at the top of the page for the next steps.</li>
+      <li><b>Turn on the YouTube Data API.</b> Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">the YouTube Data API v3 page</a> and choose <b>Enable</b>.</li>
+      <li><b>Set up the sign-in screen.</b> Go to <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> (in the menu: APIs &amp; Services → OAuth consent screen) and choose <b>Get started</b>. App name: your band's name; User support email: yours. Audience: <b>External</b>. Contact information: your email. Agree to the policy and choose <b>Create</b>.</li>
+      <li><b>Fill in Branding.</b> Google won't let the app be published without these. Open <b>Branding</b> (left-hand menu) and fill in, copying these exactly:
+        <ul>
+          <li>Application home page: <code>{{ yt_site.home }}</code></li>
+          <li>Application privacy policy link: <code>{{ yt_site.privacy }}</code> (this site's own privacy page)</li>
+          <li>Under <b>Authorised domains</b>, choose <b>Add domain</b>: <code>{{ yt_site.domain }}</code>{% if yt_site.domain.endswith('.onrender.com') %} (the whole address: Google won't accept just onrender.com){% endif %}</li>
+        </ul>
+        Leave the logo and terms of service empty (a logo would mean Google has to check the app first). Check App name, User support email and Developer contact email are filled in, then <b>Save</b>.</li>
+      <li><b>Publish it.</b> Open <b>Audience</b> and choose <b>Publish app</b>, then <b>Confirm</b> (In production). Otherwise the sign-in stops working after 7 days. Google doesn't need to check the app for this: its sign-in page will say "Google hasn't verified this app", which is fine (choose <b>Advanced</b> → <b>Go to … (unsafe)</b>). If Publish app is greyed out, a Branding field is still missing.</li>
+      <li><b>Make the web client.</b> Open <b>Clients</b> and choose <b>Create client</b>: type <b>Web application</b>, any name, and under <b>Authorised redirect URIs</b> add exactly:<br><code>{{ yt_return }}</code><br>Choose <b>Create</b>, then copy the <b>Client ID</b> and <b>Client secret</b> into the host's environment settings as <code>YT_CLIENT_ID</code> and <code>YT_CLIENT_SECRET</code> (on Render: the service → Environment → Add, then save, which redeploys).</li>
+      <li><b>Connect.</b> Once the site has restarted, come back here and choose Connect YouTube. Sign in with the account that has the band's channel and allow it. The sign-in is kept, locked with <code>TOKEN_KEY</code>, in the site's settings folder in Dropbox: nothing else to copy.</li>
+    </ol>
+    {% if yt.configured %}
+    <form method="post" action="{{ url_for('youtube_connect') }}"><button type="submit">Connect YouTube</button></form>
+    {% else %}
+    <p class="note warn"><code>YT_CLIENT_ID</code> and <code>YT_CLIENT_SECRET</code> aren't set on the host yet (step 4).</p>
+    {% endif %}
+  </div>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var copy = document.getElementById("hash-copy");
+  if (!copy) return;
+  document.getElementById("made-hash").scrollIntoView({block: "center"});
+  copy.onclick = function () {
+    navigator.clipboard.writeText(document.getElementById("hash-text").textContent).then(function () {
+      copy.textContent = "Copied";
+    });
+  };
+})();
+(function () {
+  var form = document.getElementById("names-form");
+  if (!form) return;
+  form.addEventListener("submit", function (e) {
+    var before = JSON.parse(form.getAttribute("data-before") || "[]");
+    var now = {};
+    document.getElementById("names-text").value.split("\n").forEach(function (l) {
+      l = l.replace(/\s+/g, " ").trim();
+      if (l) now[l.toLowerCase()] = true;
+    });
+    var gone = before.filter(function (n) { return !now[n.toLowerCase()]; });
+    if (gone.length && !confirm("Take " + (gone.length === 1 ? "this name" : "these names") + " off the list?\n\n" + gone.join("\n") +
+        "\n\nThey can't be chosen on Kobos any more. Their annotations stay in Dropbox, and they stay on the ensembles' Parts sheets until removed there.")) {
+      e.preventDefault();
+    }
+  });
+})();
+</script>
+{% endblock %}

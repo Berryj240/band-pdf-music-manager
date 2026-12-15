@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Dropbox app{% endblock %}
+{% block content %}
+<h1>Registering the site's Dropbox app</h1>
+<p class="lead">The site uses one Dropbox app. You register it once. Everyone who connects an ensemble then gets the app's own folder in their own Dropbox, and the site can see only that folder. It takes about five minutes and costs nothing.</p>
+
+<ol class="steps">
+  <li><h3>Open the Dropbox App Console</h3>
+    <p>Go to <a href="https://www.dropbox.com/developers/apps" target="_blank" rel="noopener">dropbox.com/developers/apps</a>, sign in, and choose <b>Create app</b>.</p></li>
+  <li><h3>Choose the access</h3>
+    <p>Choose <b>Scoped access</b>, then <b>App folder</b>.</p></li>
+  <li><h3>Name it</h3>
+    <p>The name becomes the folder everyone sees in <code>Apps/</code> in their Dropbox, so use something they'll recognise, such as your band's name. Dropbox names must be unique, so you may need to add a word. Choose <b>Create app</b>.</p></li>
+  <li><h3>Allow reading and writing files</h3>
+    <p>On the <b>Permissions</b> tab, tick <code>files.metadata.read</code>, <code>files.content.read</code> and <code>files.content.write</code>, then choose <b>Submit</b> at the bottom of the page. Do this before connecting anything.</p></li>
+  <li><h3>Add the return address</h3>
+    <p>On the <b>Settings</b> tab, under <b>OAuth 2 → Redirect URIs</b>, paste this address and choose <b>Add</b>:</p>
+    <p><code>{{ return_address }}</code></p></li>
+  <li><h3>Let other accounts connect</h3>
+    <p>Still on the <b>Settings</b> tab, next to <b>Development users</b> ("Only you"), choose <b>Enable additional users</b>. Without this, only your account can connect, and ensemble leads (or a second storage account) see "This app has reached its user limit".</p></li>
+  <li><h3>Put the key and secret on the host</h3>
+    <p>Copy the <b>App key</b>, and choose <b>Show</b> to copy the <b>App secret</b>. Add them to the host's environment settings as <code>DBX_APP_KEY</code> and <code>DBX_APP_SECRET</code>, then go back to Setup.</p></li>
+</ol>
+<div class="note small">Keep the App secret private. If it's ever shared by mistake, choose <b>Regenerate</b> next to it, update <code>DBX_APP_SECRET</code> on the host, and redeploy. Once 50 accounts have connected, Dropbox asks you to choose <b>Apply for production</b> on the app's Settings tab (a short form) within about two weeks.</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Things to fix · {{ view.name }}{% endblock %}
+{% block content %}
+<h1>Things to fix</h1>
+<p class="lead">Problems found in {{ view.name }}'s music and settings workbook. Each has its own <b>Fix…</b> options; anything can be ignored if it's fine as it is.</p>
+<section id="things-to-fix">
+  {% if to_fix %}
+  <div class="note warn issues">
+    <ul>
+      {% for i in to_fix %}
+      <li>
+        <span>{{ i.text }}</span>
+        {% if i['items'] %}
+        <details class="more small"{% if open_issue and i.group == open_issue %} open{% endif %}>
+          <summary>{% if i['items']|length == 1 %}Show the {{ i.noun }}{% else %}Show the {{ i['items']|length }} {{ i.noun }}s{% endif %} to fix {{ 'it' if i['items']|length == 1 else 'them one at a time' }}</summary>
+          <ul class="issue-items">
+            {% for it in i['items'] %}
+            <li>
+              <b>{{ it.title }}</b>
+              <span class="files">{{ it.files }}</span>
+              {% for bt in it.buttons %}
+              <form method="post" action="{{ url_for('issue_fix', ens_id=ens.id) }}" class="inline"
+                    onsubmit="return confirm({{ (bt.confirm ~ ('' if bt.quiet else '\n\nDeleted files can be brought back for a while from Deleted files on dropbox.com.'))|tojson|forceescape }})">
+                <input type="hidden" name="issue" value="{{ i.id }}">
+                <input type="hidden" name="group" value="{{ i.group }}">
+                <input type="hidden" name="file" value="{{ it.key }}">
+                <input type="hidden" name="action" value="{{ bt.action }}">
+                <button class="{{ 'quiet' if bt.quiet else 'danger' }} small" type="submit">{{ bt.label }}</button>
+              </form>
+              {% endfor %}
+            </li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% endif %}
+        <details class="fix">
+          <summary class="button quiet small">{{ ('Fix all at once…' if i['items'] else 'Fix…') if i.fixes or i.workbook else 'Ignore…' }}</summary>
+          <div class="fix-options">
+            {% for f in i.fixes if f.action != 'add_name' or role == 'admin' %}
+            <form method="post" action="{{ url_for('issue_fix', ens_id=ens.id) }}"
+                  {% if f.danger %}onsubmit="return confirm({{ (f.label ~ '?\n\nDeleted files can be brought back for a while from Deleted files on dropbox.com.')|tojson|forceescape }})"{% endif %}>
+              <input type="hidden" name="issue" value="{{ i.id }}">
+              <input type="hidden" name="action" value="{{ f.action }}">
+              {% if f.input %}
+              <div class="field"><label for="in-{{ loop.index }}-{{ i.id }}">{{ f.input.label }}</label>
+                <input id="in-{{ loop.index }}-{{ i.id }}" name="{{ f.input.name }}" type="text" value="{{ f.input.value }}" required></div>
+              {% endif %}
+              <button class="{{ 'danger' if f.danger else '' }} small" type="submit">{{ f.label }}</button>
+              {% if f.help %}<span class="hint">{{ f.help }}</span>{% endif %}
+            </form>
+            {% endfor %}
+            {% if i.workbook and not s.missing %}
+            <p class="small">Fix this in <code>Ensemble Settings.xlsx</code> in the ensemble's folder: <a href="{{ url_for('ensemble_workbook_download', ens_id=ens.id) }}" download>download the workbook</a> to see it.</p>
+            {% endif %}
+            <form method="post" action="{{ url_for('issue_fix', ens_id=ens.id) }}">
+              <input type="hidden" name="issue" value="{{ i.id }}">
+              <input type="hidden" name="action" value="ignore">
+              <button class="quiet small" type="submit">Ignore this issue</button>
+              <span class="hint">Hides it from this list until “Check for issues”.</span>
+            </form>
+          </div>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% else %}
+  <div class="note">Nothing to fix{% if hidden_issues %} that isn't hidden{% endif %}.</div>
+  {% endif %}
+  <form method="post" action="{{ url_for('issue_check', ens_id=ens.id) }}" class="actions">
+    <button class="quiet small" type="submit">Check for issues</button>
+    <span class="hint">{% if not to_fix %}No issues found{% if hidden_issues %} that aren't hidden{% endif %}. {% endif %}{% if hidden_issues %}{{ hidden_issues }} hidden issue{{ 's' if hidden_issues != 1 }}: this shows {{ 'them' if hidden_issues != 1 else 'it' }} again.{% else %}Reads the folders and workbooks again.{% endif %}</span>
+  </form>
+  </section>
+{% endblock %}

@@ -1,0 +1,2247 @@
+{% extends "base.html" %}
+{% block title %}{{ "Put KOReader on a Kobo" if public else "Set up a device" }}{% endblock %}
+{% block head %}{% if public %}
+<link rel="manifest" href="{{ url_for('koreader_setup_manifest') }}">
+<meta name="theme-color" content="#1f5c4f">
+<link rel="apple-touch-icon" href="{{ url_for('koreader_setup_icon', size=192) }}">
+{% endif %}{% endblock %}
+{% block content %}
+{% if public %}
+<h1>Put KOReader on a Kobo</h1>
+<p class="lead">Installs the <a href="https://koreader.rocks/">KOReader</a> reading app on a Kobo e-reader from this page, with a
+menu item to open it, and settings that suit sheet music. It looks at the Kobo first, shows you what it will change, never
+replaces your own settings without asking, and keeps a backup of anything it changes. Free; nothing is sent anywhere except
+to your Kobo (and to Dropbox, if you add it).</p>
+<p>It can also add two free tools: <strong>Band PDF Annotator</strong> (draw on your music) and <strong>Band Raw PDF
+Merger</strong> (put PDFs together into one setlist), plus a short set of gestures, a status bar and settings for
+playing from music, all optional.</p>
+<p class="note small"><strong>KOReader gone from the Kobo's menu after a Kobo software update?</strong> Choose <strong>A Kobo</strong>,
+then <strong>Just put the menu back</strong> below. <strong>Already have KOReader?</strong> Adding your own Dropbox (step 4)
+works on its own, any time: connect the Kobo in step 1, then go straight to step 4.</p>
+
+<section class="panel" id="card-offline">
+  <h2>Use this page with no internet <span class="muted small">(optional)</span></h2>
+  <p>Keep everything this page needs on this computer or phone, KOReader included (about <span id="off-size">50 MB</span>),
+    and install it as an app. Then it can set up a Kobo, or put its menu back, anywhere.</p>
+  <div id="off-state"></div>
+  <div class="actions">
+    <button class="quiet" id="btn-off-save" type="button">Save everything on this device</button>
+    <button class="quiet hidden" id="btn-off-install" type="button">Install as an app</button>
+  </div>
+  <div id="off-progress" class="hidden"><div class="bar"><div id="off-bar"></div></div><div id="off-now" class="small"></div></div>
+  <p class="muted small" id="off-help">To install it as an app: in Chrome's menu (⋮) choose <strong>Install page as app</strong> or
+    <strong>Add to Home screen</strong>; in Edge, the <strong>App available</strong> button at the end of the address bar. Open it
+    from there when there's no internet. Adding your own Dropbox (step 4) always needs the internet.</p>
+</section>
+{% else %}
+<h1>Set up a device</h1>
+<p class="lead">Gets a device ready to play from the band's music. For a Kobo, this page puts KOReader, the band's plugins
+and settings onto it and signs it in, so it can get the music straight away. For an iPad, or any other tablet, phone or
+computer, the Web Reader shows the band's setlists in its web browser.</p>
+{% endif %}
+
+<section class="panel" id="card-target">
+  <h2>What are you setting up?</h2>
+  <div class="radio-col" role="radiogroup" aria-label="What are you setting up?">
+    <label><input type="radio" name="target" value="kobo" checked> <span><strong>A Kobo</strong></span></label>
+    <div class="radio-col radio-sub" id="kobo-jobs" role="radiogroup" aria-label="What to do on the Kobo">
+      <label><input type="radio" name="kobo-job" value="install" checked> <span>Install or update KOReader{{ " and the band's plugins" if not public else "" }}</span></label>
+      <label><input type="radio" name="kobo-job" value="menu"> <span>Just put the menu back
+        <span class="muted">KOReader has gone from the Kobo's menu after a Kobo software update. Nothing else is changed.</span></span></label>
+    </div>
+    <label><input type="radio" name="target" value="device"> <span><strong>An Android device with an existing KOReader
+      setup</strong></span></label>
+    {% if not public %}<label><input type="radio" name="target" value="web"> <span><strong>The Web Reader</strong>
+      <span class="muted">for an iPad, or any other tablet, phone or computer: no KOReader needed</span></span></label>{% endif %}
+  </div>
+</section>
+
+<div id="ko-steps">
+{% if not public %}
+<p class="note small"><strong>Already set up?</strong> Loading the music (step 4) and adding your own Dropbox (step 5) also
+work on their own, any time: connect the device in step 1, then go straight to step 4 or 5. There's no need to install again.</p>
+{% endif %}
+
+<div id="unsupported" class="note bad hidden">
+  <strong>This page needs Google Chrome or Microsoft Edge on a computer, or Chrome on an Android phone.</strong>
+  Other browsers can't write to a Kobo from a web page, and iPhones and iPads can't do it at all.{% if not public %}
+  To use an iPad or iPhone itself for the music, choose <strong>The Web Reader</strong> above.{% endif %}
+</div>
+
+<section class="panel" id="card-connect">
+  <h2><span class="step-num">1</span><span id="connect-title">Connect the Kobo</span></h2>
+  <div id="device-help" class="hidden">
+    <p class="muted small">For an Android phone or tablet that already has KOReader installed: this adds the band's plugins
+      and settings to KOReader's own folder. It doesn't install KOReader itself. (It works the same way for a Kindle or a
+      Kobo that already has KOReader.)</p>
+    <ol>
+      <li>Open KOReader on the device once, then close it completely (on Android, swipe it away from the recent apps).</li>
+      <li><strong>On a computer:</strong> plug the device in. When it shows up as a drive (like a USB stick), press the button
+        and choose its <strong>koreader</strong> folder (on a Kobo it's the hidden <code>.adds/koreader</code>).</li>
+      <li><strong>On the Android device itself, in Chrome:</strong> press the button and choose the <strong>koreader</strong>
+        folder in its main storage, then <strong>Use this folder</strong> and <strong>Allow</strong>.</li>
+    </ol>
+    <details class="more" id="zip-fallback">
+      <summary>The device doesn't show up as a drive? Download a zip instead</summary>
+      <p class="small">A zip laid out like KOReader's folder, with {{ "Band Sync Tool and the band's KOReader settings" if not public else "the plugins and KOReader settings" }}. To use it:</p>
+      <ol class="small">
+        <li>Download it and unzip it on the computer (right-click → <strong>Extract All</strong>).</li>
+        <li>Open the device in File Explorer, then its <strong>koreader</strong> folder.</li>
+        <li>Drag the unzipped <strong>plugins</strong> and <strong>settings</strong> folders (and
+          <code>settings.reader.lua</code>) into it. Asked about files that already exist? <strong>Replace</strong> the
+          ones in <code>plugins</code>, <strong>skip</strong> the others (that keeps the device's own settings).</li>
+        {% if not public %}<li>Unplug it, open KOReader, then <strong>Tools → Band Sync Tool → Sync music now</strong>. It asks
+          for this website's address and the band password once.</li>{% endif %}
+      </ol>
+      <div class="actions"><button class="quiet" type="button" id="btn-zip">Download the zip</button></div>
+      <div id="zip-msg"></div>
+    </details>
+  </div>
+  <ol id="kobo-help">
+    <li>Plug the Kobo into this computer with a USB <strong>data</strong> cable, or into an Android phone (with a USB-OTG
+      adapter or a USB-C cable).</li>
+    <li>On the Kobo, tap <strong>Connect</strong>.</li>
+    <li>Press the button below and choose the drive called <strong>KOBOeReader</strong> (the drive itself, not a folder inside
+      it). On a phone, pick the USB drive in the menu, then <strong>Use this folder</strong>.</li>
+    <li>When the browser asks, allow it to <strong>view</strong> and then <strong>edit</strong> files.</li>
+    <li>On a phone, keep Chrome open on this page until it says it's finished.</li>
+  </ol>
+  <button class="wide" id="btn-choose" type="button">Choose your Kobo</button>
+  <div id="connect-msg" style="margin-top:14px"></div>
+</section>
+
+<section class="panel dim" id="card-plan">
+  <h2><span class="step-num">2</span>Check what will change</h2>
+  <div id="kobo-facts"></div>
+  <div id="site-msg"></div>
+  <ul class="plan" id="plan"></ul>
+  <div id="this-device" class="hidden">
+    <h3 id="this-device-title">This Kobo</h3>
+    {% if not public %}
+    <div class="field" id="who-box">
+      <label for="who">Who uses it? <span class="hint">Optional. Band Sync Tool asks on the Kobo if this is left as it is, and anyone can change it there later.</span></label>
+      <select id="who">
+        <option value="">Choose on the Kobo later</option>
+        {% for n in names %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field hidden" id="kobo-name-box">
+      <label for="kobo-name">Name for the website's list of Kobos <span class="hint">So an admin can tell which one it is, e.g. if it's lost.</span></label>
+      <input type="text" id="kobo-name" maxlength="60" placeholder="e.g. Sam's Kobo">
+    </div>
+    <div class="field hidden" id="music-box">
+      <label>Music folder on this device <span class="hint" id="music-show"></span></label>
+      <input type="hidden" id="music-folder">
+    </div>
+    {% endif %}
+    <div class="field" id="sleep-box">
+      <label for="sleep-msg">Sleep screen message <span class="hint">Optional. Shown while it's asleep, with the battery level after it, e.g. the owner's name.</span></label>
+      <input type="text" id="sleep-msg" maxlength="80" placeholder="e.g. Sam's Kobo">
+    </div>
+  </div>
+</section>
+
+<section class="panel dim" id="card-go">
+  <h2><span class="step-num">3</span>Install</h2>
+  <p id="go-summary" class="muted small">Choose your Kobo first.</p>
+  <label class="check small" id="fast-copy-row"><input type="checkbox" id="fast-copy" checked>
+    <span><strong>Copy 4 of KOReader's files at a time</strong> (quicker). Untick this if copying fails or stops part way,
+    or for a Kobo with a worn or loose USB port: it then copies one file at a time.</span></label>
+  <button class="wide" id="btn-go" type="button" disabled>Install</button>
+  <div id="progress" class="hidden">
+    <div class="bar"><div id="bar"></div></div>
+    <div id="now"><strong></strong></div>
+    <div class="log" id="log"></div>
+  </div>
+  <div id="done" style="margin-top:14px"></div>
+</section>
+
+{% if not public %}
+<section class="panel dim" id="card-music">
+  <h2><span class="step-num">4</span>Load the music now <span class="muted small">(optional)</span></h2>
+  <p class="muted small">Do it straight after Install, while the Kobo is still connected, or on its own at any time
+    (connect the Kobo in step 1, choose who uses it in step 2, then come here).</p>
+  <p>Much quicker than the Kobo downloading it, especially a lot of music: this computer downloads the pieces straight
+    from the band's Dropbox and copies them onto the Kobo. At its next sync, Band Sync Tool uses them and makes the
+    setlists without downloading them again.</p>
+  <div id="music-msg"></div>
+  <div class="actions"><button class="quiet" type="button" id="btn-music-look">See what can be loaded</button></div>
+  <div id="music-choose" class="hidden">
+    <div id="music-ens"></div>
+    <div class="radio-row" role="radiogroup" aria-label="How much music">
+      <label><input type="radio" name="music-how" value="setlists" checked> Pieces in current setlists</label>
+      <label><input type="radio" name="music-how" value="all"> Every piece of these parts</label>
+    </div>
+    <p class="muted small" id="music-sum"></p>
+    <button class="wide" type="button" id="btn-music-go" disabled>Load the music</button>
+  </div>
+  <div id="music-progress" class="hidden">
+    <div class="bar"><div id="music-bar"></div></div>
+    <div id="music-now"><strong></strong></div>
+    <div class="actions" style="margin-top:10px"><button class="quiet small" type="button" id="btn-music-stop">Stop</button></div>
+  </div>
+  <div id="music-done"></div>
+</section>
+{% endif %}
+
+<section class="panel dim" id="card-dbx">
+  <h2><span class="step-num">{{ 4 if public else 5 }}</span>Add your own Dropbox <span class="muted small">(optional)</span></h2>
+  <p>For your own downloads (books, other music) in KOReader's <em>Cloud storage</em>.{% if not public %} The band's music
+    doesn't need it: Band Sync Tool gets that from this website.{% endif %}</p>
+  <p class="muted small">Do it straight after Install, while the Kobo is still connected, or on its own at any time
+    (connect the Kobo in step 1, then come here).</p>
+  <div id="dbx-existing"></div>
+  <h3>a. Make a Dropbox app <span class="muted small">(once per person; skip if you already have an app key and secret)</span></h3>
+  <div class="actions"><button class="quiet" id="btn-dbx-create" type="button">Open Dropbox app setup</button></div>
+  <details class="more"><summary>What to pick on the Dropbox page</summary>
+    <ol class="small">
+      <li>Log in to Dropbox with <strong>your own</strong> account.</li>
+      <li>Choose <strong>Scoped access</strong>, then <strong>App folder</strong> (KOReader then only sees its own folder in your
+        Dropbox; choose <strong>Full Dropbox</strong> to see everything).</li>
+      <li>Give it any name (e.g. <em>Kobo Smith</em>) and press <strong>Create app</strong>.</li>
+      <li>On the <strong>Permissions</strong> tab tick <code>files.metadata.read</code>, <code>files.content.read</code> and
+        <code>files.content.write</code>, then <strong>Submit</strong>.</li>
+      <li>Back on the <strong>Settings</strong> tab, copy the <strong>App key</strong> and <strong>App secret</strong> (press
+        <em>Show</em>) into the boxes below.</li>
+    </ol>
+  </details>
+  <h3>b. Your app's details</h3>
+  <div class="field"><label for="dbx-name">Name to show in KOReader</label>
+    <input type="text" id="dbx-name" maxlength="40" placeholder="e.g. My Dropbox"></div>
+  <div class="field"><label for="dbx-key">App key</label>
+    <input type="text" id="dbx-key" maxlength="40" autocomplete="off" spellcheck="false"></div>
+  <div class="field"><label for="dbx-secret">App secret</label>
+    <input type="text" id="dbx-secret" maxlength="40" autocomplete="off" spellcheck="false"></div>
+  <h3>c. Allow access</h3>
+  <div class="actions"><button class="quiet" id="btn-dbx-auth" type="button" disabled>Open Dropbox to allow access</button></div>
+  <p class="muted small">A Dropbox page opens: press <strong>Continue</strong> and <strong>Allow</strong>, then copy the code it
+    shows and paste it here. The code only works for a few minutes.</p>
+  <div class="field"><label for="dbx-code">Code from Dropbox</label>
+    <input type="text" id="dbx-code" maxlength="100" autocomplete="off" spellcheck="false"></div>
+  <div class="actions"><button id="btn-dbx-add" type="button" disabled>Add to this Kobo</button></div>
+  <div id="dbx-msg"></div>
+</section>
+
+<section class="panel dim hidden" id="card-repair">
+  <h2><span class="step-num">2</span>Put the menu back</h2>
+  <p>Kobo updates can remove the menu that opens KOReader. KOReader and {{ "your books" if public else "the music" }} are
+    still there. Choose your Kobo in step 1, then press this to put the menu back (nothing else is changed).</p>
+  <div class="actions"><button class="quiet" id="btn-repair" type="button" disabled>Put the menu back</button></div>
+  <div id="repair-msg"></div>
+</section>
+
+<p class="muted small">Safe to run again on a Kobo that's already set up: it only adds what's missing and updates what's older.
+Backups go in <code id="backup-dir">{{ ".adds/koreader-setup" if public else ".adds/band-setup" }}/backups/</code> on the Kobo.</p>
+<p class="muted small">This page installs <a href="https://github.com/koreader/koreader">KOReader</a> (AGPL-3.0),
+<a href="https://github.com/pgaskin/NickelMenu">NickelMenu</a> (MIT) and <a href="https://github.com/NiLuJe/kfmon">KFMon</a>
+(GPL-3.0), unchanged, from their own releases. It isn't made by or connected with Kobo, Rakuten or the KOReader project.
+A Kobo software update can remove the menu (choose <strong>Just put the menu back</strong> at the top), and “Factory reset” on the
+Kobo removes everything.</p>
+</div>
+
+{% if not public %}
+<section class="panel hidden" id="card-web">
+  <h2>The Web Reader</h2>
+  <p>The band's setlists in a web browser, for an iPad or any other tablet, phone or computer. Your parts' setlists are
+    listed as on a Kobo; a setlist downloaded once works with no signal. Pages turn with a tap, a swipe or a Bluetooth
+    page-turn pedal, and the whole page fits the screen whichever way the device is held.</p>
+  <h3>Easiest for everyone: a poster on the practice-room wall</h3>
+  <p>Print the poster and put it up. Players scan its QR code, install the Web Reader and type the band password: the
+    page they open only shows how to install it (it won't sign in or play music in a browser tab), so it can't be set
+    up the wrong way.</p>
+  <p><a class="button" href="{{ url_for('reader_poster') }}" target="_blank" rel="noopener">Open the poster to print</a></p>
+
+  <h3>Or set up one device for someone (no band password needed)</h3>
+  <div class="field">
+    <label for="web-who">Who uses it? <span class="hint">Optional. The Web Reader asks if this is left as it is, and it can be changed there later.</span></label>
+    <select id="web-who">
+      <option value="">Choose in the Web Reader</option>
+      {% for n in names %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="web-name">Name for the website's list of devices <span class="hint">So an admin can tell which one it is, e.g. if it's lost.</span></label>
+    <input type="text" id="web-name" maxlength="60" placeholder="e.g. Sam's iPad">
+  </div>
+  <button class="wide" id="btn-web-code" type="button">Show a QR code</button>
+  <div id="web-code-box" class="hidden">
+    <div class="qr-box" id="web-qr"></div>
+    <ol>
+      <li>Point the device's camera at the code and open the link.</li>
+      <li>Install the Web Reader as the page shows (on an iPad or iPhone: Share, then <strong>Add to Home Screen</strong>).</li>
+      <li>Open <strong>Web Reader</strong> from the Home Screen. It signs itself in and gets the music, with nothing to type.</li>
+    </ol>
+    <p class="muted small" id="web-code-note"></p>
+  </div>
+  <div id="web-msg"></div>
+
+  <h3>Or open it on the device yourself</h3>
+  <p>Open <a href="{{ site_address }}/reader/" target="_blank" rel="noopener"><strong>{{ site_address }}/reader/</strong></a>
+    in the device's web browser and follow the steps it shows: install it, then open <strong>Web Reader</strong> from the
+    Home Screen (or the computer's apps) and type the <strong>band password</strong> once. It only works once installed.</p>
+  <p class="muted small">Each Web Reader then shows in the website's list of devices, where the admin can sign it out.</p>
+</section>
+
+<section class="panel" id="card-public">
+  <h2>For anyone: Put KOReader on a Kobo</h2>
+  <p>A public page, no login needed: <a href="{{ url_for('koreader_setup_public') }}"><strong>{{ site_address }}{{ url_for('koreader_setup_public') }}</strong></a>.
+    It installs KOReader with the free sheet-music tools (Band PDF Annotator and Band Raw PDF Merger, nothing of the
+    band's), puts the Kobo's menu back after a Kobo software update, and can be saved on a computer or phone as an app that
+    works with no internet. Share it with anyone who asks.</p>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/fflate-0.8.2.min.js') }}"></script>
+<script>
+"use strict";
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var PUBLIC = {{ "true" if public else "false" }};
+  var SITE = {{ site_address|tojson }};
+  // Kobo: the page is given the whole Kobo drive, KOReader is in .adds/koreader/.
+  // Device: the page is given KOReader's own folder (on a Kindle, Android device, ...).
+  var TARGET = "kobo", KO = ".adds/koreader/", SETUP_DIR = "";
+  function device() { return TARGET === "device"; }
+  function webReader() { return TARGET === "web"; }
+  // A Kobo whose menu went with a Kobo software update: only the menu is put back (works offline once saved).
+  function menuOnly() {
+    var r = document.querySelector('input[name="kobo-job"]:checked');
+    return TARGET === "kobo" && !!r && r.value === "menu";
+  }
+  // Writing to a Kobo or KOReader's folder needs the File System Access API (Chrome / Edge); the Web Reader doesn't.
+  var CAN_WRITE = ("showDirectoryPicker" in window) || !!window.__bandTestKobo;
+  var BS_SETTINGS = "settings/bandsync.lua";          // Band Sync Tool's settings, in KOReader's folder
+  var BAND_PLUGIN = /^band/i;                          // our plugins' folder names
+  var NM_KOREADER = "menu_item:main:KOReader:cmd_spawn:quiet:/mnt/onboard/.adds/koreader/koreader.sh\n";
+  // The band's settings for playing music (touch, simple settings, status bar) come from kobo-setup/band_settings.json,
+  // shared with Band Updater's "Restore band taps, gestures, sleep and view settings" (13 Nov 2026).
+  var BAND = {{ band_settings|tojson }};
+  // The two touch settings for band music (also in kobo-setup/koreader/settings.reader.lua).
+  var TOUCH = BAND.touch;
+  var S = { kobo: null, info: null, scan: null, items: [], busy: false, files: null };
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function mb(n) { return (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + " MB"; }
+  function note(kind, html) { return '<div class="note ' + (kind === "ok" ? "" : kind) + '">' + html + "</div>"; }
+  function deviceWord() { return device() ? "device" : "Kobo"; }
+
+  // ------------------------------------------------------------ versions
+  function koVer(s) {
+    var m = /^v?(\d+)\.(\d+)(?:\.(\d+))?(?:-(\d+))?/.exec(String(s || "").trim());
+    return m ? [+m[1], +m[2], +(m[3] || 0), +(m[4] || 0)] : null;
+  }
+  function plVer(s) {
+    if (!s || !/^\d+[.\d]*$/.test(s)) return null;
+    return s.split(".").filter(Boolean).map(Number);
+  }
+  function cmp(a, b) {
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      var x = a[i] || 0, y = b[i] || 0;
+      if (x !== y) return x < y ? -1 : 1;
+    }
+    return 0;
+  }
+
+  // ------------------------------------------------------------ the Kobo's files
+  function splitPath(path) { return path.split("/").filter(Boolean); }
+  // Folders already found are remembered (as promises, so files written side by side share one
+  // lookup or creation). On a phone every lookup is a slow round trip to Android.
+  var dirCache = new Map();
+  function forgetDirs(prefix) {
+    prefix = splitPath(prefix).join("/");
+    Array.from(dirCache.keys()).forEach(function (k) { if (!prefix || k === prefix || k.indexOf(prefix + "/") === 0) dirCache.delete(k); });
+  }
+  async function getDir(root, path, create) {
+    var d = root, parts = splitPath(path), key = "";
+    for (var i = 0; i < parts.length; i++) {
+      key = key ? key + "/" + parts[i] : parts[i];
+      var p = dirCache.get(key);
+      if (p) {
+        try { d = await p; continue; }
+        catch (e) { if (dirCache.get(key) === p) dirCache.delete(key); if (!create) throw e; }
+      }
+      p = d.getDirectoryHandle(parts[i], { create: !!create });
+      dirCache.set(key, p);
+      try { d = await p; } catch (e) { if (dirCache.get(key) === p) dirCache.delete(key); throw e; }
+    }
+    return d;
+  }
+  function missing(e) { return e && (e.name === "NotFoundError" || e.name === "TypeMismatchError"); }
+  async function fileHandle(root, path) {
+    var parts = splitPath(path), name = parts.pop();
+    try { return await (await getDir(root, parts.join("/"), false)).getFileHandle(name); }
+    catch (e) {
+      if (missing(e)) return null;
+      if (/not allowed/i.test(e.message)) return null;   // a name the browser won't touch (e.g. .ini on Windows)
+      throw e;
+    }
+  }
+  async function dirHandle(root, path) {
+    try { return await getDir(root, path, false); }
+    catch (e) { if (missing(e)) return null; throw e; }
+  }
+  async function readBytes(root, path) {
+    var h = await fileHandle(root, path);
+    return h ? new Uint8Array(await (await h.getFile()).arrayBuffer()) : null;
+  }
+  async function readText(root, path) {
+    var h = await fileHandle(root, path);
+    return h ? await (await h.getFile()).text() : null;
+  }
+  async function exists(root, path) { return !!(await fileHandle(root, path)) || !!(await dirHandle(root, path)); }
+  function refused(e) { return e && e.refusedName; }
+  // Writes one file, checks its size, and tries up to 3 times: on a phone (Android), a folder
+  // made a moment ago can briefly be "not found", and a retry finds it.
+  async function writeFile(root, path, bytes) {
+    if (typeof bytes === "string") bytes = new TextEncoder().encode(bytes);
+    var parts = splitPath(path), name = parts.pop();
+    for (var attempt = 1; ; attempt++) {
+      try {
+        var dir, h;
+        try {
+          dir = await getDir(root, parts.join("/"), true);
+          h = await dir.getFileHandle(name, { create: true });
+        } catch (e) {
+          if (/not allowed/i.test(e.message)) {   // Chrome won't create this name or file type (e.g. .ini on Windows)
+            var r = new Error("The browser won't create “" + path + "” (it blocks this name or file type).");
+            r.refusedName = true; throw r;
+          }
+          throw e;
+        }
+        var w = await h.createWritable({ keepExistingData: false });
+        await w.write(bytes);
+        await w.close();
+        var size = (await h.getFile()).size;
+        if (size !== bytes.length) throw new Error("only " + size + " of " + bytes.length + " bytes arrived");
+        return;
+      } catch (e) {
+        if (refused(e)) throw e;
+        if (attempt >= 3) throw new Error("Couldn't copy “" + path + "” (" + e.message + "). Is it still connected?");
+        forgetDirs(parts.join("/"));   // look the folders up again next time
+        await sleep(800 * attempt);
+      }
+    }
+  }
+  // Android names a new file to suit the type it guesses from the name, and for ".tgz" its guess
+  // differs from Chrome's, so "KoboRoot.tgz" comes out as "KoboRoot.tgz.gz". So the menu package
+  // is written under a neutral name and renamed; falls back to a plain write.
+  var STRAY_KOBOROOT = /^KoboRoot(\.tgz)?( \(\d+\))?(\.tgz)?(\.gz|\.bandtmp)$|^KoboRoot \(\d+\)\.tgz$/i;
+  async function writeKoboRoot(root, bytes) {   // true if .kobo/KoboRoot.tgz is in place
+    var dir = await getDir(root, ".kobo", true), done = false;
+    try {
+      if (typeof FileSystemFileHandle !== "undefined" && FileSystemFileHandle.prototype.move) {
+        try {
+          await removePath(root, ".kobo/KoboRoot.bandtmp");
+          await writeFile(root, ".kobo/KoboRoot.bandtmp", bytes);
+          var tmp = await dir.getFileHandle("KoboRoot.bandtmp");
+          await removePath(root, ".kobo/KoboRoot.tgz");   // a rename won't replace a file
+          await tmp.move("KoboRoot.tgz");
+          var check = await fileHandle(root, ".kobo/KoboRoot.tgz");
+          done = !!check && (await check.getFile()).size === bytes.length;
+        } catch (e) { done = false; }
+      }
+      if (!done) {
+        try { await writeFile(root, ".kobo/KoboRoot.tgz", bytes); done = true; }
+        catch (e) { if (!/not be found|not found/i.test(e.message)) throw e; done = false; }
+      }
+    } finally {
+      await tidyKoboRoot(dir);
+    }
+    return done;
+  }
+  async function tidyKoboRoot(dir) {
+    try {
+      var strays = [];
+      for await (var e of dir.values()) if (e.kind === "file" && STRAY_KOBOROOT.test(e.name)) strays.push(e.name);
+      for (var i = 0; i < strays.length; i++) { try { await dir.removeEntry(strays[i]); } catch (e2) {} }
+    } catch (e3) {}
+  }
+  // Android won't let the page create KoboRoot.tgz itself, but Android's own Save screen can.
+  // The Save screen needs a tap of its own (browsers only open it straight after a tap).
+  function offerSaveMenu(box, bytes, hadMenu) {
+    var canSave = "showSaveFilePicker" in window;
+    box.innerHTML = note("warn", "<strong>One more tap to add the menu.</strong> Android won't let this page create the menu package by itself" +
+      (hadMenu ? " (this Kobo already has the menu, so this only refreshes it)." : " (without it there's no menu item to open KOReader).") +
+      (canSave ? " Press the button: a <strong>Save</strong> screen opens in the Kobo's <code>.kobo</code> folder with <code>KoboRoot.tgz</code> filled in. Just press <strong>Save</strong>." +
+                 '<div class="actions" style="margin-top:10px"><button class="save-menu-btn" type="button">Add the menu</button></div><div class="save-menu-msg"></div>' : "") +
+      '<p class="small">' + (canSave ? "Or" : "Instead") + ", on a computer: choose the Kobo on this page and press <strong>Put the menu back</strong>.</p>");
+    if (!canSave) return;
+    var btn = box.querySelector(".save-menu-btn");
+    btn.onclick = async function () {
+      var msg = box.querySelector(".save-menu-msg"), h;
+      msg.innerHTML = "";
+      try {
+        var koboDir = await getDir(S.kobo, ".kobo", true);
+        await removePath(S.kobo, ".kobo/KoboRoot.tgz");
+        try { h = await window.showSaveFilePicker({ suggestedName: "KoboRoot.tgz", startIn: koboDir }); }
+        catch (e) {
+          if (e.name === "AbortError") { msg.innerHTML = note("", "Not saved. Press the button again when you're ready."); return; }
+          h = await window.showSaveFilePicker({ suggestedName: "KoboRoot.tgz" });
+        }
+        var w = await h.createWritable({ keepExistingData: false });
+        await w.write(bytes); await w.close();
+        var check = await fileHandle(S.kobo, ".kobo/KoboRoot.tgz");
+        if (check && (await check.getFile()).size === bytes.length) {
+          await tidyKoboRoot(koboDir);
+          await addHistory("menu added (Save screen)");
+          msg.innerHTML = note("ok", "<strong>Menu added.</strong> Now eject the Kobo safely (the USB drive notification → Eject) and unplug it: it shows an update screen and restarts once, then KOReader is in the menu.");
+          btn.disabled = true;
+        } else {
+          msg.innerHTML = note("bad", "That was saved as “" + esc(h.name) + "”, but it has to be in the Kobo's <code>.kobo</code> folder and called exactly <code>KoboRoot.tgz</code>. Press the button again; if the Save screen isn't in <code>.kobo</code>, open the Kobo drive, then <code>.kobo</code> (you may need ⋮ → Show hidden files).");
+        }
+      } catch (e) {
+        msg.innerHTML = note("bad", "Couldn't save it: " + esc(e.message));
+      }
+    };
+  }
+
+  async function removePath(root, path) {
+    var parts = splitPath(path), name = parts.pop();
+    var dir = await dirHandle(root, parts.join("/"));
+    forgetDirs(path);
+    if (dir) { try { await dir.removeEntry(name, { recursive: true }); } catch (e) { if (!missing(e)) throw e; } }
+  }
+  async function copyTree(root, from, to) {   // file or folder, recursively; returns files copied
+    var f;
+    try { f = await fileHandle(root, from); } catch (e) { if (/not allowed/i.test(e.message)) return 0; throw e; }
+    if (f) {
+      try { await writeFile(root, to, new Uint8Array(await (await f.getFile()).arrayBuffer())); return 1; }
+      catch (e) { if (refused(e)) return 0; throw e; }
+    }
+    var d = await dirHandle(root, from), n = 0;
+    if (!d) return 0;
+    await getDir(root, to, true);
+    for await (var entry of d.values()) n += await copyTree(root, from + "/" + entry.name, to + "/" + entry.name);
+    return n;
+  }
+  // Chrome on Windows refuses to look up .ini files by name and leaves them out of folder listings,
+  // so KFMon's settings folder is listed, and an empty-looking one on Windows counts as set up.
+  var HIDES_INI = /Windows/i.test(navigator.userAgent || "");
+  async function hasKfmonSettings(root) {
+    var d = await dirHandle(root, ".adds/kfmon/config");
+    if (!d) return false;
+    try {
+      var seen = false;
+      for await (var e of d.values()) {
+        if (e.kind !== "file") continue;
+        seen = true;
+        if (e.name.toLowerCase() === "kfmon.ini") return true;
+      }
+      return !seen && HIDES_INI;
+    } catch (err) { return true; }
+  }
+
+  async function sha1(bytes) {
+    var h = new Uint8Array(await crypto.subtle.digest("SHA-1", bytes));
+    return Array.prototype.map.call(h, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+  }
+  function sameBytes(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  // ------------------------------------------------------------ KOReader's Lua settings files
+  // Positions of { and } outside strings and comments, with the depth at each point.
+  function luaScan(text) {
+    var i = 0, n = text.length, depth = 0, opens = [], marks = [], pairs = {}, ok = true;
+    function longBracket(at) {
+      var m = /^\[(=*)\[/.exec(text.slice(at, at + 20));
+      if (!m) return -1;
+      var close = "]" + m[1] + "]", end = text.indexOf(close, at + m[0].length);
+      return end < 0 ? n + 1 : end + close.length;
+    }
+    while (i < n) {
+      var c = text[i];
+      if (c === "-" && text[i + 1] === "-") {
+        var lb = text[i + 2] === "[" ? longBracket(i + 2) : -1;
+        if (lb > 0) { if (lb > n) { ok = false; break; } i = lb; continue; }
+        var nl = text.indexOf("\n", i); i = nl < 0 ? n : nl + 1; continue;
+      }
+      if (c === '"' || c === "'") {
+        var j = i + 1;
+        while (j < n && text[j] !== c) { if (text[j] === "\\") j++; if (text[j] === "\n") { ok = false; break; } j++; }
+        if (j >= n || !ok) { ok = false; break; }
+        i = j + 1; continue;
+      }
+      if (c === "[") {
+        var lb2 = longBracket(i);
+        if (lb2 > 0) { if (lb2 > n) { ok = false; break; } i = lb2; continue; }
+      }
+      if (c === "{") { depth++; opens.push(i); marks.push({ at: i, depth: depth }); }
+      else if (c === "}") { if (!opens.length) { ok = false; break; } pairs[opens.pop()] = i; depth--; }
+      i++;
+    }
+    if (opens.length) ok = false;
+    return { ok: ok, pairs: pairs, marks: marks };
+  }
+  function depthAt(scan, pos) {
+    var d = 0;
+    for (var k = 0; k < scan.marks.length; k++) {
+      var o = scan.marks[k].at;
+      if (o >= pos) break;
+      if (scan.pairs[o] > pos) d = scan.marks[k].depth;
+    }
+    return d;
+  }
+  function luaStr(s) { return '"' + String(s).replace(/[\u0000-\u001f]/g, "").replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
+  function luaVal(v) {
+    if (typeof v === "string") return luaStr(v);
+    if (typeof v === "boolean" || typeof v === "number") return String(v);
+    if (Array.isArray(v)) return "{" + v.map(function (x) { return "\n        " + luaVal(x) + ","; }).join("") + (v.length ? "\n    " : "") + "}";
+    throw new Error("can't write that setting");
+  }
+  var NEW_SETTINGS = "-- we can read Lua syntax here!\nreturn {\n}\n";
+
+  // A top-level ["key"] = value in a settings file: {at, valStart, valEnd}, or null.
+  function luaTop(text, key, scan) {
+    scan = scan || luaScan(text);
+    var re = new RegExp('\\["' + key.replace(/[^a-z0-9_]/gi, "") + '"\\]\\s*=\\s*', "g"), m;
+    while ((m = re.exec(text))) {
+      if (depthAt(scan, m.index) !== 1) continue;
+      var vs = m.index + m[0].length, ve;
+      if (text[vs] === "{") { if (scan.pairs[vs] == null) return null; ve = scan.pairs[vs] + 1; }
+      else if (text[vs] === '"' || text[vs] === "'") {
+        var j = vs + 1;
+        while (j < text.length && text[j] !== text[vs]) { if (text[j] === "\\") j++; j++; }
+        ve = j + 1;
+      } else { var t = /^[^,;\r\n}]*/.exec(text.slice(vs)); ve = vs + t[0].replace(/\s+$/, "").length; }
+      return { at: m.index, valStart: vs, valEnd: ve };
+    }
+    return null;
+  }
+  function luaGet(text, key) {   // a top-level string / true / false, else undefined
+    if (text == null) return undefined;
+    var sc = luaScan(text);
+    if (!sc.ok) return undefined;
+    var e = luaTop(text, key, sc);
+    if (!e) return undefined;
+    var v = text.slice(e.valStart, e.valEnd);
+    if (v === "true") return true;
+    if (v === "false") return false;
+    if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
+    var m = /^"((?:[^"\\]|\\.)*)"$/.exec(v);
+    return m ? m[1].replace(/\\(.)/g, "$1") : undefined;
+  }
+  // Sets top-level keys ({key: value or raw:{lua}}) in a settings file's text; null text = a new file.
+  // Everything else in the file is kept. Throws if the file can't be read safely.
+  function luaSet(text, values) {
+    if (text == null || text.trim() === "") text = NEW_SETTINGS;
+    var nl = text.indexOf("\r\n") >= 0 ? "\r\n" : "\n";
+    Object.keys(values).forEach(function (key) {
+      var v = values[key], lua = (v && v.raw) ? v.raw : luaVal(v);
+      var sc = luaScan(text);
+      if (!sc.ok) throw new Error("its settings file doesn't look complete");
+      var e = luaTop(text, key, sc);
+      if (e) { text = text.slice(0, e.valStart) + lua + text.slice(e.valEnd); return; }
+      var top = /return\s*\{/.exec(text);
+      if (!top) throw new Error("its settings file is in an unexpected layout");
+      var at = top.index + top[0].length;
+      text = text.slice(0, at) + nl + '    ["' + key + '"] = ' + lua.replace(/\n/g, nl) + "," + text.slice(at);
+    });
+    if (!luaScan(text).ok) throw new Error("the change didn't check out");
+    return text;
+  }
+
+  // A top-level table's text ("{ ... }"), or null when the key isn't there or isn't a table.
+  function luaTable(text, key) {
+    if (text == null) return null;
+    var sc = luaScan(text);
+    if (!sc.ok) return null;
+    var e = luaTop(text, key, sc);
+    if (!e || text[e.valStart] !== "{") return null;
+    return text.slice(e.valStart, e.valEnd);
+  }
+  // A value inside a top-level table, e.g. luaGetIn(settings, "footer", "battery").
+  function luaGetIn(text, key, sub) {
+    var t = luaTable(text, key);
+    return t == null ? undefined : luaGet("return " + t, sub);
+  }
+  // Sets keys inside a top-level table, keeping the rest of it; a missing table is added as
+  // `whole` (or just these keys).
+  function luaSetIn(text, key, values, whole) {
+    if (text == null || text.trim() === "") text = NEW_SETTINGS;
+    var t = luaTable(text, key), v = {};
+    if (t == null) {
+      var lua = "{" + Object.keys(whole || values).map(function (k) {
+        var x = (whole || values)[k];
+        return "\n        [" + luaStr(k) + "] = " + ((x && x.raw) ? x.raw : luaVal(x)) + ",";
+      }).join("") + "\n    }";
+      v[key] = { raw: lua };
+      return luaSet(text, v);
+    }
+    var inner = luaSet("return " + t, values).replace(/^return /, "");
+    v[key] = { raw: inner };
+    return luaSet(text, v);
+  }
+
+  // ------------------------------------------------------------ the band's KOReader settings
+  // (John, 11 Nov 2026; both pages, the public one without the home folder and the guide.)
+  // Simple settings: [key, value, what it means (band page), what it means (public page)].
+  var BAND_SET = BAND.set;
+  // Rows that differ on some devices (band_settings.json "not_on"): on a Kobo Libra 2 or Libra H2O, standby is turned off
+  // (it froze a Libra 2 twice, 13 Nov 2026). DEVICE_CODE = the end of a Kobo's .kobo/version (388 = Libra 2).
+  var DEVICE_CODE = "";
+  function setRows() {
+    return BAND_SET.map(function (s) {
+      var alt = (BAND.not_on || []).filter(function (n) { return n.key === s[0] && n.codes.indexOf(DEVICE_CODE) >= 0; })[0];
+      return alt ? alt.row : s;
+    });
+  }
+  // The status bar: clock (kept up to date), battery, page x of y, light % and Wi-Fi, all at once, with the
+  // progress line alongside them (John, 12 Nov), for the whole setlist, marked where each piece starts (its bookmarks).
+  var FOOTER = BAND.footer;
+  // KOReader's own plugins a band has no use for (they can be turned back on in
+  // Tools → More tools → Plugin management).
+  var HIDE_PLUGINS = ["wallabag", "newsdownloader", "opds", "calibre", "kosync", "vocabbuilder", "japanese",
+    "perceptionexpander", "exporter", "coverimage", "qrclipboard", "httpinspector", "terminal", "texteditor",
+    "hello", "archiveviewer", "movetoarchive", "docsettingtweak", "autoturn", "statistics", "readtimer",
+    "batterystat", "systemstat", "profiles"];
+  var HIDE_NAMES = { wallabag: "Wallabag", newsdownloader: "News downloader", opds: "OPDS catalogues",
+    calibre: "Calibre", kosync: "Progress sync", vocabbuilder: "Vocabulary builder", japanese: "Japanese",
+    perceptionexpander: "Perception expander", exporter: "Exporter", coverimage: "Cover image",
+    qrclipboard: "QR clipboard", httpinspector: "HTTP inspector", terminal: "Terminal", texteditor: "Text editor",
+    hello: "Hello", archiveviewer: "Archive viewer", movetoarchive: "Move to archive",
+    docsettingtweak: "Document settings tweak", autoturn: "Auto turn", statistics: "Reading statistics",
+    readtimer: "Read timer", batterystat: "Battery statistics", systemstat: "System statistics", profiles: "Profiles" };
+
+  // What the band settings would change in a settings file's text: [{say, apply(text) -> text}].
+  function bandChanges(text, home) {
+    var out = [];
+    // A row whose description is null goes with the row before it (one line shown for both).
+    var prevChanged = null;
+    // A row: [key, value, what it does (null = goes with the row before), the public page's wording (false = band
+    // page only), other values that count as already set].
+    var rows = setRows();
+    rows.forEach(function (s, i) {
+      if (PUBLIC && s[3] === false) { prevChanged = null; return; }
+      var cur = luaGet(text, s[0]);
+      if (cur === s[1] || (s[4] && s[4].indexOf(cur) >= 0)) { prevChanged = null; return; }
+      var set = function (t) { var v = {}; v[s[0]] = s[1]; return luaSet(t, v); };
+      if (s[2] === null && prevChanged) {
+        var first = prevChanged.apply;
+        prevChanged.apply = function (t) { return set(first(t)); };
+        return;
+      }
+      var p = rows[i - 1];
+      var say = s[2] === null ? ((PUBLIC && p[3]) || p[2]) : ((PUBLIC && s[3]) || s[2]);
+      prevChanged = { say: say, apply: set };
+      out.push(prevChanged);
+    });
+    if (home && luaGet(text, "home_dir") !== home) {
+      out.push({ say: "Home folder: " + home + " (where the band's music is)", apply: function (t) { return luaSet(t, { home_dir: home }); } });
+    }
+    // The status bar is handed to Band Sync Tool (or Band PDF Annotator 1.1.1+, on the public page) as
+    // "band_footer", which it merges into KOReader's own status bar settings when it starts (with this KOReader's defaults for everything else, so no
+    // version is left missing a setting it expects).
+    var footerWrong = Object.keys(FOOTER).some(function (k) {
+      var v = luaGetIn(text, "band_footer", k);
+      return (v === undefined ? luaGetIn(text, "footer", k) : v) !== FOOTER[k];
+    });
+    var mode = luaGet(text, "reader_footer_mode");
+    if (footerWrong || mode === 0) {
+      out.push({ say: "Status bar always shown: the time, battery, page x of y, light % and Wi-Fi, with a progress line marked where each piece starts" +
+        (PUBLIC ? " (Band PDF Annotator sets it when KOReader starts, so add that too)" : ""), apply: function (t) {
+        t = luaSetIn(t, "band_footer", FOOTER);
+        var m = luaGet(t, "reader_footer_mode");
+        if (m === undefined || m === 0) t = luaSet(t, { reader_footer_mode: 1 });
+        return t;
+      } });
+    }
+    return out;
+  }
+  function pluginsToHide(text) {
+    return HIDE_PLUGINS.filter(function (n) { return luaGetIn(text, "plugins_disabled", n) !== true; });
+  }
+
+  // ------------------------------------------------------------ the website
+  // (12 Dec) The public page can be saved on the device (OFF.CACHE, shared with /koreader-setup-sw.js, which answers
+  // from it when there's no internet). Without the internet, anything not saved says so plainly.
+  var OFF = { CACHE: "koreader-setup-v1", KO: "/api/kobo-setup/offline-koreader.zip?v=" };
+  function offlineError() {
+    var e = new Error("There's no internet, and this isn't saved on this device. Connect to the internet and try again" +
+      (PUBLIC ? " (and press “Save everything on this device” at the top, to use it without the internet next time)." : "."));
+    e.final = true;
+    return e;
+  }
+  async function getJSON(url, body) {
+    var r;
+    try {
+      r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" }
+                                : { cache: "no-store", credentials: "same-origin" });
+    } catch (e) { if (navigator.onLine === false) throw offlineError(); throw e; }
+    var type = r.headers.get("Content-Type") || "";
+    if (r.redirected || type.indexOf("json") < 0) throw new Error("Your login has run out. Reload this page and log in again.");
+    var data = await r.json();
+    if (!r.ok || data.status !== "success") throw new Error(data.message || ("The website answered " + r.status));
+    return data;
+  }
+  async function getBytes(url) {
+    for (var tries = 1; ; tries++) {
+      try {
+        var r = await fetch(url, { cache: "no-store", credentials: "same-origin" });
+        var type = r.headers.get("Content-Type") || "";
+        if (r.redirected && type.indexOf("html") >= 0) throw new Error("Your login has run out. Reload this page and log in again.");
+        if (!r.ok) {
+          var msg = "The website answered " + r.status;
+          try { msg = (await r.json()).message || msg; } catch (e) {}
+          var err = new Error(msg); err.final = r.status < 500; throw err;
+        }
+        return new Uint8Array(await r.arrayBuffer());
+      } catch (e) {
+        if (!e.final && navigator.onLine === false) throw offlineError();
+        if (e.final || /login/.test(e.message) || tries >= 4) throw e;
+        await sleep(1500 * tries);
+      }
+    }
+  }
+  // KOReader kept on this device by "Save everything on this device" (public page), or null.
+  async function savedKOReader(info) {
+    if (!PUBLIC || !window.caches || !info || !info.version) return null;
+    try {
+      var hit = await (await caches.open(OFF.CACHE)).match(OFF.KO + encodeURIComponent(info.version));
+      if (!hit) return null;
+      var bytes = new Uint8Array(await hit.arrayBuffer());
+      return bytes.length === info.size ? bytes : null;
+    } catch (e) { return null; }
+  }
+  // KOReader: from the copy kept in the band's Dropbox when the website has one (one download,
+  // straight from Dropbox), else from the website in pieces. If Dropbox's link doesn't work in
+  // this browser, the website's own copy is used instead.
+  async function getKOReader(info, onProgress, noSaved) {
+    var kept = noSaved ? null : await savedKOReader(info);
+    if (kept) { log("  Using the copy saved on this device."); onProgress(info.size); return kept; }
+    if (navigator.onLine === false) throw offlineError();
+    var link = null;
+    try { link = await getJSON("/api/kobo-setup/koreader-link"); }
+    catch (e) { if (/run out|downloads/.test(e.message)) throw e; }
+    if (link && link.from === "dropbox") {
+      for (var tries = 1; tries <= 3; tries++) {
+        try { return await getWhole(link.url, info.size, onProgress); }
+        catch (e) {
+          log("  Downloading from Dropbox didn't work (" + e.message + ")" + (tries < 3 ? ", trying again…" : "."));
+          if (tries < 3) await sleep(2000 * tries);
+        }
+      }
+      log("  Getting it from the website instead…");
+    }
+    return await getInPieces("/api/kobo-setup/koreader.zip", info.size, onProgress);
+  }
+  async function getWhole(url, size, onProgress) {   // one request, read as it arrives (progress shown)
+    var r = await fetch(url, { cache: "no-store", credentials: "same-origin" });   // Dropbox gets no cookies (another site)
+    if (!r.ok) throw new Error("Dropbox answered " + r.status);
+    var out = new Uint8Array(size), got = 0, last = 0;
+    if (!r.body || !r.body.getReader) {
+      var all = new Uint8Array(await r.arrayBuffer());
+      if (all.length !== size) throw new Error("wrong size");
+      onProgress(size);
+      return all;
+    }
+    var reader = r.body.getReader();
+    for (;;) {
+      var step = await reader.read();
+      if (step.done) break;
+      if (got + step.value.length > size) throw new Error("wrong size");
+      out.set(step.value, got);
+      got += step.value.length;
+      if (got - last > 1048576) { last = got; onProgress(got); }
+    }
+    if (got !== size) throw new Error("it stopped part way");
+    onProgress(size);
+    return out;
+  }
+  async function getInPieces(url, size, onProgress) {   // Range requests of 4 MB, each retried
+    var out = new Uint8Array(size), CH = 4 * 1048576, waited = 0;
+    for (var a = 0; a < size; a += CH) {
+      var b = Math.min(size, a + CH) - 1;
+      for (var tries = 1; ; tries++) {
+        try {
+          var r = await fetch(url, { headers: { Range: "bytes=" + a + "-" + b }, cache: "no-store", credentials: "same-origin" });
+          if (r.redirected || (r.headers.get("Content-Type") || "").indexOf("html") >= 0) {
+            var lerr = new Error("Your login has run out. Reload this page and log in again."); lerr.final = true; throw lerr;
+          }
+          if (r.status === 206) {
+            var part = new Uint8Array(await r.arrayBuffer());
+            if (part.length !== b - a + 1) throw new Error("short piece");
+            out.set(part, a);
+            break;
+          }
+          if (r.status === 200) {
+            var all = new Uint8Array(await r.arrayBuffer());
+            if (all.length !== size) throw new Error("wrong size");
+            onProgress(size);
+            return all;
+          }
+          if (r.status === 429) {   // public page: today's downloads used up
+            var capMsg = "Today's downloads have run out."; try { capMsg = (await r.json()).message || capMsg; } catch (e2) {}
+            var cerr = new Error(capMsg); cerr.final = true; throw cerr;
+          }
+          if (r.status === 409 && a === 0 && waited < 60) {   // the website is still fetching its own copy
+            waited++; tries--;
+            onProgress(0, true);
+            await sleep(3000);
+            continue;
+          }
+          throw new Error("The website answered " + r.status);
+        } catch (e) {
+          if (e.final) throw e;
+          if (tries >= 5) throw new Error("Downloading kept failing (" + e.message + "). Check the internet connection and try again.");
+          await sleep(2000 * tries);
+        }
+      }
+      onProgress(b + 1);
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------ step 1: choose and look at the Kobo
+  async function scanPlugins(root, sc) {
+    sc.plugins = {};
+    var pd = await dirHandle(root, KO + "plugins");
+    if (!pd) return;
+    for await (var e of pd.values()) {
+      if (e.kind !== "directory" || !/\.koplugin$/.test(e.name)) continue;
+      // KOReader's own ~60 plugins only need noting, not opening (slow on a phone).
+      if (!BAND_PLUGIN.test(e.name)) { sc.plugins[e.name] = "?"; continue; }
+      var meta = (await readText(root, KO + "plugins/" + e.name + "/_meta.lua")) || "";
+      var m = /version\s*=\s*["']([^"']+)["']/.exec(meta);
+      sc.plugins[e.name] = m ? m[1] : "?";
+    }
+  }
+  async function scanSettings(root, sc) {
+    sc.settings = await readText(root, KO + "settings.reader.lua");
+    sc.sleepMsg = luaGet(sc.settings, "screensaver_message") || "";
+    sc.bs = await readText(root, KO + BS_SETTINGS);
+    sc.bsSite = luaGet(sc.bs, "site") || "";
+    sc.bsKey = !!luaGet(sc.bs, "key");
+    sc.bsPlayer = luaGet(sc.bs, "player") || "";
+    sc.bsRoot = luaGet(sc.bs, "local_root") || "";
+    var last = await readText(root, SETUP_DIR + "/installed.txt");
+    sc.lastInstall = last ? last.trim().split("\n").pop() : "";
+  }
+  async function scanDevice(root) {
+    if (await fileHandle(root, ".kobo/version")) return { wrong: "That's a Kobo's drive. Choose <strong>A Kobo</strong> above, or choose its <code>.adds/koreader</code> folder." };
+    var looks = (await dirHandle(root, "settings")) || (await fileHandle(root, "settings.reader.lua")) || (await dirHandle(root, "plugins"));
+    if (!looks) {
+      if (await dirHandle(root, "koreader")) return { wrong: "Nearly: choose the <strong>koreader</strong> folder inside this one." };
+      return { wrong: "That doesn't look like KOReader's folder. Choose the folder called <strong>koreader</strong> (open KOReader once first, so it has its settings)." };
+    }
+    var sc = { device: true, koreader: true, koRev: ((await readText(root, "git-rev")) || "").trim(), conf: null };
+    await scanPlugins(root, sc);
+    await scanSettings(root, sc);
+    return sc;
+  }
+  async function scan(root) {
+    DEVICE_CODE = "";
+    if (device()) return scanDevice(root);
+    var version = await readText(root, ".kobo/version");
+    if (!version) return null;
+    var sc = { firmware: (version.trim().split(",")[2] || "?") };
+    DEVICE_CODE = ((version.trim().split(",").pop() || "").match(/(\d{3})$/) || [])[1] || "";
+    sc.koreader = await exists(root, KO + "koreader.sh");
+    sc.koRev = sc.koreader ? ((await readText(root, KO + "git-rev")) || "").trim() : "";
+    sc.nm = await exists(root, ".adds/nm");
+    sc.kfmon = await hasKfmonSettings(root);
+    await scanPlugins(root, sc);
+    sc.conf = await readText(root, ".kobo/Kobo/Kobo eReader.conf");
+    sc.pendingKoboRoot = !!(await fileHandle(root, ".kobo/KoboRoot.tgz"));
+    await scanSettings(root, sc);
+    return sc;
+  }
+
+  async function chooseKobo() {
+    var msg = $("connect-msg");
+    msg.innerHTML = "";
+    $("plan").innerHTML = ""; $("kobo-facts").innerHTML = ""; $("site-msg").innerHTML = ""; $("done").innerHTML = "";
+    $("btn-go").disabled = true; $("card-go").classList.add("dim");
+    $("progress").classList.add("hidden");
+    S.info = null;
+    var root;
+    try {
+      setTarget();
+      root = await (window.__bandTestKobo || window.showDirectoryPicker({ id: device() ? "koreader" : "kobo", mode: "readwrite" }));
+      dirCache = new Map();
+    } catch (e) {
+      if (e.name !== "AbortError") msg.innerHTML = note("bad", "The browser didn't open it: " + esc(e.message));
+      return;
+    }
+    try {
+      if (root.requestPermission && (await root.requestPermission({ mode: "readwrite" })) !== "granted") {
+        msg.innerHTML = note("bad", "The page needs permission to edit files there. Press the button again and choose <strong>Edit files</strong>.");
+        return;
+      }
+      var sc = await scan(root);
+      if (sc && sc.wrong) { msg.innerHTML = note("bad", sc.wrong); return; }
+      if (!sc) {
+        msg.innerHTML = note("bad", "That doesn't look like a Kobo. Choose the drive called <strong>KOBOeReader</strong> itself, not a folder inside it. " +
+          "If there's no such drive, check the cable and that you tapped <strong>Connect</strong> on the Kobo.");
+        return;
+      }
+      S.kobo = root; S.scan = sc;
+      msg.innerHTML = note("ok", (device() ? "Found KOReader's folder" : "Found the Kobo") + (root.name ? " (" + esc(root.name) + ")" : "") + ".");
+      $("btn-repair").disabled = device();
+      $("card-repair").classList.remove("dim"); $("repair-msg").innerHTML = "";
+      showFacts();
+      if (menuOnly()) {
+        if (sc.pendingKoboRoot) $("repair-msg").innerHTML = note("warn", "This Kobo already has menu software waiting to install: eject it safely and unplug it first. Still no menu after it restarts? Connect it again and press this.");
+        return;
+      }
+      $("card-plan").classList.remove("dim");
+      $("card-dbx").classList.remove("dim");
+      if ($("card-music")) { $("card-music").classList.remove("dim"); $("music-choose").classList.add("hidden"); $("music-msg").innerHTML = ""; $("music-done").innerHTML = ""; }
+      showDropboxAccounts(); dbxUpdate();
+      await loadInfo();
+    } catch (e) {
+      msg.innerHTML = note("bad", "Couldn't read it: " + esc(e.message));
+    }
+  }
+
+  function showFacts() {
+    var sc = S.scan, names = [], rows = [];
+    Object.keys(sc.plugins).sort().forEach(function (f) { if (BAND_PLUGIN.test(f)) names.push(f.replace(".koplugin", "") + " " + sc.plugins[f]); });
+    if (sc.device) {
+      rows.push(["Device", "KOReader's folder"]);
+      if (sc.koRev) rows.push(["KOReader", sc.koRev]);
+    } else {
+      rows.push(["Kobo software", sc.firmware]);
+      rows.push(["KOReader", sc.koreader ? (sc.koRev || "installed (version unknown)") : "not installed"]);
+      rows.push(["Menu (NickelMenu)", sc.nm ? "yes" : "no"]);
+      rows.push(["KOReader book in the library (KFMon)", sc.kfmon ? "yes" : "no"]);
+    }
+    rows.push(["Band plugins", names.length ? names.join(", ") : "none"]);
+    if (!PUBLIC) {
+      rows.push(["Signed in to the band website", sc.bsKey ? (sc.bsSite === SITE ? "yes" : "to another address: " + sc.bsSite) : "no"]);
+      if (sc.bsPlayer) rows.push(["Used by", sc.bsPlayer]);
+    }
+    if (sc.lastInstall) rows.push(["Last set up by this page", sc.lastInstall.split(" | ")[0]]);
+    $("kobo-facts").innerHTML = '<ul class="facts">' + rows.map(function (r) {
+      return "<li><span>" + esc(r[0]) + "</span><span>" + esc(r[1]) + "</span></li>";
+    }).join("") + "</ul>";
+  }
+
+  async function loadInfo() {
+    var box = $("site-msg");
+    box.innerHTML = note("", "Getting the latest versions from the website…");
+    $("plan").innerHTML = "";
+    S.info = null;
+    try {
+      for (var i = 0; ; i++) {
+        var info = await getJSON(PUBLIC ? "/api/kobo-setup/public-info" : "/api/kobo-setup/info");
+        var ko = info.koreader || {};
+        if (device() || ko.state === "ready" || ko.state === "error") { S.info = info; break; }
+        box.innerHTML = note("", "The website is fetching KOReader " + esc(ko.version || "") + " (" +
+          (ko.got ? mb(ko.got) + " so far" : "starting") + "). This takes up to a minute the first time…");
+        await sleep(3000);
+      }
+      // The KOReader settings files are small: fetched now, so the plan can tell whether the
+      // device's own gestures are already the band's.
+      S.files = fflate.unzipSync(await getBytes("/api/kobo-setup/koreader-files.zip"));
+      S.savedKO = !!(await savedKOReader(S.info.koreader));
+    } catch (e) {
+      box.innerHTML = note("bad", esc(e.message) + ' <button class="quiet small" type="button" id="btn-retry-info">Try again</button>');
+      $("btn-retry-info").onclick = loadInfo;
+      return;
+    }
+    var problems = (S.info.problems || []).slice();
+    if (!device() && S.info.koreader.state === "error") problems.unshift("KOReader can't be installed right now: " + (S.info.koreader.error || "unknown problem") + " Everything else still can.");
+    box.innerHTML = problems.length ? note("warn", problems.map(esc).join("<br>")) : "";
+    try { await buildPlan(); }
+    catch (e) { box.innerHTML = note("bad", "Couldn't check the files there: " + esc(e.message)); }
+  }
+
+  // ------------------------------------------------------------ step 2: the plan
+  async function buildPlan() {
+    var sc = S.scan, info = S.info, items = [];
+    function add(it) { items.push(it); return it; }
+
+    // KOReader (a Kobo only: on other devices it's already there)
+    if (!sc.device) {
+      var want = info.koreader, wantV = koVer(want.version), haveV = koVer(sc.koRev);
+      if (PUBLIC && info.public_cap_reached && !S.savedKO && (!sc.koreader || !haveV || cmp(haveV, wantV) < 0)) {
+        add({ id: "ko-info", info: true, warn: true, title: "Today's KOReader downloads from this page have all been used, so KOReader can't be installed until tomorrow. The other steps below still work." });
+      } else if (want.state !== "ready") {
+        add({ id: "ko-info", info: true, title: "KOReader: can't be installed right now (see above)." });
+      } else if (!sc.koreader) {
+        add({ id: "koreader", title: "Install KOReader " + want.version, detail: S.savedKO ? "Saved on this device: nothing to download." : "About " + mb(want.size) + " to download.", on: true, locked: true });
+      } else if (!haveV) {
+        add({ id: "koreader", title: "Install KOReader " + want.version, detail: "The Kobo has KOReader but its version can't be read, so it's probably old.", on: true });
+      } else if (cmp(haveV, wantV) < 0) {
+        add({ id: "koreader", title: "Update KOReader " + sc.koRev + " → " + want.version, detail: "Keeps its settings, history and plugins.", on: true });
+      } else if (cmp(haveV, wantV) === 0) {
+        add({ id: "koreader", title: "Reinstall KOReader " + want.version, detail: "Already up to date; only tick this if KOReader is misbehaving.", on: false });
+      } else {
+        add({ id: "ko-info", info: true, title: "KOReader " + sc.koRev + " is newer than " + want.version + ", so it's left alone." });
+      }
+      var menu = add({ id: "menu", title: "Menu to open KOReader (NickelMenu " + (info.nickelmenu || "") + ")",
+        detail: "Adds “KOReader” to the Kobo's menu. Put back every time; harmless, and repairs the menu after a Kobo software update. Installs when you eject the Kobo (it restarts once).",
+        on: !!info.nickelmenu, disabled: !info.nickelmenu });
+      if (info.kfmon) {
+        menu.sub = { id: "kfmon", title: "Also put a KOReader “book” in the Kobo library (tap it to open KOReader)",
+          detail: "Uses KFMon " + info.kfmon + ". Untick for the simpler menu-only setup.", on: sc.kfmon || !sc.nm };
+      }
+    }
+
+    // plugins
+    (info.plugins || []).forEach(function (p) {
+      var have = sc.plugins[p.folder], name = (p.fullname || p.name) + (p.beta ? " (test version)" : "");
+      if (!have) {
+        if (PUBLIC) add({ id: "pl:" + p.folder, plugin: p, title: "Add " + name + " " + p.version, detail: p.description, on: true });
+        else if (p.essential) add({ id: "pl:" + p.folder, plugin: p, title: "Add " + name + " " + p.version, detail: p.description, on: true, locked: true });
+        else if (!p.hidden) add({ id: "pl:" + p.folder, plugin: p, title: "Add " + name + " " + p.version, detail: p.description, on: false });
+        return;
+      }
+      var hv = plVer(have), wv = plVer(p.version);
+      if (!hv || cmp(hv, wv) < 0) add({ id: "pl:" + p.folder, plugin: p, title: "Update " + name + " " + have + " → " + p.version, on: true, locked: !!p.essential });
+      else if (cmp(hv, wv) === 0) add({ id: "pl-ok:" + p.folder, info: true, title: name + " " + have + " is up to date." });
+      else add({ id: "pl-ok:" + p.folder, info: true, title: name + " " + have + " is newer than " + p.version + ": left alone." });
+    });
+    (info.remove || []).forEach(function (folder) {
+      if (sc.plugins[folder]) add({ id: "rm:" + folder, removeFolder: folder, title: "Remove " + folder.replace(".koplugin", ""),
+        detail: "No longer used. It's moved to the backup folder, not deleted.", on: true });
+    });
+
+    // KOReader settings for band music: missing files are added; the device's own are kept
+    // unless "Replace" is ticked (gestures) or the two touch settings are set in them.
+    var missingFiles = [], files = info.koreader_files || [];
+    for (var i = 0; i < files.length; i++) if (!(await exists(S.kobo, KO + files[i].path))) missingFiles.push(files[i].path);
+    var GEST = "settings/gestures.lua";
+    var gestNote = "A short list: swipe left along the top edge to lock the screen against rain or bumps (the same swipe unlocks it); " +
+      "slide up or down the left edge for brightness and the right edge for warmth; tap bottom left for the light. On the music, tap top left " +
+      "for the list of pieces, top right for the previous document, bottom right to draw (Band PDF Annotator); a short diagonal swipe " +
+      "refreshes the screen. Everything else (swipe patterns, two-finger swipes, pinch) is switched off.";
+    var touchNote = "Long-press on the music does nothing (no dictionary or highlight menu), and single taps turn the page straight away (no double taps).";
+    if (missingFiles.length) {
+      var what = [];
+      if (missingFiles.indexOf(GEST) >= 0) what.push("<li><strong>Gestures:</strong> " + esc(gestNote) + "</li>");
+      if (missingFiles.indexOf("settings.reader.lua") >= 0) what.push("<li><strong>Touch:</strong> " + esc(touchNote) + "</li><li><strong>Sleep screen:</strong> no cover picture, just “sleeping” and the battery level.</li>");
+      var others = missingFiles.filter(function (f) { return f !== GEST && f !== "settings.reader.lua"; });
+      if (others.length) what.push("<li>Also: " + others.map(function (f) { return "<code>" + esc(f) + "</code>"; }).join(", ") + "</li>");
+      add({ id: "files", files: missingFiles, title: (PUBLIC ? "Add KOReader settings for sheet music" : "Add the band's KOReader settings") + " (" + missingFiles.length + ")",
+        detail: "Only settings this " + deviceWord() + " hasn't got.<ul>" + what.join("") + "</ul>", html: true, on: true });
+    }
+    if (missingFiles.indexOf(GEST) < 0 && S.files[GEST]) {
+      var gHave = await readBytes(S.kobo, KO + GEST);
+      if (!sameBytes(gHave, S.files[GEST])) {
+        add({ id: "gestures", title: "Replace this " + deviceWord() + "'s gestures with " + (PUBLIC ? "the sheet-music ones" : "the band's"),
+          detail: gestNote + " Its own gestures are kept in the backup folder.", on: false });
+      } else {
+        add({ id: "gest-ok", info: true, title: (PUBLIC ? "The sheet-music gestures" : "The band's gestures") + " are already on this " + deviceWord() + "." });
+      }
+    }
+    if (sc.settings != null) {
+      var touchDone = TOUCH.every(function (t) { return luaGet(sc.settings, t[0]) === t[2]; });
+      if (!touchDone) add({ id: "touch", title: "Switch off long-press and double taps", detail: touchNote + " Changes just those two settings (backed up first).", on: !PUBLIC });
+    }
+
+    // The KOReader settings for playing music and the plugins a band doesn't need (both pages; the
+    // guide is band page only). A new device gets the settings ticked; one already in use gets a
+    // summary of what would change, unticked. On the public page the plugins list starts unticked
+    // (people may read books with Calibre or OPDS too).
+    {
+      var fresh = sc.settings == null, home = bandHome(sc);
+      var changes = bandChanges(sc.settings, home);
+      if (changes.length) {
+        add({ id: "band-settings", title: "Settings for playing music: sleep, status bar, Wi-Fi, screen" + (fresh ? "" : " (" + changes.length + " to change)"),
+          detail: (fresh ? "" : "Changes just these (the settings file is backed up first):") +
+            "<ul>" + changes.map(function (c) { return "<li>" + esc(c.say) + "</li>"; }).join("") + "</ul>",
+          html: true, on: fresh });
+      } else {
+        add({ id: "band-ok", info: true, title: "The settings for playing music are already on this " + deviceWord() + "." });
+      }
+      // The players' Getting started guide, in the music folder (the home folder), on a Kobo.
+      if (!PUBLIC && !sc.device && home && home.indexOf("/mnt/onboard/") === 0) {
+        var guideAt = home.slice("/mnt/onboard/".length) + "/Getting started.pdf";
+        var guideThere = await exists(S.kobo, guideAt);
+        add({ id: "guide", guidePath: guideAt, guideNew: !guideThere, title: guideThere ? "Update the Getting started guide on this Kobo" : "Put a Getting started guide on this Kobo",
+          detail: "A short PDF in the Band Music folder: the gestures, getting the music, playing from a setlist, annotating, and what to do if something's not right." +
+            (guideThere ? "" : " It opens the first time KOReader starts."), on: true });
+      }
+      var hide = pluginsToHide(sc.settings);
+      if (hide.length) {
+        add({ id: "hide-plugins", title: "Hide KOReader plugins " + (PUBLIC ? "not needed for sheet music" : "a band doesn't need") + " (" + hide.length + ")",
+          detail: "Keeps the menus short: " + esc(hide.map(function (n) { return HIDE_NAMES[n] || n; }).join(", ")) +
+            ". They can be turned back on in Tools → More tools → Plugin management.", html: true, on: fresh && !PUBLIC });
+      }
+    }
+
+    // Band Sync Tool sign-in (no password needed on the Kobo)
+    if (!PUBLIC) {
+      if (!sc.bsKey) {
+        add({ id: "signin", title: "Sign this " + deviceWord() + " in to the band website",
+          detail: "Band Sync Tool can then get the music straight away, without anyone typing the band password on it. It appears on the website's list of Kobos.", on: true });
+      } else if (sc.bsSite !== SITE) {
+        add({ id: "signin", title: "Sign it in to this band website instead",
+          detail: "It's signed in to " + sc.bsSite + ". Ticking this moves Band Sync Tool over to " + SITE + ".", on: false });
+      } else {
+        add({ id: "signin-ok", info: true, title: "Already signed in to the band website." });
+      }
+    }
+
+    // Kobo library scanning
+    if (sc.conf != null && !/^\s*ExcludeSyncFolders\s*=/m.test(sc.conf)) {
+      add({ id: "conf", title: "Stop the Kobo's library from listing KOReader's hidden files",
+        detail: "One line in the Kobo's settings (backed up first).", on: true });
+    }
+    S.items = items;
+    renderPlan();
+    showDeviceBox();
+    $("card-go").classList.remove("dim");
+    updateGo();
+  }
+
+  function showDeviceBox() {
+    var sc = S.scan;
+    $("this-device").classList.remove("hidden");
+    $("this-device-title").textContent = device() ? "This device" : "This Kobo";
+    $("sleep-msg").value = "";
+    $("sleep-msg").placeholder = sc.sleepMsg ? "Now: " + sc.sleepMsg.replace(S.info.sleep_message_suffix, "") : "e.g. Sam's Kobo";
+    if (PUBLIC) return;
+    var who = $("who");
+    who.value = "";
+    who.options[0].textContent = sc.bsPlayer ? "Leave as it is (" + sc.bsPlayer + ")" : "Choose on the Kobo later";
+    $("music-box").classList.toggle("hidden", !(device() && !sc.bsRoot));
+    $("music-folder").value = guessMusicFolder(sc);
+    // no typing a path (John, 14 Nov): the folder is shown, and Band Sync Tool lets players change it with a folder browser
+    $("music-show").textContent = $("music-folder").value
+      ? "The music will go in " + $("music-folder").value + ". It can be changed on the device later with a folder browser (Band Sync Tool → Settings → Music folder)."
+      : "Band Sync Tool will ask on the device at its first sync, with a folder browser to choose from.";
+    showKoboName();
+  }
+  function showKoboName() {
+    if (PUBLIC) return;
+    var on = chosen("signin");
+    $("kobo-name-box").classList.toggle("hidden", !on);
+    var who = $("who").value || S.scan.bsPlayer;
+    $("kobo-name").placeholder = who ? who + "'s " + (device() ? "device" : "Kobo") : "e.g. Sam's Kobo";
+  }
+
+  function renderPlan() {
+    var html = S.items.map(function (it) {
+      var d = it.detail ? '<div class="d">' + (it.html ? it.detail : esc(it.detail)) + "</div>" : "";
+      if (it.info) return '<li class="info"><div class="t">' + (it.warn ? '<span class="tag warn">check</span> ' : "") + esc(it.title) + "</div>" + d + "</li>";
+      var sub = "";
+      if (it.sub) sub = '<div class="sub"><label><input type="checkbox" data-id="' + esc(it.sub.id) + '"' + (it.sub.on ? " checked" : "") +
+        '><span><span class="t">' + esc(it.sub.title) + '</span><div class="d">' + esc(it.sub.detail) + "</div></span></label></div>";
+      return '<li><label><input type="checkbox" data-id="' + esc(it.id) + '"' + (it.on ? " checked" : "") + ((it.locked || it.disabled) ? " disabled" : "") +
+        '><span><span class="t">' + esc(it.title) + (it.locked ? ' <span class="tag">needed</span>' : "") + "</span>" + d + "</span></label>" + sub + "</li>";
+    }).join("");
+    $("plan").innerHTML = html || "<li class='info'><div class='t'>Nothing to do: it's up to date.</div></li>";
+    Array.prototype.forEach.call($("plan").querySelectorAll("input[type=checkbox]"), function (cb) {
+      cb.onchange = function () { setOn(cb.getAttribute("data-id"), cb.checked); };
+    });
+  }
+
+  function findItem(id) {
+    for (var i = 0; i < S.items.length; i++) {
+      if (S.items[i].id === id) return S.items[i];
+      if (S.items[i].sub && S.items[i].sub.id === id) return S.items[i].sub;
+    }
+    return null;
+  }
+  function setOn(id, on) {
+    var it = findItem(id);
+    if (!it) return;
+    it.on = on;
+    if (on && it.plugin) {   // tick what it needs
+      (it.plugin.requires || []).forEach(function (r) {
+        var dep = findItem("pl:" + r.folder);
+        if (dep && !dep.on) { dep.on = true; var cb = document.querySelector('input[data-id="pl:' + r.folder + '"]'); if (cb) cb.checked = true; }
+      });
+    }
+    if (id === "signin") showKoboName();
+    updateGo();
+  }
+  function chosen(id) { var it = findItem(id); return !!(it && it.on && !it.info && !it.disabled); }
+
+  function extras() {   // changes from the "This Kobo" boxes
+    var out = [];
+    if ($("sleep-msg").value.trim()) out.push("sleep");
+    if (!PUBLIC && $("who").value && $("who").value !== S.scan.bsPlayer) out.push("who");
+    if (!PUBLIC && !$("music-box").classList.contains("hidden") && $("music-folder").value.trim()) out.push("music");
+    return out;
+  }
+  function updateGo() {
+    if (!S.scan) return;
+    var n = S.items.filter(function (it) { return !it.info && it.on && !it.disabled; }).length;
+    var total = n + extras().length;
+    $("btn-go").disabled = S.busy || total === 0;
+    $("go-summary").textContent = total ? total + " change" + (total > 1 ? "s" : "") + " ticked. Keep it plugged in until this says it's finished." : "Nothing ticked.";
+  }
+  ["sleep-msg", "music-folder"].forEach(function (id) { if ($(id)) $(id).addEventListener("input", updateGo); });
+  if ($("who")) $("who").addEventListener("change", function () { showKoboName(); updateGo(); });
+
+  // ------------------------------------------------------------ step 3: install
+  var logLines = [];
+  function log(line) { logLines.push(line); $("log").textContent = logLines.join("\n"); $("log").scrollTop = 1e9; }
+  function now(text, frac) { $("now").firstChild.textContent = text; if (frac != null) $("bar").style.width = Math.round(frac * 100) + "%"; }
+  function pad(n) { return ("0" + n).slice(-2); }
+  function stamp() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()); }
+  function whenText() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  async function addHistory(what) {
+    var old = (await readText(S.kobo, SETUP_DIR + "/installed.txt")) || "";
+    await writeFile(S.kobo, SETUP_DIR + "/installed.txt", old + whenText() + " | " + what.replace(/[\r\n]/g, " ") + "\n");
+  }
+
+  var wakeLock = null;
+  async function keepAwake(on) {
+    try {
+      if (on && "wakeLock" in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", function () { wakeLock = null; });
+      } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", function () { if (S.busy && document.visibilityState === "visible") keepAwake(true); });
+
+  async function inTurns(items, n, fn) {   // runs fn over items, n at a time; the first problem stops the rest
+    var next = 0, failed = null;
+    async function worker() {
+      while (!failed && next < items.length) {
+        var item = items[next++];
+        try { await fn(item); } catch (e) { failed = failed || e; }
+      }
+    }
+    var workers = [];
+    for (var w = 0; w < Math.max(1, n); w++) workers.push(worker());
+    await Promise.all(workers);
+    if (failed) throw failed;
+  }
+
+  function setTarget() {
+    var r = document.querySelector('input[name="target"]:checked');
+    TARGET = r ? r.value : "kobo";
+    KO = device() ? "" : ".adds/koreader/";
+    SETUP_DIR = device() ? (PUBLIC ? "koreader-setup" : "band-setup") : (PUBLIC ? ".adds/koreader-setup" : ".adds/band-setup");
+    $("backup-dir").textContent = SETUP_DIR + "/backups/";
+    $("device-help").classList.toggle("hidden", !device());
+    $("kobo-help").classList.toggle("hidden", device());
+    $("connect-title").textContent = device() ? "Choose KOReader's folder" : "Connect the Kobo";
+    $("btn-choose").textContent = device() ? "Choose KOReader's folder" : "Choose your Kobo";
+    $("btn-go").textContent = device() ? "Install on this device" : "Install on this Kobo";
+    $("btn-dbx-add").textContent = device() ? "Add to this device" : "Add to this Kobo";
+    $("kobo-jobs").classList.toggle("hidden", TARGET !== "kobo");
+    $("card-repair").classList.toggle("hidden", !menuOnly());
+    ["card-plan", "card-go", "card-dbx"].forEach(function (id) { $(id).classList.toggle("hidden", menuOnly()); });
+    if ($("card-music")) $("card-music").classList.toggle("hidden", device() || menuOnly());
+    $("fast-copy-row").classList.toggle("hidden", device());
+    $("ko-steps").classList.toggle("hidden", webReader());
+    if ($("card-web")) $("card-web").classList.toggle("hidden", !webReader());
+    $("unsupported").classList.toggle("hidden", webReader() || CAN_WRITE);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="kobo-job"]'), function (r) {
+    r.addEventListener("change", function () {
+      setTarget();
+      $("repair-msg").innerHTML = "";
+      // the same Kobo, another job: carry on from step 1's choice
+      if (S.kobo && !S.busy && !menuOnly() && !S.info) { $("card-plan").classList.remove("dim"); $("card-dbx").classList.remove("dim"); loadInfo(); }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="target"]'), function (r) {
+    r.addEventListener("change", function () {
+      setTarget();
+      // a different kind of device: start again from step 1
+      S.kobo = null; S.scan = null; S.items = [];
+      ["plan", "kobo-facts", "site-msg", "done", "connect-msg", "dbx-existing"].forEach(function (id) { $(id).innerHTML = ""; });
+      $("this-device").classList.add("hidden");
+      $("btn-go").disabled = true; $("card-go").classList.add("dim"); $("card-plan").classList.add("dim"); $("card-dbx").classList.add("dim");
+      if ($("card-music")) $("card-music").classList.add("dim");
+      $("btn-repair").disabled = true; $("card-repair").classList.add("dim"); $("repair-msg").innerHTML = "";
+    });
+  });
+
+  function luaSafe(s) { return s.replace(/[\u0000-\u001f"\\]/g, "").trim(); }
+  function confEdit(text, value) {
+    var nl = text.indexOf("\r\n") >= 0 ? "\r\n" : "\n";
+    var line = "ExcludeSyncFolders=" + value;
+    if (/^\[FeatureSettings\]\s*$/m.test(text)) return text.replace(/^\[FeatureSettings\]\s*$/m, function (h) { return h.replace(/\s*$/, "") + nl + line; });
+    return text.replace(/\s*$/, "") + nl + nl + "[FeatureSettings]" + nl + line + nl;
+  }
+  // Where the band's music will be on this device (the home folder in the band's settings), or "".
+  function bandHome(sc) {
+    if (PUBLIC) return "";        // the public page leaves the home folder alone
+    var typed = "";
+    try { typed = $("music-folder") ? musicFolder() : ""; } catch (e) {}
+    return typed || sc.bsRoot || (sc.device ? "" : "/mnt/onboard/Band Music");
+  }
+  // A device's music folder, guessed from KOReader's home folder (the only full path a settings file
+  // reliably gives): "<home>/Band Music", or the home folder itself when it's already called that.
+  // No home folder: "" (Band Sync Tool asks on the device, where it can see the real paths).
+  function guessMusicFolder(sc) {
+    var home = sc && sc.settings != null ? luaGet(sc.settings, "home_dir") : undefined;
+    if (typeof home !== "string" || !/^\//.test(home)) return "";
+    home = home.replace(/\/+$/, "");
+    return /(^|\/)Band Music$/.test(home) ? home : home + "/Band Music";
+  }
+  function musicFolder() {
+    var v = ($("music-folder") ? $("music-folder").value : "").trim().replace(/\/+$/, "");
+    if (!v) return "";
+    if (!/^\/[^"\\\u0000-\u001f]+$/.test(v)) throw new Error("The music folder must be a full path starting with /, e.g. /sdcard/Band Music.");
+    return v;
+  }
+
+  async function install() {
+    if (S.busy) return;
+    var root = S.kobo, info = S.info, sc = S.scan;
+    var plugins = S.items.filter(function (it) { return it.plugin && it.on; });
+    var removals = S.items.filter(function (it) { return it.removeFolder && it.on; });
+    var withKfmon = chosen("kfmon");
+    var sleepMsg = luaSafe($("sleep-msg").value || "");
+    var who = PUBLIC ? "" : $("who").value;
+    var folder;
+    try { folder = PUBLIC ? "" : (!$("music-box").classList.contains("hidden") ? musicFolder() : ""); }
+    catch (e) { $("done").innerHTML = note("bad", esc(e.message)); return; }
+    S.busy = true; updateGo(); keepAwake(true);
+    $("btn-choose").disabled = true; $("btn-repair").disabled = true;
+    $("progress").classList.remove("hidden"); $("done").innerHTML = ""; logLines = [];
+    var backup = SETUP_DIR + "/backups/" + stamp();
+    var did = [], backedUp = 0, skipped = [], warnings = [], menuNeedsComputer = false;
+
+    async function backupPath(path) {
+      var n = await copyTree(root, path, backup + "/" + path);
+      backedUp += n;
+      return n;
+    }
+    async function editSettings(path, values, what) {
+      var cur = await readText(root, path), out;
+      try { out = luaSet(cur, values); }
+      catch (e) { throw new Error("Couldn't set " + what + ": " + e.message + " (" + path + ")."); }
+      if (cur != null) await backupPath(path);
+      await writeFile(root, path, out);
+      if ((await readText(root, path)) !== out) throw new Error("Couldn't set " + what + ": it didn't read back the same after writing.");
+    }
+
+    try {
+      // 1. Get everything first, so nothing on the Kobo changes until we have it all.
+      now("Downloading…", 0);
+      var dl = {};
+      if (chosen("koreader")) {
+        log("Downloading KOReader " + info.koreader.version + " (" + mb(info.koreader.size) + ")…");
+        dl.koreader = await getKOReader(info.koreader, function (got, preparing) {
+          if (preparing) now("The website is getting KOReader ready…", 0);
+          else now("Downloading KOReader: " + mb(got) + " of " + mb(info.koreader.size), 0.4 * got / info.koreader.size);
+        });
+        if ((await sha1(dl.koreader)) !== info.koreader.sha1) throw new Error("The KOReader download was damaged. Please try again.");
+        log("  checked.");
+      }
+      now("Downloading the rest…", 0.4);
+      if (chosen("menu")) {
+        dl.koboroot = await getBytes("/api/kobo-setup/koboroot.tgz?kfmon=" + (withKfmon ? "1" : "0") +
+          "&kfmon_config=" + (withKfmon && !sc.kfmon ? "1" : "0"));
+        if (withKfmon) dl.kfmon = fflate.unzipSync(await getBytes("/api/kobo-setup/kfmon.zip"));
+        log("Got the menu software.");
+      }
+      dl.plugins = {};
+      for (var i = 0; i < plugins.length; i++) {
+        var p = plugins[i].plugin;
+        var files = fflate.unzipSync(await getBytes((PUBLIC ? "/api/kobo-setup/public-plugin.zip" : "/api/kobo-setup/plugin.zip") +
+          "?folder=" + encodeURIComponent(p.folder)));
+        for (var j = 0; j < p.files.length; j++) {
+          var f = p.files[j], data = files[f.path];
+          if (!data || data.length !== f.size || (await sha1(data)) !== f.sha1) throw new Error("A file of " + (p.fullname || p.name) + " didn't download properly. Please try again.");
+        }
+        dl.plugins[p.folder] = files;
+        log("Got " + (p.fullname || p.name) + " " + p.version + ".");
+      }
+      if (chosen("signin")) {
+        var name = ($("kobo-name").value || "").trim() || $("kobo-name").placeholder.replace(/^e\.g\. .*/, "") || (device() ? "Device" : "Kobo");
+        dl.signin = await getJSON("/api/kobo-setup/kobo-key", { device: name, player: who });
+        log("Signed in to the band website as “" + name + "”.");
+      }
+
+      // 2. Write. The library setting goes first, so even a copy that stops part way never
+      //    fills the Kobo's own library with KOReader's files.
+      if (chosen("conf")) {
+        var conf = await readText(root, ".kobo/Kobo/Kobo eReader.conf");
+        if (conf != null && !/^\s*ExcludeSyncFolders\s*=/m.test(conf)) {
+          await backupPath(".kobo/Kobo/Kobo eReader.conf");
+          await writeFile(root, ".kobo/Kobo/Kobo eReader.conf", confEdit(conf, info.exclude_sync_folders));
+          log("Kobo library told to skip hidden folders.");
+          did.push("library setting");
+        }
+      }
+      if (dl.koreader) {
+        var names = [];
+        fflate.unzipSync(dl.koreader, { filter: function (f) { if (!/\/$/.test(f.name)) names.push(f.name); return false; } });
+        // KOReader's version file and start script go last, so a copy that stops part way
+        // never looks complete (the next run then offers to finish it).
+        var lastOnes = ["koreader/koreader.sh", "koreader/git-rev"].filter(function (n) { return names.indexOf(n) >= 0; });
+        var firstOnes = names.filter(function (n) { return lastOnes.indexOf(n) < 0; });
+        var together = $("fast-copy").checked ? 4 : 1, total = names.length, done = 0;
+        if (together > 1) log("Copying " + together + " files at a time.");
+        var copyOne = function (got) {
+          return async function (name) {
+            await writeFile(root, ".adds/" + name, got[name]);
+            done++;
+            if (done % 10 === 0) now("Copying KOReader onto the Kobo: " + done + " of " + total + " files", 0.4 + 0.4 * done / total);
+          };
+        };
+        for (var k = 0; k < firstOnes.length; k += 120) {
+          var part = firstOnes.slice(k, k + 120), batch = {};
+          part.forEach(function (n) { batch[n] = true; });
+          var got = fflate.unzipSync(dl.koreader, { filter: function (f) { return !!batch[f.name]; } });
+          await inTurns(part, together, copyOne(got));
+        }
+        var tail = {}; lastOnes.forEach(function (n) { tail[n] = true; });
+        var gotTail = fflate.unzipSync(dl.koreader, { filter: function (f) { return !!tail[f.name]; } });
+        await inTurns(lastOnes, 1, copyOne(gotTail));
+        dl.koreader = null;
+        log("KOReader " + info.koreader.version + " copied (" + names.length + " files).");
+        did.push("KOReader " + info.koreader.version);
+      }
+      now("Plugins and settings…", 0.82);
+      for (var r = 0; r < removals.length; r++) {
+        var rf = KO + "plugins/" + removals[r].removeFolder;
+        await backupPath(rf);
+        await removePath(root, rf);
+        log("Moved " + removals[r].removeFolder + " to the backup folder.");
+        did.push("removed " + removals[r].removeFolder.replace(".koplugin", ""));
+      }
+      for (i = 0; i < plugins.length; i++) {
+        p = plugins[i].plugin;
+        var dest = KO + "plugins/" + p.folder;
+        if (await dirHandle(root, dest)) { await backupPath(dest); await removePath(root, dest); }
+        for (j = 0; j < p.files.length; j++) {
+          f = p.files[j];
+          await writeFile(root, dest + "/" + f.path, dl.plugins[p.folder][f.path]);
+          if ((await sha1(await readBytes(root, dest + "/" + f.path))) !== f.sha1) throw new Error("A file of " + (p.fullname || p.name) + " didn't copy properly.");
+        }
+        log("Installed " + (p.fullname || p.name) + " " + p.version + ".");
+        did.push((p.fullname || p.name) + " " + p.version);
+      }
+      if (chosen("files")) {
+        var added = 0, wanted = findItem("files").files;
+        for (i = 0; i < wanted.length; i++) {
+          var path = KO + wanted[i];
+          if (!S.files[wanted[i]] || (await exists(root, path))) continue;   // never replace
+          try { await writeFile(root, path, S.files[wanted[i]]); }
+          catch (e) { if (!refused(e)) throw e; skipped.push(path); log("Skipped " + path + ": the browser won't create this kind of file."); continue; }
+          added++;
+          log("Added " + path);
+        }
+        if (added) did.push("KOReader settings");
+      }
+      if (chosen("gestures")) {
+        var gp = KO + "settings/gestures.lua";
+        await backupPath(gp);
+        await writeFile(root, gp, S.files["settings/gestures.lua"]);
+        log("Gestures replaced (the old ones are in the backup folder).");
+        did.push("gestures");
+      }
+      if (chosen("touch")) {
+        var tv = {};
+        TOUCH.forEach(function (t) { tv[t[0]] = { raw: t[1] }; });
+        await editSettings(KO + "settings.reader.lua", tv, "the touch settings");
+        log("Long-press and double taps switched off.");
+        did.push("touch settings");
+      }
+      if (chosen("band-settings") || chosen("hide-plugins")) {
+        var sp = KO + "settings.reader.lua", st = await readText(root, sp), home = bandHome(sc), said = [];
+        var out = st;
+        try {
+          if (chosen("band-settings")) {
+            bandChanges(st, home).forEach(function (c) { out = c.apply(out); said.push(c.say); });
+          }
+          if (chosen("hide-plugins")) {
+            var hv = {};
+            pluginsToHide(out).forEach(function (n) { hv[n] = true; });
+            if (Object.keys(hv).length) { out = luaSetIn(out, "plugins_disabled", hv); said.push(Object.keys(hv).length + " plugins hidden"); }
+          }
+        } catch (e) { throw new Error("Couldn't set the KOReader settings: " + e.message + " (" + sp + ")."); }
+        if (out !== st) {
+          if (st != null) await backupPath(sp);
+          await writeFile(root, sp, out);
+          if ((await readText(root, sp)) !== out) throw new Error("Couldn't set the KOReader settings: they didn't read back the same after writing.");
+          said.forEach(function (s) { log(s + "."); });
+          did.push("settings for playing music");
+        }
+        // (the guide is written below, after the folder exists)
+        // The home folder must be there for KOReader to start in it (Band Sync Tool fills it).
+        if (chosen("band-settings") && home && home.indexOf("/mnt/onboard/") === 0 && !sc.device) {
+          try { await getDir(root, home.slice("/mnt/onboard/".length), true); } catch (e) { log("Couldn't make the folder " + home + ": " + e.message); }
+        }
+      }
+      if (chosen("guide")) {
+        try {
+          var gp2 = findItem("guide").guidePath;
+          await writeFile(root, gp2, await getBytes("/getting-started.pdf"));
+          log("Getting started guide put in " + gp2 + ".");
+          // A new guide opens the first time KOReader starts, not KOReader's own quick start guide: KOReader
+          // skips its guide once quickstart_shown_version is set, and Band Sync Tool 1.5.1+ opens
+          // band_open_first once (older ones just start in the music folder, where the guide is).
+          if (findItem("guide").guideNew) {
+            await editSettings(KO + "settings.reader.lua", { quickstart_shown_version: 999999999999,
+              band_open_first: "/mnt/onboard/" + gp2 }, "the first document to open");
+          }
+          did.push("Getting started guide");
+        } catch (e) { log("Couldn't put the Getting started guide on: " + e.message); warnings.push("The Getting started guide couldn't be put on: " + e.message); }
+      }
+      if (dl.signin || (who && who !== sc.bsPlayer) || folder) {
+        var bv = {};
+        if (dl.signin) {
+          bv.site = dl.signin.site; bv.key = dl.signin.key; bv.kobo_id = dl.signin.kobo;
+          if (dl.signin.band_name) bv.band_name = dl.signin.band_name;
+          if (Array.isArray(dl.signin.names)) bv.names = dl.signin.names;
+        }
+        if (who) bv.player = who;
+        if (folder) bv.local_root = folder;
+        await editSettings(KO + BS_SETTINGS, bv, "Band Sync Tool's settings");
+        if (dl.signin) { log("Band Sync Tool signed in."); did.push("signed in"); }
+        if (who && who !== sc.bsPlayer) { log("Used by " + who + "."); did.push("used by " + who); }
+        if (folder) { log("Music folder: " + folder + "."); did.push("music folder"); }
+      }
+      if (chosen("menu")) {
+        if (dl.kfmon) {
+          for (var kp in dl.kfmon) {
+            if (/\/$/.test(kp)) { await getDir(root, kp, true); continue; }
+            if (!(await exists(root, kp))) {
+              try { await writeFile(root, kp, dl.kfmon[kp]); }
+              catch (e) { if (!refused(e)) throw e; skipped.push(kp); log("Skipped " + kp + "."); }
+            }
+          }
+        }
+        if (!(await exists(root, ".adds/nm/koreader"))) await writeFile(root, ".adds/nm/koreader", NM_KOREADER);
+        if (await fileHandle(root, ".kobo/KoboRoot.tgz")) await backupPath(".kobo/KoboRoot.tgz");
+        if (await writeKoboRoot(root, dl.koboroot)) {
+          log("Menu software ready: it installs when you eject the Kobo.");
+          did.push("menu (NickelMenu" + (withKfmon ? " + KFMon" : "") + ")");
+        } else {
+          menuNeedsComputer = true;
+          log("The menu package needs one more tap on this device (Android renames .tgz files the page creates): see below.");
+        }
+      }
+      if (sleepMsg) {
+        if ((await readText(root, KO + "settings.reader.lua")) == null) {
+          log("No KOReader settings file yet, so the sleep message wasn't set. Run this again after opening KOReader once.");
+        } else {
+          await editSettings(KO + "settings.reader.lua", { screensaver_message: sleepMsg + info.sleep_message_suffix, screensaver_show_message: true }, "the sleep message");
+          log("Sleep message set.");
+          did.push("sleep message");
+        }
+      }
+      await addHistory(did.join(", ") || "nothing changed");
+      await writeFile(root, backup + "/log.txt", logLines.join("\n") + "\n");
+      now("Finished.", 1);
+      var bsName = "Band Sync Tool";
+      var more = PUBLIC || device() ? '<a href="#card-dbx">add your own Dropbox</a>'
+        : '<a href="#card-music">load the music</a> (step 4) or <a href="#card-dbx">add your own Dropbox</a> (step 5)';
+      $("done").innerHTML = note("ok", "<strong>Finished.</strong> " + esc(did.join(", ") || "Nothing needed changing") + "." +
+        "<br><br>Want to " + more + "? Do it now, below, while it's still connected: there's no need to unplug it first." +
+        (device() ? "" : "<br><br><strong>When you've finished, eject the Kobo safely</strong>, then unplug it. On Windows: the ⏏ icon by the clock, or right-click the KOBOeReader drive → Eject. On an Android phone: the USB drive notification → Eject.") +
+        (chosen("menu") && !menuNeedsComputer ? " The Kobo will show an update screen and restart once: that's the menu installing." : "") +
+        (menuNeedsComputer ? '<div id="menu-save"></div>' : "") +
+        (device() ? "<br><br><strong>Now open KOReader on the device</strong> (on Android, close it completely first, then open it again) so it picks up the changes." : "<br>Then open KOReader: on the Kobo's home screen tap <strong>NickelMenu</strong> (bottom right), then <strong>KOReader</strong>. A Kobo always starts in its own home screen, so that's how KOReader is opened after every switch-on.") +
+        (PUBLIC ? (plugins.length ? " Added plugins are in KOReader's <strong>Tools</strong> menu." : "")
+                : " Then <strong>Tools → " + bsName + " → Sync music now</strong>" + (dl.signin || sc.bsKey ? "." : " (it asks for this website's address and the band password once).")) +
+        (skipped.length ? note("warn", "Not copied (the browser won't create these): " + skipped.map(function (x) { return "<code>" + esc(x) + "</code>"; }).join(", ") + ". Copy them by hand if they're needed.") : "") +
+        warnings.map(function (w) { return note("warn", esc(w)); }).join("") +
+        (backedUp ? '<br><span class="small">Backups of what was changed: <code>' + esc(backup) + "</code></span>" : ""));
+      if (menuNeedsComputer) offerSaveMenu($("menu-save"), dl.koboroot, sc.nm);
+    } catch (e) {
+      now("Stopped.", null);
+      log("STOPPED: " + e.message);
+      try { await writeFile(root, backup + "/log.txt", logLines.join("\n") + "\n"); } catch (e2) {}
+      $("done").innerHTML = note("bad", "<strong>Stopped:</strong> " + esc(e.message) +
+        "<br>Anything already copied is fine to keep. Press <strong>" + esc($("btn-choose").textContent) + "</strong> again and re-run: it carries on from where it got to." +
+        (backedUp ? '<br><span class="small">Backups: <code>' + esc(backup) + "</code></span>" : ""));
+    } finally {
+      S.busy = false; keepAwake(false);
+      $("btn-choose").disabled = false; $("btn-repair").disabled = device();
+      $("btn-go").disabled = true;
+      showDropboxAccounts(); dbxUpdate();
+      $("go-summary").textContent = "Press “" + $("btn-choose").textContent + "” to look at it again.";
+    }
+  }
+
+  async function repairMenu() {
+    if (!S.kobo || S.busy || device()) return;
+    var box = $("repair-msg");
+    S.busy = true; $("btn-repair").disabled = true; keepAwake(true);
+    box.innerHTML = note("", "Getting the menu software…");
+    try {
+      var sc = await scan(S.kobo);
+      if (!sc) throw new Error("The Kobo isn't connected any more.");
+      var withKfmon = sc.kfmon || !sc.nm;
+      var data = await getBytes("/api/kobo-setup/koboroot.tgz?kfmon=" + (withKfmon ? "1" : "0") +
+        "&kfmon_config=" + (withKfmon && !sc.kfmon ? "1" : "0"));
+      if (!(await exists(S.kobo, ".adds/nm/koreader"))) await writeFile(S.kobo, ".adds/nm/koreader", NM_KOREADER);
+      if (!(await writeKoboRoot(S.kobo, data))) { offerSaveMenu(box, data, sc.nm); return; }
+      await addHistory("menu put back");
+      box.innerHTML = note("ok", "Done. <strong>Eject the Kobo safely</strong> and unplug it: it shows an update screen, restarts, and the KOReader menu is back.");
+    } catch (e) {
+      box.innerHTML = note("bad", "Couldn't put the menu back: " + esc(e.message));
+    } finally {
+      S.busy = false; $("btn-repair").disabled = false; keepAwake(false);
+    }
+  }
+
+  // ------------------------------------------------------------ the zip, for devices that don't show up as a drive
+  async function downloadZip() {
+    var box = $("zip-msg"), btn = $("btn-zip");
+    btn.disabled = true;
+    box.innerHTML = note("", "Putting the zip together…");
+    try {
+      var info = await getJSON(PUBLIC ? "/api/kobo-setup/public-info" : "/api/kobo-setup/info");
+      var out = {}, added = [];
+      var chosenPlugins = (info.plugins || []).filter(function (p) { return PUBLIC || p.essential; });
+      for (var i = 0; i < chosenPlugins.length; i++) {
+        var p = chosenPlugins[i];
+        var files = fflate.unzipSync(await getBytes((PUBLIC ? "/api/kobo-setup/public-plugin.zip" : "/api/kobo-setup/plugin.zip") + "?folder=" + encodeURIComponent(p.folder)));
+        for (var j = 0; j < p.files.length; j++) {
+          var f = p.files[j], data = files[f.path];
+          if (!data || data.length !== f.size || (await sha1(data)) !== f.sha1) throw new Error("A file of " + (p.fullname || p.name) + " didn't download properly. Please try again.");
+          out["plugins/" + p.folder + "/" + f.path] = data;
+        }
+        added.push((p.fullname || p.name) + " " + p.version);
+      }
+      var settings = fflate.unzipSync(await getBytes("/api/kobo-setup/koreader-files.zip"));
+      for (var path in settings) if (!/\/$/.test(path)) out[path] = settings[path];
+      out["README.txt"] = new TextEncoder().encode([
+        "Plugins and KOReader settings for a device that already has KOReader",
+        "",
+        "1. Unzip this on the computer.",
+        "2. Open the device in File Explorer, then its 'koreader' folder.",
+        "3. Drag the 'plugins' and 'settings' folders and settings.reader.lua into it.",
+        "   Asked about files that already exist? Replace the ones in plugins,",
+        "   SKIP the others (keeps the device's own settings).",
+        PUBLIC ? "4. Unplug it and open KOReader: the plugins are in the Tools menu."
+               : "4. Unplug it, open KOReader: Tools > Band Sync Tool > Sync music now.\r\n   It asks for the band website's address (" + SITE + ") and the band password once.",
+        "",
+        "Made " + whenText() + " with: " + added.join(", ") + "."
+      ].join("\r\n") + "\r\n");
+      var zip = fflate.zipSync(out, { level: 6 });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
+      a.download = "KOReader-setup-" + stamp().slice(0, 10) + ".zip";
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+      box.innerHTML = note("ok", "Downloaded <code>" + esc(a.download) + "</code> (" + esc(added.join(", ")) + " and the KOReader settings).");
+    } catch (e) {
+      box.innerHTML = note("bad", "Couldn't make the zip: " + esc(e.message));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  $("btn-zip").onclick = downloadZip;
+
+  // ------------------------------------------------------------ step 4: a personal Dropbox account
+  // KOReader keeps its Cloud storage accounts in settings/cloudstorage.lua (a Lua table:
+  // ["cs_servers"] = { [1] = { address = "key:secret", name, password = refresh token,
+  // type = "dropbox", url = "/" }, ... }). We add one entry, changing nothing else in the file.
+  function csPath() { return KO + "settings/cloudstorage.lua"; }
+
+  function readServers(text) {   // {ok, servers:[{name,type}], tableOpen, tableClose, nextIndex, why}
+    var sc = luaScan(text);
+    if (!sc.ok) return { ok: false, why: "it doesn't look complete" };
+    var re = /\["cs_servers"\]\s*=\s*\{/g, m, open = -1;
+    while ((m = re.exec(text))) {
+      var at = m.index + m[0].length - 1;
+      if (sc.pairs[at] != null && depthAt(sc, m.index) === 1) { open = at; break; }
+    }
+    if (open < 0) return { ok: true, servers: [], tableOpen: -1 };
+    var close = sc.pairs[open], inner = depthAt(sc, open + 1), servers = [], maxIndex = 0, children = 0;
+    sc.marks.forEach(function (mk) { if (mk.at > open && mk.at < close && mk.depth === inner + 1) children++; });
+    var er = /\[(\d+)\]\s*=\s*\{/g, e;
+    er.lastIndex = open;
+    while ((e = er.exec(text)) && e.index < close) {
+      var eo = e.index + e[0].length - 1;
+      if (depthAt(sc, e.index) !== inner || sc.pairs[eo] == null) continue;
+      var body = text.slice(eo, sc.pairs[eo] + 1);
+      var nm = /\["name"\]\s*=\s*"((?:[^"\\]|\\.)*)"/.exec(body), ty = /\["type"\]\s*=\s*"((?:[^"\\]|\\.)*)"/.exec(body);
+      servers.push({ name: nm ? nm[1] : "?", type: ty ? ty[1] : "?" });
+      maxIndex = Math.max(maxIndex, +e[1]);
+    }
+    if (children !== servers.length) return { ok: false, why: "its list of accounts is in an unusual layout" };
+    return { ok: true, servers: servers, tableOpen: open, tableClose: close, nextIndex: maxIndex + 1 };
+  }
+
+  function addServer(text, entry) {
+    var r = readServers(text);
+    if (!r.ok) throw new Error("KOReader's cloud storage settings there couldn't be read safely (" + r.why + "), so nothing was changed.");
+    var nl = text.indexOf("\r\n") >= 0 ? "\r\n" : "\n";
+    var item = function (ind, idx) {
+      return ind + "[" + idx + "] = {" + nl +
+        ind + '    ["address"] = ' + luaStr(entry.address) + "," + nl +
+        ind + '    ["name"] = ' + luaStr(entry.name) + "," + nl +
+        ind + '    ["password"] = ' + luaStr(entry.password) + "," + nl +
+        ind + '    ["type"] = "dropbox",' + nl +
+        ind + '    ["url"] = "/",' + nl +
+        ind + "}," + nl;
+    };
+    var out;
+    if (r.tableOpen < 0) {
+      var top = /return\s*\{/.exec(text);
+      if (!top) throw new Error("KOReader's cloud storage settings there are in an unexpected layout, so nothing was changed.");
+      var at = top.index + top[0].length;
+      out = text.slice(0, at) + nl + '    ["cs_servers"] = {' + nl + item("        ", 1) + "    }," + text.slice(at);
+    } else {
+      var close = r.tableClose, lineStart = text.lastIndexOf("\n", close - 1) + 1;
+      var before = text.slice(lineStart, close);
+      if (/^\s*$/.test(before)) {
+        out = text.slice(0, lineStart) + item(before + "    ", r.nextIndex) + text.slice(lineStart);
+      } else {
+        var prev = text.slice(r.tableOpen + 1, close).replace(/\s+$/, "");
+        var sep = prev && !/[,;{]$/.test(prev) ? "," : "";
+        out = text.slice(0, r.tableOpen + 1) + prev + sep + nl + item("        ", r.nextIndex) + "    " + text.slice(close);
+      }
+    }
+    var check = readServers(out);
+    var want = entry.name.replace(/[\u0000-\u001f]/g, "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    if (!check.ok || check.servers.length !== r.servers.length + 1 || !check.servers.some(function (x) { return x.name === want; })) {
+      throw new Error("Adding the account didn't check out, so nothing was changed.");
+    }
+    return out;
+  }
+
+  async function showDropboxAccounts() {
+    var box = $("dbx-existing");
+    if (!S.kobo) { box.innerHTML = ""; return; }
+    var text = await readText(S.kobo, csPath());
+    if (text == null) { box.innerHTML = '<p class="muted small">No Cloud storage accounts there yet.</p>'; return; }
+    var r = readServers(text);
+    if (!r.ok) { box.innerHTML = note("bad", "KOReader's cloud storage settings there couldn't be read safely (" + esc(r.why) + "). Adding an account here is switched off."); return; }
+    var list = r.servers.map(function (x) { return esc(x.name) + (x.type !== "dropbox" ? " (" + esc(x.type) + ")" : ""); });
+    box.innerHTML = '<p class="muted small">Accounts already there: ' + (list.length ? list.join(", ") : "none") + "</p>";
+  }
+
+  function dbxFields() {
+    return { name: $("dbx-name").value.trim(), key: $("dbx-key").value.trim(), secret: $("dbx-secret").value.trim(), code: $("dbx-code").value.trim() };
+  }
+  function dbxUpdate() {
+    var f = dbxFields(), okKey = /^[A-Za-z0-9]{8,40}$/.test(f.key);
+    $("btn-dbx-auth").disabled = !okKey;
+    $("btn-dbx-add").disabled = !(S.kobo && !S.busy && okKey && f.secret && f.code && f.name);
+  }
+  ["dbx-name", "dbx-key", "dbx-secret", "dbx-code"].forEach(function (id) { $(id).addEventListener("input", dbxUpdate); });
+  $("btn-dbx-create").onclick = function () { window.open("https://www.dropbox.com/developers/apps/create", "_blank", "noopener"); };
+  $("btn-dbx-auth").onclick = function () {
+    window.open("https://www.dropbox.com/oauth2/authorize?client_id=" + encodeURIComponent(dbxFields().key) +
+      "&token_access_type=offline&response_type=code", "_blank", "noopener");
+    $("dbx-code").focus();
+  };
+
+  async function addDropbox() {
+    var f = dbxFields(), box = $("dbx-msg");
+    if (!S.kobo || S.busy) return;
+    S.busy = true; dbxUpdate();
+    box.innerHTML = note("", "Checking with Dropbox…");
+    try {
+      var text = await readText(S.kobo, csPath());
+      if (text == null || text.trim() === "") text = NEW_SETTINGS;
+      var r = readServers(text);
+      if (!r.ok) throw new Error("KOReader's cloud storage settings there couldn't be read safely (" + r.why + "), so nothing was changed.");
+      if (r.servers.some(function (x) { return x.name.toLowerCase() === f.name.toLowerCase(); }))
+        throw new Error("There's already an account called “" + f.name + "” there. Choose another name.");
+      // Swap the one-off code for a long-lasting key (a "refresh token"), here in the browser:
+      // the app secret and token never pass through this website.
+      var resp, data = {};
+      try {
+        resp = await fetch("https://api.dropbox.com/oauth2/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ code: f.code, grant_type: "authorization_code", client_id: f.key, client_secret: f.secret })
+        });
+        try { data = await resp.json(); } catch (e) {}
+      } catch (e) {
+        throw new Error("Couldn't reach Dropbox. Check the internet connection and try again.");
+      }
+      if (!resp.ok || !data.refresh_token) {
+        var why = data.error_description || data.error || ("Dropbox answered " + resp.status);
+        if (/code/i.test(why) && /(invalid|expired|not found)/i.test(why)) why = "the code has expired or was already used. Press “Open Dropbox to allow access” again for a new one";
+        else if (/client|app/i.test(why)) why = "the app key or app secret isn't right (" + why + ")";
+        throw new Error("Dropbox said no: " + why + ".");
+      }
+      var updated = addServer(text, { name: f.name, address: f.key + ":" + f.secret, password: data.refresh_token });
+      var backup = SETUP_DIR + "/backups/" + stamp();
+      await copyTree(S.kobo, csPath(), backup + "/" + csPath());
+      await writeFile(S.kobo, csPath(), updated);
+      await addHistory("added personal Dropbox “" + f.name + "”");
+      box.innerHTML = note("ok", "<strong>Added “" + esc(f.name) + "”.</strong> In KOReader it's under <em>Tools → Cloud storage</em>." +
+        '<br><span class="small">' + (device() ? "Close KOReader completely and open it again to see it." : "Eject the Kobo safely when you've finished.") + "</span>");
+      $("dbx-code").value = ""; $("dbx-secret").value = "";
+      await showDropboxAccounts();
+    } catch (e) {
+      box.innerHTML = note("bad", esc(e.message));
+    } finally {
+      S.busy = false; dbxUpdate();
+    }
+  }
+  $("btn-dbx-add").onclick = addDropbox;
+
+  // ------------------------------------------------------------ step 4 (band page): load the music from this computer
+  // The website hands out temporary Dropbox links (as it does to Kobos) and the browser downloads
+  // each piece straight from Dropbox, checks it against Dropbox's fingerprint and writes it into
+  // Band Sync Tool's library on the Kobo (<music folder>/.library/<ensemble>/<folder>/<file>).
+  // A list of what was loaded goes in .library/preloaded.json; at its next sync Band Sync Tool
+  // takes those files as downloaded. No music passes through the website.
+  var M = { plan: null, player: "", list: [], stop: false, base: "" };
+
+  function safeName(s) {   // as Band Sync Tool's bscore.safe_name
+    s = String(s == null ? "" : s).replace(/[\\\/:*?"<>|\u0000-\u001f]/g, "_").trim();
+    s = s.replace(/^\.+/, "").replace(/\.+$/, "");
+    return s || "_";
+  }
+  async function contentHash(bytes) {   // Dropbox's content hash: SHA-256 of each 4 MB block's SHA-256
+    var BLOCK = 4194304, n = Math.max(1, Math.ceil(bytes.length / BLOCK)), all = new Uint8Array(32 * n);
+    for (var b = 0; b < n; b++) {
+      all.set(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes.subarray(b * BLOCK, (b + 1) * BLOCK))), 32 * b);
+    }
+    var h = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes.length ? all : new Uint8Array(0)));
+    return Array.prototype.map.call(h, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+  }
+  async function musicBase() {   // Band Sync Tool's music folder, as a path on the Kobo drive
+    var bs = await readText(S.kobo, KO + BS_SETTINGS);
+    var rootSetting = luaGet(bs, "local_root") || "/mnt/onboard/Band Music";
+    if (rootSetting.indexOf("/mnt/onboard/") !== 0) return null;
+    return { path: rootSetting.slice("/mnt/onboard/".length).replace(/\/+$/, ""), bs: bs };
+  }
+  function existingChoices(bs) {   // {ens id: {folder: true}} from bandsync.lua's choices, if any
+    var out = {};
+    var e = bs && luaTop(bs, "choices");
+    if (!e) return out;
+    var text = bs.slice(e.valStart, e.valEnd), re = /\["((?:[^"\\]|\\.)*)"\]\s*=\s*\{([^{}]*)\}/g, m;
+    while ((m = re.exec(text))) {
+      var set = {}, r2 = /\["((?:[^"\\]|\\.)*)"\]\s*=\s*true/g, f;
+      while ((f = r2.exec(m[2]))) set[f[1]] = true;
+      out[m[1]] = set;
+    }
+    return out;
+  }
+
+  async function musicLook() {
+    var box = $("music-msg");
+    box.innerHTML = ""; $("music-done").innerHTML = "";
+    $("music-choose").classList.add("hidden");
+    var who = $("who").value || S.scan.bsPlayer;
+    if (!who) { box.innerHTML = note("warn", "Choose who uses this Kobo first (step 2): the music loaded is the parts that person plays."); return; }
+    var base = await musicBase();
+    if (!base) { box.innerHTML = note("warn", "Band Sync Tool on this Kobo uses a music folder outside the Kobo's own storage, so music can't be loaded from here. It will download it when it syncs."); return; }
+    box.innerHTML = note("", "Finding the parts for " + esc(who) + "…");
+    try {
+      M.plan = await getJSON("/api/kobo-setup/library-plan", { player: who });
+    } catch (e) { box.innerHTML = note("bad", esc(e.message)); return; }
+    M.player = M.plan.player || who; M.base = base.path;
+    var chosen = existingChoices(base.bs), html = "";
+    (M.plan.ensembles || []).forEach(function (en, i) {
+      if (!en.online) { html += '<p class="muted small">' + esc(en.name) + " can't be reached just now.</p>"; return; }
+      if (!(en.parts || []).length) return;
+      var mine = chosen[en.id];
+      html += '<div class="ens-parts"><h3>' + esc(en.name) + "</h3>" + en.parts.map(function (p) {
+        var on = mine ? !!mine[p.folder] : true;
+        return '<label class="check"><input type="checkbox" data-ens="' + esc(en.id) + '" data-folder="' + esc(p.folder) + '"' + (on ? " checked" : "") +
+          "><span>" + esc(p.folder) + " · " + esc(p.name) + (p.include && p.include.length ? ' <span class="muted small">(also uses ' + esc(p.include.join(", ")) + ")</span>" : "") + "</span></label>";
+      }).join("") + "</div>";
+    });
+    if (!html) { box.innerHTML = note("warn", "No parts have been set up for " + esc(M.player) + " yet, so there's no music to load. Their ensemble's lead can add them."); return; }
+    box.innerHTML = '<p class="small">Music for <strong>' + esc(M.player) + "</strong>. Untick parts this Kobo doesn't need.</p>";
+    $("music-ens").innerHTML = html;
+    $("music-choose").classList.remove("hidden");
+    Array.prototype.forEach.call(document.querySelectorAll("#music-ens input, input[name=music-how]"), function (el) { el.onchange = musicCount; });
+    await musicCount();
+  }
+
+  function musicTicked() {   // {ens id: {folder: true}}
+    var out = {};
+    Array.prototype.forEach.call(document.querySelectorAll("#music-ens input"), function (cb) {
+      out[cb.getAttribute("data-ens")] = out[cb.getAttribute("data-ens")] || {};
+      if (cb.checked) out[cb.getAttribute("data-ens")][cb.getAttribute("data-folder")] = true;
+    });
+    return out;
+  }
+  function musicWhole() { var r = document.querySelector("input[name=music-how]:checked"); return r && r.value === "all"; }
+
+  async function musicCount() {
+    var ticked = musicTicked(), whole = musicWhole(), list = [], seen = {};
+    (M.plan.ensembles || []).forEach(function (en) {
+      var mine = ticked[en.id] || {}, lib = en.library || {}, folders = {};
+      (en.parts || []).forEach(function (p) {
+        if (!mine[p.folder]) return;
+        folders[p.folder] = true;
+        (p.include || []).forEach(function (f) { folders[f] = true; });
+      });
+      function add(folder, file) {
+        var rel = folder + "/" + file, key = en.id + "\n" + rel;
+        if (seen[key]) return;
+        var entry = (lib[folder] || []).filter(function (x) { return x.file === file; })[0];
+        if (!entry) return;
+        seen[key] = true;
+        list.push({ ens: en.id, folder: folder, file: file, rel: rel, size: entry.size, hash: entry.hash,
+                    path: M.base + "/.library/" + safeName(en.id) + "/" + safeName(folder) + "/" + file });
+      }
+      if (whole) {
+        Object.keys(folders).forEach(function (f) { (lib[f] || []).forEach(function (x) { add(f, x.file); }); });
+      } else {
+        (en.setlists || []).forEach(function (sl) {
+          Object.keys(mine).forEach(function (part) {
+            var pp = sl.parts && sl.parts[part];
+            ((pp && pp.files) || []).forEach(function (x) { if (!x.missing && x.file) add(x.folder || part, x.file); });
+          });
+        });
+      }
+    });
+    var here = 0, todo = [], bytes = 0;
+    $("music-sum").textContent = "Checking what's already on the Kobo…";
+    for (var i = 0; i < list.length; i++) {
+      var h = await fileHandle(S.kobo, list[i].path);
+      if (h && (await h.getFile()).size === list[i].size) { list[i].already = true; here++; }
+      else { todo.push(list[i]); bytes += list[i].size; }
+    }
+    M.list = list;
+    $("music-sum").textContent = list.length ? (todo.length + " piece" + (todo.length === 1 ? "" : "s") + " to load (" + mb(bytes) + ")" +
+      (here ? ", " + here + " already on the Kobo" : "") + ". Make sure the Kobo has room.") : "No pieces for those parts yet.";
+    $("btn-music-go").disabled = !list.length;
+    $("btn-music-go").textContent = todo.length ? "Load " + todo.length + " piece" + (todo.length === 1 ? "" : "s") + " (" + mb(bytes) + ")" : "Mark them as loaded";
+  }
+
+  async function savePreloaded(done) {   // merge into .library/preloaded.json on the Kobo
+    var path = M.base + "/.library/preloaded.json", cur = {};
+    try { cur = JSON.parse((await readText(S.kobo, path)) || "{}"); } catch (e) { cur = {}; }
+    cur.v = 1; cur.files = cur.files || {}; cur.player = M.player; cur.loaded = whenText();
+    done.forEach(function (d) {
+      cur.files[d.ens] = cur.files[d.ens] || {};
+      cur.files[d.ens][d.rel] = { size: d.size, hash: d.hash };
+    });
+    await writeFile(S.kobo, path, JSON.stringify(cur));
+  }
+
+  async function musicGo() {
+    if (S.busy) return;
+    S.busy = true; M.stop = false; keepAwake(true);
+    $("btn-music-go").disabled = true; $("btn-music-look").disabled = true;
+    $("music-progress").classList.remove("hidden"); $("music-done").innerHTML = "";
+    var list = M.list, todo = list.filter(function (d) { return !d.already; });
+    var done = list.filter(function (d) { return d.already; }), failed = [], bytesDone = 0, n = 0, unsaved = 0;
+    var bytesAll = todo.reduce(function (a, d) { return a + d.size; }, 0) || 1;
+    function show(text) { $("music-now").firstChild.textContent = text; $("music-bar").style.width = Math.round(100 * bytesDone / bytesAll) + "%"; }
+    try {
+      var byEns = {};
+      todo.forEach(function (d) { (byEns[d.ens] = byEns[d.ens] || []).push(d); });
+      for (var ens in byEns) {
+        var items = byEns[ens];
+        for (var a = 0; a < items.length && !M.stop; a += 25) {
+          var batch = items.slice(a, a + 25), links;
+          for (var t = 1; ; t++) {
+            try {
+              links = (await getJSON("/api/kobo-setup/library-links", { player: M.player, ensemble: ens,
+                files: batch.map(function (d) { return { folder: d.folder, file: d.file }; }) })).files;
+              break;
+            } catch (e) { if (t >= 3 || /login/.test(e.message)) throw e; show("The website is busy; trying again…"); await sleep(4000 * t); }
+          }
+          var urls = {};
+          (links || []).forEach(function (l) { if (l.url) urls[l.folder + "/" + l.file] = l.url; });
+          await inTurns(batch, 4, async function (d) {
+            if (M.stop) return;
+            var url = urls[d.rel];
+            try {
+              if (!url) throw new Error("no link");
+              var r = await fetch(url, { cache: "no-store", credentials: url.charAt(0) === "/" ? "same-origin" : "omit" });
+              if (!r.ok) throw new Error("Dropbox answered " + r.status);
+              var bytes = new Uint8Array(await r.arrayBuffer());
+              if (bytes.length !== d.size || (await contentHash(bytes)) !== d.hash) throw new Error("didn't download properly");
+              await writeFile(S.kobo, d.path, bytes);
+              done.push(d); unsaved++;
+            } catch (e) {
+              failed.push({ d: d, why: e.message === "Failed to fetch" ? "the browser couldn't fetch it" : e.message });
+            }
+            n++; bytesDone += d.size;
+            show("Loading music: " + n + " of " + todo.length + " (" + mb(bytesDone) + " of " + mb(bytesAll) + ")");
+            if (unsaved >= 40) { unsaved = 0; await savePreloaded(done); }
+          });
+        }
+        if (M.stop) break;
+      }
+      if (done.length) await savePreloaded(done);
+      // Band Sync Tool: this person, these parts, and keep whole parts if that's what was loaded.
+      var ticked = musicTicked(), raw = "{";
+      Object.keys(ticked).forEach(function (en) {
+        raw += "\n        [" + luaStr(en) + "] = {" + Object.keys(ticked[en]).map(function (f) { return " [" + luaStr(f) + "] = true,"; }).join("") + " },";
+      });
+      raw += "\n    }";
+      // choices_for: whose choices these are. Band Sync Tool 1.1.0 keeps choices per name on each
+      // Kobo and adopts these for that name, counting every part shown here as answered.
+      var values = { player: M.player, choices: { raw: raw }, choices_for: M.player };
+      if (musicWhole()) values.cache_parts = { raw: "true" };
+      var cur = await readText(S.kobo, KO + BS_SETTINGS);
+      await writeFile(S.kobo, KO + BS_SETTINGS, luaSet(cur, values));
+      await addHistory("loaded " + done.length + " pieces of music" + (failed.length ? " (" + failed.length + " not loaded)" : ""));
+      show(M.stop ? "Stopped." : "Finished.");
+      $("music-done").innerHTML = note(failed.length || M.stop ? "warn" : "ok",
+        "<strong>" + (M.stop ? "Stopped. " : "") + done.length + " piece" + (done.length === 1 ? " is" : "s are") + " on the Kobo.</strong> " +
+        "Eject it, then <strong>Tools → Band Sync Tool → Sync music now</strong>: it uses these and makes the setlists, downloading only what's missing." +
+        (failed.length ? "<br>" + failed.length + " couldn't be loaded here (e.g. " + esc(failed[0].d.file) + ": " + esc(failed[0].why) + "); the Kobo downloads those when it syncs." : "") +
+        (M.stop ? "<br>Press <strong>Load the music</strong> again to carry on: what's loaded is kept." : ""));
+    } catch (e) {
+      if (done.length) { try { await savePreloaded(done); } catch (e2) {} }
+      $("music-done").innerHTML = note("bad", "Stopped: " + esc(e.message) + ". What's already on the Kobo is kept; press <strong>Load the music</strong> again to carry on.");
+    } finally {
+      S.busy = false; keepAwake(false);
+      $("btn-music-look").disabled = false;
+      await musicCount();
+    }
+  }
+  if ($("btn-music-look")) {
+    $("btn-music-look").onclick = musicLook;
+    $("btn-music-go").onclick = musicGo;
+    $("btn-music-stop").onclick = function () { M.stop = true; $("music-now").firstChild.textContent = "Stopping after the pieces under way…"; };
+  }
+
+  // ------------------------------------------------------------ the public page with no internet (12 Dec)
+  // "Save everything on this device" puts the page, its scripts and styles, the menu software, the public plugins, the
+  // KOReader settings files and KOReader itself into OFF.CACHE; /koreader-setup-sw.js answers from it when there's no
+  // internet (and the page uses the saved KOReader even with the internet, if it's the version wanted).
+  var installAsk = null;
+  function offSaved() { try { return JSON.parse(localStorage.getItem("koreader-setup.saved") || "null"); } catch (e) { return null; } }
+  async function offShow(text, kind) {
+    if (!$("off-state")) return;
+    var saved = offSaved(), online = navigator.onLine !== false, html = "";
+    if (text) html = note(kind || "", text);
+    else if (saved) html = note(online ? "" : "warn", (online ? "" : "<strong>No internet:</strong> using what's saved here. ") +
+      "Saved on this device " + esc(saved.when) + ", with KOReader " + esc(saved.version) + "." +
+      (online ? " Press the button again to bring it up to date." : ""));
+    else html = note(online ? "" : "warn", online ? "Not saved on this device yet." : "<strong>No internet</strong>, and nothing is saved on this device yet.");
+    $("off-state").innerHTML = html;
+    $("btn-off-save").textContent = saved ? "Bring it up to date" : "Save everything on this device";
+    $("btn-off-save").disabled = !online || S.busy;
+  }
+  async function offSave() {
+    if (S.busy) return;
+    var btn = $("btn-off-save");
+    S.busy = true; btn.disabled = true; keepAwake(true);
+    $("off-progress").classList.remove("hidden");
+    var say = function (t, f) { $("off-now").textContent = t; if (f != null) $("off-bar").style.width = Math.round(f * 100) + "%"; };
+    try {
+      if (!window.caches) throw new Error("This browser can't keep files for use without the internet.");
+      var cache = await caches.open(OFF.CACHE);
+      var keep = async function (url, opts) {
+        var r = await fetch(url, Object.assign({ cache: "no-store", credentials: "same-origin", headers: url.indexOf("/") === 0 ? { "X-Fresh": "1" } : {} }, opts || {}));
+        if (!r.ok && r.type !== "opaque") throw new Error("Couldn't get " + url + " (the website answered " + r.status + ")");
+        await cache.put(url, r.clone());
+        return r;
+      };
+      say("Asking the website what's needed…", 0);
+      var info;
+      for (var i = 0; ; i++) {
+        info = await (await keep("/api/kobo-setup/public-info")).json();
+        if (info.status !== "success") throw new Error(info.message || "The website didn't answer properly.");
+        if (info.koreader.state === "ready" || info.koreader.state === "error" || i > 60) break;
+        say("The website is fetching KOReader " + (info.koreader.version || "") + "…", 0);
+        await sleep(3000);
+      }
+      if (info.koreader.state !== "ready") throw new Error("KOReader can't be saved right now: " + (info.koreader.error || "the website isn't ready") + ". Try again later.");
+      var urls = [location.pathname, "/koreader-setup.webmanifest", "/koreader-setup-icon-192.png", "/koreader-setup-icon-512.png",
+        "/api/kobo-setup/koreader-files.zip", "/api/kobo-setup/kfmon.zip",
+        "/api/kobo-setup/koboroot.tgz?kfmon=0&kfmon_config=0", "/api/kobo-setup/koboroot.tgz?kfmon=1&kfmon_config=0",
+        "/api/kobo-setup/koboroot.tgz?kfmon=1&kfmon_config=1"];
+      (info.plugins || []).forEach(function (pl) { urls.push("/api/kobo-setup/public-plugin.zip?folder=" + encodeURIComponent(pl.folder)); });
+      Array.prototype.forEach.call(document.querySelectorAll('link[rel="stylesheet"], script[src], img[src], link[rel="icon"]'), function (el) {
+        var u = el.getAttribute("href") || el.getAttribute("src");
+        if (u && u.indexOf("/") === 0 && u.indexOf("//") !== 0) urls.push(u);
+      });
+      for (var j = 0; j < urls.length; j++) {
+        say("Saving the page and its small files (" + (j + 1) + " of " + urls.length + ")…", 0.05 * j / urls.length);
+        await keep(urls[j]);
+      }
+      // the font (another site): its style sheet and the font files it names
+      try {
+        var css = document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis.com"]');
+        if (css) {
+          var text = await (await keep(css.href, { mode: "cors", credentials: "omit" })).text();
+          var fonts = text.match(/https:\/\/fonts\.gstatic\.com\/[^)'"\s]+/g) || [];
+          for (var k = 0; k < fonts.length; k++) await keep(fonts[k], { mode: "cors", credentials: "omit" });
+        }
+      } catch (e) { /* the page still works in the device's own font */ }
+      var ko = info.koreader, bytes = await savedKOReader(ko);
+      if (!bytes) {
+        bytes = await getKOReader(ko, function (got, preparing) {
+          say(preparing ? "The website is getting KOReader ready…" : "Saving KOReader " + ko.version + ": " + mb(got) + " of " + mb(ko.size), 0.05 + 0.9 * got / ko.size);
+        }, true);
+        say("Checking KOReader…", 0.96);
+        if ((await sha1(bytes)) !== ko.sha1) throw new Error("The KOReader download was damaged. Please try again.");
+        await cache.put(OFF.KO + encodeURIComponent(ko.version), new Response(bytes, { headers: { "Content-Type": "application/zip" } }));
+      }
+      // older KOReaders saved before go
+      var keys = await cache.keys();
+      for (var m = 0; m < keys.length; m++) {
+        var u2 = new URL(keys[m].url);
+        if (u2.pathname === "/api/kobo-setup/offline-koreader.zip" && u2.searchParams.get("v") !== ko.version) await cache.delete(keys[m]);
+      }
+      var d = new Date();
+      localStorage.setItem("koreader-setup.saved", JSON.stringify({ when: d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), version: ko.version }));
+      say("Saved.", 1);
+      await offShow();
+      if (installAsk) $("off-state").innerHTML += note("ok", "Now press <strong>Install as an app</strong>, so it opens like an app when there's no internet.");
+    } catch (e) {
+      await offShow("Couldn't save it all: " + esc(e.message), "bad");
+    } finally {
+      S.busy = false; keepAwake(false); btn.disabled = navigator.onLine === false;
+      setTimeout(function () { $("off-progress").classList.add("hidden"); }, 1500);
+    }
+  }
+  if (PUBLIC && $("card-offline")) {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/koreader-setup-sw.js", { scope: "/koreader-setup" }).catch(function () {});
+    }
+    if (!window.caches) $("card-offline").classList.add("hidden");
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault(); installAsk = e;
+      $("btn-off-install").classList.remove("hidden");
+    });
+    window.addEventListener("appinstalled", function () {
+      installAsk = null; $("btn-off-install").classList.add("hidden");
+      offShow("Installed: open “Put KOReader on a Kobo” from this device's apps or Home screen, with or without the internet.", "ok");
+    });
+    $("btn-off-install").onclick = async function () {
+      if (!installAsk) return;
+      installAsk.prompt();
+      try { await installAsk.userChoice; } catch (e) {}
+    };
+    $("btn-off-save").onclick = offSave;
+    window.addEventListener("online", function () { offShow(); });
+    window.addEventListener("offline", function () { offShow(); });
+    if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) $("off-help").classList.add("hidden");
+    offShow();
+    // a different KOReader on the website than the one saved: say so
+    if (navigator.onLine !== false) {
+      getJSON("/api/kobo-setup/public-info").then(function (info) {
+        var sv = offSaved();
+        if (info.koreader && info.koreader.size) $("off-size").textContent = mb(info.koreader.size + 4 * 1048576).replace(" ", "\u00a0");
+        if (sv && info.koreader && info.koreader.version && info.koreader.version !== sv.version && info.koreader.state === "ready")
+          offShow("Saved on this device " + esc(sv.when) + " with KOReader " + esc(sv.version) + ". KOReader " +
+            esc(info.koreader.version) + " is out: press <strong>Bring it up to date</strong>.", "warn");
+      }).catch(function () {});
+    }
+  }
+
+  // ------------------------------------------------------------ start
+  // On an iPad (no way to write to a Kobo from here) start on the Web Reader.
+  if (!CAN_WRITE && !PUBLIC && document.querySelector('input[name="target"][value="web"]'))
+    document.querySelector('input[name="target"][value="web"]').checked = true;
+  setTarget();
+  if (!CAN_WRITE) $("btn-choose").disabled = true;
+  if ($("btn-web-code")) $("btn-web-code").onclick = async function () {
+    var b = $("btn-web-code");
+    b.disabled = true; $("web-msg").innerHTML = "";
+    try {
+      var r = await fetch({{ url_for('reader_setup_code')|tojson }}, {method: "POST", credentials: "same-origin",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({player: $("web-who").value, name: $("web-name").value})});
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok || d.status !== "success") throw new Error(d.message || ("the website answered " + r.status));
+      $("web-qr").innerHTML = d.qr_svg + '<p class="big-code">' + esc(d.code) + "</p>";
+      $("web-code-note").innerHTML = "Works once, for one device, for the next " + d.minutes + " minutes. No camera handy? " +
+        "Open <a href=\"" + esc(d.link) + "\" target=\"_blank\" rel=\"noopener\">" + esc(d.link) + "</a> on the device, or type " +
+        "the code under the band password box in the Web Reader (“Have a setup code…?”). Another device? Show another code.";
+      $("web-code-box").classList.remove("hidden");
+      b.textContent = "Show another QR code";
+    } catch (e) {
+      $("web-msg").innerHTML = note("bad", "Couldn't make a code: " + esc(e.message));
+    } finally { b.disabled = false; }
+  };
+  $("btn-choose").onclick = chooseKobo;
+  $("btn-go").onclick = install;
+  $("btn-repair").onclick = repairMenu;
+})();
+</script>
+{% endblock %}

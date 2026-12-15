@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+{% if site_logo %}<img class="login-logo" src="{{ site_logo.url }}" alt="{{ band_name }}">{% endif %}
+<h1>Log in</h1>
+{% if not_set %}<div class="note warn">This site isn't set up yet: its passwords haven't been set on the host.</div>{% endif %}
+<form method="post" class="panel" id="login-form">
+  <fieldset class="field">
+    <legend>Who are you?</legend>
+    <div class="radio-row">
+      <label><input type="radio" name="who" value="member" {% if who != 'lead' and who != 'admin' %}checked{% endif %}> Band member</label>
+      <label><input type="radio" name="who" value="lead" {% if who == 'lead' %}checked{% endif %}> Ensemble lead</label>
+      <label><input type="radio" name="who" value="admin" {% if who == 'admin' %}checked{% endif %}> Admin</label>
+    </div>
+  </fieldset>
+  <div class="field" id="username-box">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" autocomplete="username" value="{{ username }}" autocapitalize="none" spellcheck="false">
+    <span class="hint">Ensemble leads only.</span>
+  </div>
+  <div class="field">
+    <label for="pw">Password</label>
+    <input id="pw" name="password" type="password" autocomplete="current-password" autofocus required>
+    <span class="hint" id="pw-hint">Band members use the password the band was given.</span>
+  </div>
+  <button type="submit">Log in</button>
+</form>
+<p class="muted small">Not in the band? <a href="{{ url_for('koreader_setup_public') }}">Put KOReader and our sheet-music tools on your own Kobo</a>, free, no login.</p>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById("login-form"), box = document.getElementById("username-box"),
+      user = document.getElementById("username"), hint = document.getElementById("pw-hint");
+  var HINTS = { member: "Band members use the password the band was given.",
+                lead: "Your own password, chosen when you set up your lead account.",
+                admin: "The site's admin password." };
+  function update() {
+    var who = form.querySelector("input[name=who]:checked").value;
+    box.classList.toggle("hidden", who !== "lead");
+    user.required = who === "lead";
+    box.querySelector(".hint").classList.add("hidden");
+    hint.textContent = HINTS[who];
+  }
+  form.addEventListener("change", update);
+  update();
+})();
+</script>
+{% endblock %}

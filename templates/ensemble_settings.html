@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Parts &amp; players · {{ view.name }}{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<h1>Parts &amp; players</h1>
+<p class="lead">These are the Ensemble and Parts sheets of <code>Ensemble Settings.xlsx</code>. Saving writes them back into the workbook in Dropbox (its Read me sheet isn't changed), and it can still be edited in Excel.</p>
+
+{% if error %}<div class="note bad" role="alert">{{ error }}</div>{% endif %}
+{% if state.problems %}<div class="note warn"><b>The workbook says:</b><ul>{% for p in state.problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
+
+<form method="post" id="settings-form">
+  <input type="hidden" name="rev" value="{{ state.rev }}">
+  <input type="hidden" name="data" id="data">
+
+  <section class="panel">
+    <h2>Ensemble</h2>
+    <div class="field"><label for="ens-name">Ensemble name</label>
+      <input id="ens-name" type="text" maxlength="80" required value="{{ state.name }}">
+      <span class="hint">Shown on the website and on Kobos.</span></div>
+    <label class="check"><input type="checkbox" id="ens-dl" {% if state.allow_downloads %}checked{% endif %}> Band members may download parts from the website</label>
+    <div class="field"><label for="ens-lead">Lead's name <span class="hint" style="display:inline">(optional)</span></label>
+      <input id="ens-lead" type="text" maxlength="80" list="names-list" value="{{ state.lead }}">
+      <datalist id="names-list">{% for n in state.names %}<option value="{{ n }}">{% endfor %}</datalist></div>
+  </section>
+
+  <section class="panel">
+    <h2>Parts and who may have them</h2>
+    <p class="small">One row per part folder in <code>Music</code>. A tick under a name = that person may have the part; <b>Allow all</b> = everyone on the band's names list. <b>Also include</b> = the part's setlists also use those parts' music (e.g. All Percussion also includes Snare Drum). To give a part a new folder number, tap its number: its music and players' annotations move with it.</p>
+    <div class="table-wrap"><table class="grid" id="grid"></table></div>
+    <div class="actions">
+      <button type="button" class="quiet small" id="add-part">+ Add a part</button>
+      <label class="sr" for="add-name">Add a player</label>
+      <select id="add-name"></select>
+      <button type="button" class="quiet small" id="add-player">+ Add this player</button>
+    </div>
+    <p class="hint">New players come from the band's names list (Site Settings.xlsx). A name marked <span class="tag warn">not on the names list</span> was typed into the workbook in Excel: it's kept, and gets nothing until it's on the list.</p>
+  </section>
+
+
+  <div class="actions">
+    <button type="submit">Save to the workbook</button>
+    <a class="button quiet" href="{{ url_for('ensemble_settings', ens_id=view.id) }}">Undo my changes</a>
+  </div>
+  <p class="hint">If the workbook is open in Excel, close it first: Dropbox may otherwise keep two copies. Saving is refused if the workbook changed after this page was opened.</p>
+</form>
+
+<h2>The workbook in Excel</h2>
+<p class="small">Everything on this page lives in <code>Ensemble Settings.xlsx</code> in the ensemble's Dropbox folder, so it can also be edited in Excel; the website reads it again within a minute.</p>
+<div class="actions">
+  <a class="button quiet small" href="{{ url_for('ensemble_workbook_download', ens_id=view.id) }}">Download the workbook</a>
+  <a class="button quiet small" href="{{ url_for('ensemble_template_download', ens_id=view.id) }}" download>Download a blank workbook</a>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var S = {{ {"players": state.players, "parts": state.parts, "names": state.names, "extra": state.extra,
+              "music": state.music_folders, "next": state.next_folder}|tojson }};
+  var CHANGE_URL = {{ url_for('folder_change', ens_id=view.id)|tojson }};
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] !== false && attrs[k] != null) e.setAttribute(k, attrs[k] === true ? "" : attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+  var low = function (s) { return String(s || "").toLowerCase(); };
+  var onList = {}; S.names.forEach(function (n) { onList[low(n)] = 1; });
+  S.parts.forEach(function (p) { p.players = p.players || []; p.include = p.include || []; });
+
+  function has(list, name) { return list.some(function (n) { return low(n) === low(name); }); }
+  function normFolder(f) { f = String(f || "").trim(); return /^\d+$/.test(f) ? (+f < 10 ? "0" + (+f) : String(+f)) : f; }
+
+  function nextFolder() {
+    var used = S.parts.map(function (p) { return p.folder; }).concat(S.music);
+    var n = 0;
+    used.forEach(function (f) { if (/^\d+$/.test(f)) n = Math.max(n, +f); });
+    var start = Math.max(n + 1, parseInt(S.next, 10) || 1);
+    return normFolder(String(start));
+  }
+
+  function render() {
+    var t = $("grid"); t.innerHTML = "";
+    var head = el("tr", {}, [el("th", { class: "stick", text: "Part" }), el("th", { text: "Also include" }),
+                             el("th", { class: "c", text: "Allow all" })]);
+    S.players.forEach(function (n, k) {
+      var extra = !onList[low(n)];
+      head.appendChild(el("th", { class: "c who" }, [
+        el("span", { text: n }), extra ? el("span", { class: "tag warn", text: "not on the names list" }) : null,
+        el("button", { type: "button", class: "quiet small", "aria-label": "Remove " + n, text: "✕",
+          onclick: function () {
+            if (!confirm("Take " + n + " off this ensemble's list? Their ticks go too (their annotations and the band's names list aren't touched).")) return;
+            S.players.splice(k, 1);
+            S.parts.forEach(function (p) { p.players = p.players.filter(function (x) { return low(x) !== low(n); }); });
+            render();
+          } })]));
+    });
+    t.appendChild(el("thead", {}, [head]));
+    var body = el("tbody");
+    S.parts.forEach(function (p, i) {
+      // (15 Nov) an existing part's number is changed on its own page, which moves its music and annotations
+      var folder = p.was
+        ? el("a", { class: "f button quiet small", href: CHANGE_URL + "?from=" + encodeURIComponent(p.was),
+                    title: "Change folder " + p.was + "'s number…", text: p.folder })
+        : el("input", { type: "text", value: p.folder, "aria-label": "Folder", class: "f",
+            onchange: function () { p.folder = normFolder(folder.value); render(); } });
+      var name = el("input", { type: "text", value: p.name, "aria-label": "Part name", maxlength: "80",
+        oninput: function () { p.name = name.value; } });
+      var rm = el("button", { type: "button", class: "quiet small", "aria-label": "Remove this part", text: "✕",
+        onclick: function () {
+          if (!confirm("Take " + (p.folder || "") + " " + (p.name || "this part") + " off the Parts sheet? Its music stays in Dropbox; it just stops being a part.")) return;
+          S.parts.splice(i, 1); render();
+        } });
+      var inc = el("details", { class: "more small" }, [el("summary", { text: p.include.length ? p.include.join(", ") : "none" })]);
+      S.parts.forEach(function (q) {
+        if (q === p || !q.folder) return;
+        var box = el("input", { type: "checkbox", checked: p.include.indexOf(q.folder) >= 0,
+          onchange: function () {
+            p.include = p.include.filter(function (f) { return f !== q.folder; });
+            if (box.checked) p.include.push(q.folder);
+            inc.querySelector("summary").textContent = p.include.length ? p.include.join(", ") : "none";
+          } });
+        inc.appendChild(el("label", { class: "check" }, [box, " " + q.folder + " " + (q.name || "")]));
+      });
+      var all = el("input", { type: "checkbox", checked: !!p.all, "aria-label": "Allow all for " + p.name,
+        onchange: function () { p.all = all.checked; } });
+      var row = el("tr", {}, [el("td", { class: "stick" }, [el("div", { class: "pn" }, [folder, name, rm])]),
+                              el("td", {}, [inc]), el("td", { class: "c" }, [all])]);
+      S.players.forEach(function (n) {
+        var b = el("input", { type: "checkbox", checked: has(p.players, n), "aria-label": n + " may have " + p.name,
+          onchange: function () {
+            p.players = p.players.filter(function (x) { return low(x) !== low(n); });
+            if (b.checked) p.players.push(n);
+          } });
+        row.appendChild(el("td", { class: "c" }, [b]));
+      });
+      body.appendChild(row);
+    });
+    t.appendChild(body);
+    // who can still be added: the names list minus the columns
+    var sel = $("add-name"); sel.innerHTML = "";
+    var left = S.names.filter(function (n) { return !has(S.players, n); });
+    sel.appendChild(el("option", { value: "", text: left.length ? "Add a player…" : "Everyone on the names list is here" }));
+    left.forEach(function (n) { sel.appendChild(el("option", { value: n, text: n })); });
+    $("add-player").disabled = !left.length;
+  }
+
+  $("add-player").addEventListener("click", function () {
+    var n = $("add-name").value;
+    if (!n || has(S.players, n)) return;
+    S.players.push(n); render();
+  });
+  $("add-part").addEventListener("click", function () {
+    S.parts.push({ folder: nextFolder(), name: "", all: true, include: [], players: [] });
+    render();
+    var inputs = document.querySelectorAll("#grid tbody tr:last-child input[type=text]");
+    if (inputs[1]) inputs[1].focus();
+  });
+  $("settings-form").addEventListener("submit", function (ev) {
+    $("data").value = JSON.stringify({
+      name: $("ens-name").value, allow_downloads: $("ens-dl").checked, lead: $("ens-lead").value,
+      players: S.players, parts: S.parts
+    });
+  });
+  render();
+  window.__SETTINGS = S;   // for testing
+})();
+</script>
+{% endblock %}

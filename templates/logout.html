@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Log out{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Log out?</h1>
+<p class="lead">Are you sure you want to log out of {{ '“' ~ who ~ '”' if role == 'lead' else ('the admin login' if role == 'admin' else 'the band login') }}?</p>
+<form method="post" action="{{ url_for('logout') }}" class="actions" data-no-busy>
+  <button type="submit">Log out</button>
+  <a class="button quiet" href="{{ url_for('home') }}">Stay logged in</a>
+</form>
+{% endblock %}

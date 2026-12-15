@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Set up your lead account{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Set up your lead account</h1>
+<p class="lead">You've been invited to look after an ensemble on this site: its music, parts and setlists. Choose a username and password for yourself, name your ensemble, then connect the Dropbox its music will live in.</p>
+<form method="post" class="panel">
+  <div class="field">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ form.username }}" autofocus>
+    <span class="hint">What you'll log in with (capitals don't matter). Letters and numbers; spaces, dots and dashes are fine inside it.</span>
+  </div>
+  <div class="field">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required minlength="{{ min_password }}" autocomplete="new-password">
+    <span class="hint">At least {{ min_password }} characters. Only you know it; the site's admin can send you a link to choose a new one if you forget it.</span>
+  </div>
+  <div class="field">
+    <label for="again">Password again</label>
+    <input id="again" name="again" type="password" required minlength="{{ min_password }}" autocomplete="new-password">
+  </div>
+  <div class="field">
+    <label for="label">Your ensemble's name</label>
+    <input id="label" name="label" type="text" required maxlength="80" value="{{ form.label }}">
+    <span class="hint">For example Brass Quintet. It's also the name of its folder in your Dropbox. You can add more ensembles later from your account page.</span>
+  </div>
+  <p class="small">Next, Dropbox asks you to sign in and allow this site. The site can only see its own folder in your Dropbox (<code>Apps/…</code>), nothing else. Check Dropbox shows the account you want the music in before you allow it.</p>
+  <button type="submit">{{ 'Make my account and connect the test folder' if local_mode else 'Make my account and connect Dropbox' }}</button>
+</form>
+{% endblock %}

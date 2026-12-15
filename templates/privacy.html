@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Privacy{% endblock %}
+{% block content %}
+<h1>Privacy</h1>
+<p class="lead">{{ band_name or "The band" }}'s music website: setlists and sheet music for the band and its ensembles.</p>
+
+<h2>Who uses it</h2>
+<p>The site is for band members, behind the band's password. It isn't a public service.</p>
+
+<h2>YouTube</h2>
+<p>The band's librarian can connect the band's YouTube channel so that the site can make and update <b>playlists</b> of practice videos, one per setlist, in the setlist's order. With that permission the site only:</p>
+<ul>
+  <li>reads the playlists and videos on that one channel, to find a setlist's playlist and the videos in it, and the length of a video;</li>
+  <li>creates, reorders and removes those setlist playlists and their entries.</li>
+</ul>
+<p>It doesn't upload, change or delete videos, read comments, subscriptions or viewing history, or touch any other channel. The sign-in is kept only in the site's private settings, locked with a key, is never shared, and can be removed at any time on the site's Setup page or in the Google account's security settings ("Third-party apps with account access").</p>
+
+<h2>Other information</h2>
+<p>The site keeps the band's music, setlists, players' names and the annotations players draw on their parts, in the band's own Dropbox. It doesn't sell or share anything, show adverts, or use tracking cookies; the only cookie keeps you logged in.</p>
+
+<h2>Contact</h2>
+<p>Questions: ask the band's librarian.</p>
+{% endblock %}

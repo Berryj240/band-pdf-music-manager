@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ band_name or "Band" }} Web Reader</title>
+<link rel="manifest" href="{{ url_for('reader_manifest', code=code) if code else url_for('reader_manifest') }}">
+<link rel="apple-touch-icon" href="{{ url_for('reader_icon', size=180) }}">
+<link rel="icon" type="image/png" href="{{ url_for('reader_icon', size=180) }}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Web Reader">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='reader/reader.css') }}">
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<noscript><p style="padding:20px">The Web Reader needs JavaScript turned on.</p></noscript>
+<script>
+window.WR = {
+  bandName: {{ (band_name or "")|tojson }},
+  credit: {{ credit|tojson }},
+  base: {{ url_for('reader_page')|tojson }},
+  sw: {{ url_for('reader_sw')|tojson }},
+  api: "/api/",
+  siteLogo: "/site-logo.png",
+  pdfjs: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+  pdfWorker: "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="{{ url_for('static', filename='reader/games.js') }}"></script>
+<script src="{{ url_for('static', filename='reader/reader.js') }}"></script>
+</body>
+</html>

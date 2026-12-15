@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Connected{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>{{ ens.label }} is connected</h1>
+<p>Its music folder is <code>{{ ens.folder }}</code>, inside the <code>Apps</code> folder of {{ account }}'s Dropbox. A blank <code>Ensemble Settings.xlsx</code> and an empty <code>Music/01</code> folder have been put in it (if it didn't have a workbook already).</p>
+<h2>What to do next</h2>
+<ol>
+  <li>Open <code>Ensemble Settings.xlsx</code> in that folder and fill in the ensemble's name, its parts and who may have each part. The Read me sheet explains each part.</li>
+  <li>Put each part's PDFs in <code>Music/&lt;folder&gt;/</code>, using the folder names from the Parts sheet, and name every file <code>Piece - NN - Part.pdf</code> (e.g. <code>Slaidburn - 05 - Solo Cornet.pdf</code>). The folder a file is in decides which part gets it; a folder may hold several files for one piece. Files named any other way aren't used.</li>
+  <li>Check everything is found under <b>Manage music</b> (its <b>Things to fix</b> tab lists anything odd).</li>
+</ol>
+<p><a class="button" href="{{ url_for('manage_home', ens_id=ens.id) }}">Go to its music</a></p>
+{% endblock %}

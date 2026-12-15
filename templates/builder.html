@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Filter maker' if mode == 'filter' else 'Setlist builder' }}{% endblock %}
+{% block crumbs %}{% if mode == 'filter' %}<span class="sep" aria-hidden="true">›</span><a href="{{ url_for('filters_page', ens_id=view.id) }}">Filters</a><span class="sep" aria-hidden="true">›</span><span class="here">{{ 'Edit filter' if editing else 'New filter' }}</span>{% else %}<span class="sep" aria-hidden="true">›</span><span class="here">{{ 'Edit setlist' if editing else 'New setlist' }}</span>{% endif %}{% endblock %}
+{% block content %}
+{% set F = mode == 'filter' %}
+{% if F %}
+<h1>{{ 'Edit filter' if editing else 'New filter' }}</h1>
+<p class="lead">A filter is a list of pieces (and dividers) that shows as a button in the setlist builder, to find them quickly. Add pieces, put them in order and save.</p>
+{% if plan.from %}<div class="note">Started from “{{ plan.from }}”. Give the filter a name; the original isn't changed.</div>{% endif %}
+{% if not editing and (all_plans or filters) %}
+<form method="get" class="actions">
+  <label for="from" class="sr">Start from a setlist</label>
+  <select id="from" name="from">
+    <option value="">Start from a setlist…</option>
+    {% for p in all_plans %}<option value="{{ p.title }}">{{ p.title }}{% if p.status == 'archived' %} (archived){% endif %}</option>{% endfor %}
+  </select>
+  {% if filters %}
+  <label for="from_filter" class="sr">Or a filter</label>
+  <select id="from_filter" name="from_filter">
+    <option value="">…or another filter</option>
+    {% for f in filters %}<option value="{{ f.name }}">{{ f.name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <button class="quiet" type="submit">Start from it</button>
+</form>
+{% endif %}
+{% else %}
+<h1>{{ 'Edit setlist' if plan.created else 'New setlist' }}</h1>
+<p class="lead">Add pieces from the library, put them in order and save. Kobos build their parts from the saved setlist.</p>
+{% if plan.from %}<div class="note">Started from “{{ plan.from }}”. Give it a new title; the original isn't changed.</div>{% endif %}
+{% if not plan.created and all_plans %}
+<form method="get" class="actions">
+  <label for="from" class="sr">Start from</label>
+  <select id="from" name="from">
+    <option value="">Start from an earlier setlist…</option>
+    {% for p in all_plans %}<option value="{{ p.title }}">{{ p.title }}{% if p.status == 'archived' %} (archived){% endif %}</option>{% endfor %}
+  </select>
+  <button class="quiet" type="submit">Start from it</button>
+</form>
+{% endif %}
+{% endif %}
+
+<form method="post" id="plan-form">
+  <div class="field">
+    {% if F %}
+    <label for="title">Filter name</label>
+    <input id="title" name="title" type="text" value="{{ plan.title }}" maxlength="80" required>
+    <span class="hint">The button's label in the setlist builder. It's saved as <code>Filters/&lt;name&gt;.txt</code> in the ensemble's folder.{% if editing %} Changing the name renames the filter.{% endif %}</span>
+    {% else %}
+    <label for="title">Title</label>
+    <input id="title" name="title" type="text" value="{{ plan.title }}" required>
+    <span class="hint">Starting with the date (yyyymmdd) keeps setlists in date order. {% if manage %}Saving with the same title replaces that setlist.{% else %}Use a title that isn't taken: only the ensemble's lead can replace a setlist.{% endif %}</span>
+    {% endif %}
+  </div>
+
+  <div class="builder">
+    <section class="panel">
+      <h2>Library</h2>
+      {% if filters %}
+      <div class="filters" role="group" aria-label="Filters">
+        <button type="button" class="quiet small" id="filter-all" aria-pressed="true">All pieces</button>
+        {% for f in filters %}<button type="button" class="quiet small" data-filter="{{ loop.index0 }}" aria-pressed="false"
+          title="{{ f['items']|length }} item{{ '' if f['items']|length == 1 else 's' }}{% if f.unknown %}; {{ f.unknown|length }} not in the music{% endif %}">{{ f.name }}</button>{% endfor %}
+      </div>
+      {% endif %}
+      <div class="field"><input id="search" type="search" placeholder="Search {{ library|length }} pieces" aria-label="Search the library"></div>
+      <p class="muted small hidden" id="unknown"></p>
+      <ul class="pick" id="library"></ul>
+    </section>
+    <section class="panel">
+      <h2>{{ 'Filter' if F else 'Setlist' }}</h2>
+      <p class="total" id="total"></p>
+      <ol class="pick" id="setlist"></ol>
+      <div class="add-divider">
+        <label for="divider-name" class="sr">Divider name</label>
+        <input type="text" id="divider-name" maxlength="80" placeholder="Divider, e.g. March pack 1">
+        <button type="button" class="quiet" id="add-divider">+ Divider</button>
+      </div>
+      <p class="hint">{% if F %}A divider in a filter can be added to a setlist with the filter's pieces.{% else %}A divider is a page with its name on it, to split the setlist into sections.{% endif %}</p>
+    </section>
+  </div>
+
+  {% if F %}
+  {% if keep %}
+  <div class="panel">
+    <label class="check"><input type="checkbox" name="keep_unknown" checked> Keep the {{ keep|length }} line{{ 's' if keep|length != 1 }} that {{ 'aren\'t' if keep|length != 1 else 'isn\'t' }} in the music, at the end of the filter</label>
+    <p class="hint">{{ keep|join(', ') }}</p>
+    <input type="hidden" name="keep" value="{{ keep|tojson|forceescape }}">
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="panel">
+    <label class="check"><input type="checkbox" name="include_title" id="include-title" {% if plan.include_title %}checked{% endif %}> Title page</label>
+    <label class="check"><input type="checkbox" name="include_index" {% if plan.include_index %}checked{% endif %}> Index page</label>
+    {% if logos %}
+    <fieldset class="field logo-choice" id="logo-choice">
+      <legend>Logo on the title page</legend>
+      <div class="logo-pick">
+        <label><input type="radio" name="logo" value="" {% if not plan.logo %}checked{% endif %}><span class="none">No logo</span><span>None</span></label>
+        {% for lg in logos %}
+        <label><input type="radio" name="logo" value="{{ lg.name }}" {% if plan.logo and plan.logo|lower == lg.name|lower %}checked{% endif %}><img src="{{ url_for('logo_image', name=lg.name) }}" alt=""><span>{{ lg.name }}</span></label>
+        {% endfor %}
+      </div>
+      <span class="hint" id="logo-hint">Tick Title page to use a logo.</span>
+    </fieldset>
+    {% elif plan.logo %}<input type="hidden" name="logo" value="">{% endif %}
+    {% if yt %}
+    <label class="check"><input type="checkbox" name="youtube" id="youtube" {% if plan.youtube %}checked{% endif %}> YouTube playlist and QR code on the title page <span class="tag">Admin</span></label>
+    <p class="hint">An unlisted playlist of the pieces' videos (Videos sheet), in this order, kept in step whenever the setlist is saved. Its QR code goes on the title page, so tick Title page too.{% if not yt.connected %} <b>YouTube isn't connected yet:</b> {% if role == 'admin' %}<a href="{{ url_for('setup') }}#youtube">Setup → YouTube</a>{% else %}the site's admin connects it on the Setup page{% endif %}.{% endif %}</p>
+    {% elif plan.youtube %}
+    <p class="hint">This setlist has a YouTube playlist: saving keeps it in step.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  <input type="hidden" name="pieces" id="pieces">
+  <input type="hidden" name="editing" value="{{ editing }}">
+  <div class="actions"><button type="submit">{{ 'Save filter' if F else 'Save setlist' }}</button>{% if F %}<a class="button quiet" href="{{ url_for('filters_page', ens_id=view.id) }}">Cancel</a>{% endif %}</div>
+</form>
+{% endblock %}
+{% block scripts %}
+{% set F = mode == 'filter' %}
+<script>
+(function () {
+  var library = {{ library|tojson }};
+  var filters = {{ filters|tojson }};
+  var DIV = {{ divider|tojson }};
+  function isDiv(t) { return t.indexOf(DIV) === 0; }
+  function divName(t) { return t.slice(DIV.length).trim(); }
+  var chosen = {};   // filter index -> true
+  var lengths = {};
+  library.forEach(function (p) { lengths[p.title.toLowerCase()] = p.length; });
+  var setlist = {{ plan.pieces|tojson }};
+  var libEl = document.getElementById("library"), setEl = document.getElementById("setlist");
+  var search = document.getElementById("search"), totalEl = document.getElementById("total");
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function btn(label, title, fn) { var b = el("button", "icon-btn", label); b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.onclick = fn; return b; }
+  function seconds(t) { if (!t) return 0; var p = t.split(":").map(Number); return p.length === 3 ? p[0]*3600+p[1]*60+p[2] : p[0]*60+p[1]; }
+  function fmt(s) { var h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + String(x).padStart(2,"0"); }
+
+  // With filters chosen: their items in the filters' own order (dividers included, ready to
+  // add); otherwise the whole library A–Z.
+  function shownItems() {
+    var keys = Object.keys(chosen);
+    if (!keys.length) return library.map(function (p) { return { title: p.title, length: p.length }; });
+    var out = [], seen = {};
+    keys.sort(function (a, b) { return a - b; }).forEach(function (k) {
+      filters[k].items.forEach(function (it) {
+        var key = it.divider != null ? "d:" + it.divider.toLowerCase() : "p:" + it.piece.toLowerCase();
+        if (seen[key]) return;
+        seen[key] = true;
+        if (it.divider != null) out.push({ divider: it.divider });
+        else out.push({ title: it.piece, length: lengths[it.piece.toLowerCase()] });
+      });
+    });
+    return out;
+  }
+  function drawLibrary() {
+    var q = search.value.trim().toLowerCase(), used = {};
+    setlist.forEach(function (t) { used[t.toLowerCase()] = true; });
+    libEl.innerHTML = "";
+    var shown = 0;
+    shownItems().forEach(function (p) {
+      if (p.divider != null) {
+        if (q && p.divider.toLowerCase().indexOf(q) < 0) return;
+        shown++;
+        var d = el("li", "divider");
+        d.appendChild(el("span", "name", p.divider));
+        d.appendChild(el("span", "tag", "Divider"));
+        d.appendChild(btn("+", "Add the divider " + p.divider, function () { setlist.push(DIV + p.divider); draw(); }));
+        libEl.appendChild(d);
+        return;
+      }
+      if (q && p.title.toLowerCase().indexOf(q) < 0) return;
+      shown++;
+      var li = el("li", used[p.title.toLowerCase()] ? "used" : "");
+      li.appendChild(el("span", "name", p.title));
+      if (p.length) li.appendChild(el("span", "len", p.length));
+      li.appendChild(btn("+", "Add " + p.title, function () { setlist.push(p.title); draw(); }));
+      libEl.appendChild(li);
+    });
+    if (!shown) libEl.appendChild(el("li", "muted", library.length ? "No pieces match." : "No music found in this ensemble's Music folder yet."));
+    var unknown = [];
+    Object.keys(chosen).forEach(function (k) { unknown = unknown.concat(filters[k].unknown); });
+    var u = document.getElementById("unknown");
+    u.textContent = unknown.length ? "Not in the music (check the spelling in the filter file): " + unknown.join(", ") : "";
+    u.classList.toggle("hidden", !unknown.length);
+  }
+
+  function drawSetlist() {
+    setEl.innerHTML = "";
+    var total = 0, known = 0;
+    var count = 0;
+    setlist.forEach(function (t, i) {
+      var div = isDiv(t), li = el("li", div ? "divider" : "");
+      if (!div) count++;
+      li.appendChild(el("span", "pos", div ? "" : String(count)));
+      li.appendChild(el("span", "name", div ? divName(t) : t));
+      if (div) li.appendChild(el("span", "tag", "Divider"));
+      var len = div ? null : lengths[t.toLowerCase()];
+      if (len) { li.appendChild(el("span", "len", len)); total += seconds(len); known++; }
+      li.appendChild(btn("↑", "Move up", function () { if (i) { setlist.splice(i - 1, 0, setlist.splice(i, 1)[0]); draw(); } }));
+      li.appendChild(btn("↓", "Move down", function () { if (i < setlist.length - 1) { setlist.splice(i + 1, 0, setlist.splice(i, 1)[0]); draw(); } }));
+      li.appendChild(btn("×", "Remove " + (div ? "the divider " + divName(t) : t), function () { setlist.splice(i, 1); draw(); }));
+      setEl.appendChild(li);
+    });
+    if (!setlist.length) setEl.appendChild(el("li", "muted", "Nothing added yet."));
+    var dividers = setlist.length - count;
+    totalEl.textContent = count + " piece" + (count === 1 ? "" : "s") +
+      (dividers ? ", " + dividers + " divider" + (dividers === 1 ? "" : "s") : "") +
+      (known ? ", running time " + fmt(total) + (known < count ? " (" + (count - known) + " without a length)" : "") : "");
+  }
+
+  function draw() { drawLibrary(); drawSetlist(); }
+  search.addEventListener("input", drawLibrary);
+  function addDivider() {
+    var box = document.getElementById("divider-name"), name = box.value.replace(/\s+/g, " ").trim();
+    if (!name) { box.focus(); return; }
+    setlist.push(DIV + name.slice(0, 80));
+    box.value = "";
+    draw();
+  }
+  document.getElementById("add-divider").onclick = addDivider;
+  document.getElementById("divider-name").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); addDivider(); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".filters button"), function (b) {
+    b.onclick = function () {
+      var k = b.getAttribute("data-filter");
+      if (k == null) chosen = {};
+      else if (chosen[k]) delete chosen[k];
+      else chosen[k] = true;
+      Array.prototype.forEach.call(document.querySelectorAll(".filters button"), function (x) {
+        var xk = x.getAttribute("data-filter");
+        x.setAttribute("aria-pressed", String(xk == null ? !Object.keys(chosen).length : !!chosen[xk]));
+      });
+      drawLibrary();
+    };
+  });
+  var existing = {{ existing|tojson }}.map(function (t) { return t.trim().toLowerCase(); });
+  var editing = {{ editing|tojson }}.trim().toLowerCase();
+  // Setlists this person may replace (null = any: the lead and admin, and filters)
+  var mine = {{ (none if (mine is not defined or manage) else mine)|tojson }};
+  if (mine) mine = mine.map(function (t) { return t.trim().toLowerCase(); });
+  document.getElementById("plan-form").addEventListener("submit", function (e) {
+    var title = document.getElementById("title").value.trim();
+    var t = title.toLowerCase();
+    if (mine && existing.indexOf(t) >= 0 && mine.indexOf(t) < 0) {
+      alert("There's already a setlist called \u201c" + title + "\u201d, and only the ensemble's lead can replace it. Give yours another title (for example with V2 on the end).");
+      e.preventDefault();
+      return;
+    }
+    if (existing.indexOf(t) >= 0 && t !== editing &&
+        !confirm("There's already a {{ 'filter' if F else 'setlist' }} called \u201c" + title + "\u201d. Do you really want to replace it?")) {
+      e.preventDefault();
+      return;
+    }
+    document.getElementById("pieces").value = JSON.stringify(setlist);
+  });
+  draw();
+})();
+</script>
+<script>
+// The logo choice only counts with a title page.
+(function () {
+  var tick = document.getElementById("include-title"), box = document.getElementById("logo-choice");
+  if (!tick || !box) return;
+  function sync() { box.disabled = !tick.checked; box.style.opacity = tick.checked ? "" : "0.5";
+    document.getElementById("logo-hint").hidden = tick.checked; }
+  tick.addEventListener("change", sync); sync();
+})();
+</script>
+{% endblock %}

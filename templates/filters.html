@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Filters · {{ view.name }}{% endblock %}
+{% block content %}
+<h1>Filters</h1>
+<p class="lead">Filters are buttons in the setlist builder that show just their pieces (and dividers), to find them quickly. Each is a text file in the ensemble's <code>Filters</code> folder, one piece per line, so they can also be edited there.</p>
+<div class="actions"><a class="button" href="{{ url_for('filter_edit', ens_id=view.id) }}">New filter</a></div>
+<ul class="rows">
+  {% for f in filters %}
+  <li>
+    <a class="title" href="{{ url_for('filter_edit', ens_id=view.id, name=f.name) }}">{{ f.name }}</a>
+    <span class="muted small">{% set np = f['items']|selectattr('piece')|list|length %}{{ np }} piece{{ 's' if np != 1 }}{% set nd = f['items']|length - np %}{% if nd %}, {{ nd }} divider{{ 's' if nd != 1 }}{% endif %}{% if f.unknown %} · <span class="tag warn">{{ f.unknown|length }} not in the music</span>{% endif %}</span>
+    <span class="row-actions">
+      <a class="button quiet small" href="{{ url_for('filter_edit', ens_id=view.id, name=f.name) }}">Edit</a>
+      <form method="post" action="{{ url_for('filter_delete', ens_id=view.id) }}" class="inline"
+            onsubmit="return confirm({{ ('Delete the filter “' ~ f.name ~ '”? Setlists made with it aren\'t changed.')|tojson|forceescape }})">
+        <input type="hidden" name="name" value="{{ f.name }}">
+        <button class="danger small" type="submit">Delete</button>
+      </form>
+    </span>
+  </li>
+  {% else %}
+  <li class="empty">No filters yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

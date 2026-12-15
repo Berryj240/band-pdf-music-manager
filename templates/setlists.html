@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Setlists · {{ view.name }}{% endblock %}
+{% block content %}
+<div class="actions head-actions">
+  <h1 class="grow">Setlists</h1>
+  <a class="button" href="{{ url_for('builder', ens_id=view.id) }}">+ New setlist</a>
+</div>
+<p class="lead">Active setlists are on everyone's Kobo. Archive the ones that are finished with: Kobos remove them at their next sync, and they stay here to start new setlists from or to make active again.{% if manage %} Archived setlists can be deleted.{% else %} Only the ensemble's lead can archive setlists, apart from one you made in this browser in the last hour.{% endif %}</p>
+
+<form method="post" class="manage">
+  <h2>Active ({{ active|length }})</h2>
+  {% if active %}
+  <div class="table-wrap"><table>
+    <thead><tr><th class="tick"><input type="checkbox" data-all="active" aria-label="Tick all active setlists"></th><th>Setlist</th><th>Last changed</th></tr></thead>
+    <tbody>
+    {% for p in active %}
+      <tr>
+        <td class="tick"><input type="checkbox" name="title" value="{{ p.title }}" data-group="active" id="a{{ loop.index }}" aria-label="Tick {{ p.title }}"{% if not p.can_archive %} disabled{% endif %}></td>
+        <td><label for="a{{ loop.index }}"><a href="{{ url_for('plan_page', ens_id=view.id, title=p.title) }}">{{ p.title }}</a></label></td>
+        <td class="muted small">{{ p.modified|when }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="actions"><button class="quiet" type="submit" name="action" value="archive">Archive the ticked setlists</button></div>
+  {% else %}
+  <p class="muted">No active setlists yet. Choose “+ New setlist” to make one.</p>
+  {% endif %}
+
+  {% if archived %}
+  <details class="fold"{% if not active %} open{% endif %}>
+  <summary>Archived ({{ archived|length }})</summary>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="tick"><input type="checkbox" data-all="archived" aria-label="Tick all archived setlists"></th><th>Setlist</th><th>Last changed</th>{% if manage %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for p in archived %}
+      <tr>
+        <td class="tick"><input type="checkbox" name="title" value="{{ p.title }}" data-group="archived" id="r{{ loop.index }}" aria-label="Tick {{ p.title }}"></td>
+        <td><label for="r{{ loop.index }}"><a href="{{ url_for('plan_page', ens_id=view.id, title=p.title) }}">{{ p.title }}</a></label></td>
+        <td class="muted small">{{ p.modified|when }}</td>
+        {% if manage %}
+        <td class="num"><button class="danger small" type="submit" name="delete_one" value="{{ p.title }}"
+          onclick="return confirm({{ ('Delete the setlist “' ~ p.title ~ '” for good? This can\'t be undone on the website.')|tojson|forceescape }})">Delete</button></td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="actions"><button class="quiet" type="submit" name="action" value="activate">Make the ticked setlists active</button></div>
+  </details>
+  {% endif %}
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+// "Tick all" boxes, and each button only acts on its own table's ticks.
+(function () {
+  var form = document.querySelector("form.manage");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-all]"), function (box) {
+    box.addEventListener("change", function () {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-group="' + box.getAttribute("data-all") + '"]'),
+        function (b) { b.checked = box.checked && !b.disabled; });
+    });
+  });
+  form.addEventListener("submit", function (e) {
+    var btn = e.submitter, group = btn && btn.value === "archive" ? "archived" : btn && btn.value === "activate" ? "active" : null;
+    if (btn && btn.name === "delete_one") group = "*";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-group]"), function (b) {
+      if (group === "*" || b.getAttribute("data-group") === group) b.checked = false;
+    });
+  });
+})();
+</script>
+{% endblock %}

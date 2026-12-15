@@ -1,0 +1,50 @@
+{# The top of every logged-in page: site name, the account menu (top right) and the jobs. #}
+{% set ask_name = who if role == 'lead' else ('the admin login' if role == 'admin' else 'the band login') %}
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="{{ url_for('home') }}">{% if site_logo and request.endpoint != 'login' %}<img class="brand-logo" src="{{ site_logo.url }}" alt="">{% endif %}<span>{{ band_name }}</span></a>
+    {% if role %}
+    <details class="acct">
+      <summary aria-label="Your account: {{ who }}"><span class="who">{{ who }}</span></summary>
+      <div class="acct-menu">
+        <div class="acct-who">Logged in as {{ 'lead ' ~ who if role == 'lead' else ('the admin' if role == 'admin' else 'a band member') }}</div>
+        <a href="{{ url_for('account_page') }}">My account</a>
+        {% if role == 'lead' %}<a href="{{ url_for('account_password') }}">Change password</a>{% endif %}
+        <a href="{{ url_for('logout') }}" data-logout>Log out</a>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+  {% if role %}
+  <nav class="jobs" aria-label="Main">
+    <a href="{{ url_for('home') }}" {% if job == 'home' %}aria-current="page"{% endif %}>Home</a>
+    <a href="{{ url_for('setlists_home') }}" {% if job == 'setlists' %}aria-current="page"{% endif %}>Setlists</a>
+    <a href="{{ url_for('annotate_home') }}" {% if job == 'annotate' %}aria-current="page"{% endif %}>Annotate</a>
+    {% if role in ('admin', 'lead') %}<a href="{{ url_for('manage_start') }}" {% if job == 'manage' %}aria-current="page"{% endif %}>Manage music</a>{% endif %}
+    <a href="{{ url_for('kobo_setup_page') }}" {% if job == 'kobo' %}aria-current="page"{% endif %}>Set up a device</a>
+    {% if role == 'admin' %}<a href="{{ url_for('admin_page') }}" {% if job == 'admin' %}aria-current="page"{% endif %}>Site admin</a>{% endif %}
+  </nav>
+  <dialog class="ask" id="logout-ask" aria-labelledby="logout-q">
+    <h2 id="logout-q">Are you sure you want to log out of {{ '“' ~ ask_name ~ '”' if role == 'lead' else ask_name }}?</h2>
+    <form method="post" action="{{ url_for('logout') }}" data-no-busy>
+      <div class="row">
+        <button class="go" type="submit">Log out</button>
+        <button type="button" data-close>Stay logged in</button>
+      </div>
+    </form>
+  </dialog>
+  <script>
+  (function () {
+    var d = document.getElementById("logout-ask"), acct = document.querySelector(".acct");
+    var link = document.querySelector("[data-logout]");
+    if (d && d.showModal && link) link.addEventListener("click", function (e) {
+      e.preventDefault(); if (acct) acct.open = false; d.showModal();
+    });
+    if (d) d.querySelector("[data-close]").addEventListener("click", function () { d.close(); });
+    // close the account menu on a click elsewhere or Escape
+    document.addEventListener("click", function (e) { if (acct && acct.open && !acct.contains(e.target)) acct.open = false; });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && acct) acct.open = false; });
+  })();
+  </script>
+  {% endif %}
+</header>

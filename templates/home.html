@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<h1>{{ band_name }}</h1>
+{% if not ready %}
+  <p class="lead">The site's settings folder isn't linked yet.</p>
+  {% if role == 'admin' %}<p><a class="button" href="{{ url_for('setup') }}">Go to Setup</a></p>
+  {% else %}<p>Ask the site's admin to finish setting it up.</p>{% endif %}
+{% else %}
+  <p class="lead">The band's music, setlists and annotations, for your Kobo and for printing. The tabs along the top are the jobs; here's how to get going.</p>
+
+  {% if notes %}
+  <div class="note warn">
+    <b>Needs attention</b>
+    <ul>{% for n in notes %}<li>{{ n }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <h2>For everyone in the band</h2>
+  <p><a href="{{ url_for('getting_started_pdf') }}" target="_blank" rel="noopener">The Getting started guide (PDF)</a> <span class="muted small">· the same guide Set up a device puts on each Kobo, with the gestures and how to use everything</span></p>
+  <ol class="howto-steps">
+    <li>
+      <h3>Set up your device</h3>
+      <p>Once only: follow <a href="{{ url_for('kobo_setup_page') }}">Set up a device</a>. For a Kobo, plug it into this computer: it adds KOReader and the band's tools, and can load the music straight away. For an iPad or any other tablet, phone or computer, choose <b>the Web Reader</b>.</p>
+    </li>
+    <li>
+      <h3>Get the music</h3>
+      <p>On the Kobo, with Wi-Fi: <b>Tools → Band Sync Tool → Sync music now</b>. Choose who you are and your parts the first time; after that it brings the latest setlists and music.</p>
+    </li>
+    <li>
+      <h3>Setlists</h3>
+      <p>See what's coming up, make a new setlist, or download a part to print, under <a href="{{ url_for('setlists_home') }}">Setlists</a>.</p>
+    </li>
+    <li>
+      <h3>Annotate</h3>
+      <p>Write on your music on the Kobo, or here under <a href="{{ url_for('annotate_home') }}">Annotate</a>. Your annotations are kept in step between the two at each sync.</p>
+    </li>
+  </ol>
+
+  {% if role in ('admin', 'lead') %}
+  <h2>For ensemble leads</h2>
+  <ol class="howto-steps">
+    <li>
+      <h3>Add the music</h3>
+      <p><a href="{{ url_for('manage_start') }}">Manage music → Pieces</a>: <b>+ Add a piece</b> takes one PDF of the whole piece and splits it into parts.</p>
+    </li>
+    <li>
+      <h3>Choose who has which parts</h3>
+      <p><b>Manage music → Parts &amp; players</b>: one tick per person per part. Kobos only get the parts set up for their player.</p>
+    </li>
+    <li>
+      <h3>Keep it tidy</h3>
+      <p><b>Manage music → Things to fix</b> lists anything odd in the music folders or the workbook, each with a way to fix it.</p>
+    </li>
+  </ol>
+
+  <h2>{{ 'Ensembles' if role == 'admin' else 'Your ensembles' }}</h2>
+  <ul class="rows">
+    {% for e in mine %}
+    <li>
+      <a class="title" href="{{ url_for('manage_home', ens_id=e.id) }}">{{ e.name }}</a>
+      {% if not e.connected %}<span class="tag warn">Not connected to Dropbox yet</span>
+      {% elif e.fix %}<a class="small" href="{{ url_for('issues_page', ens_id=e.id) }}">{{ e.fix }} thing{{ 's' if e.fix != 1 }} to fix</a>
+      {% else %}<span class="muted small">Nothing to fix</span>{% endif %}
+    </li>
+    {% else %}
+    <li class="empty">None yet. <a href="{{ url_for('ensemble_new') }}">Add an ensemble</a>.</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+{% endif %}
+{% endblock %}

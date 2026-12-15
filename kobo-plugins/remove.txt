@@ -1,0 +1,2 @@
+# Plugin folders Band Updater removes from devices (one per line).
+bandsnake.koplugin  # Band Snake 0.1.0 beta became Band 80s Games (band80s.koplugin), 13 Nov 2026

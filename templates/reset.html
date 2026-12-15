@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Choose a new password{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Choose a new password</h1>
+<p class="lead">For the ensemble lead account <b>{{ acct.username }}</b>. This link works once.</p>
+<form method="post" class="panel">
+  <div class="field">
+    <label for="password">New password</label>
+    <input id="password" name="password" type="password" required minlength="{{ min_password }}" autocomplete="new-password" autofocus>
+    <span class="hint">At least {{ min_password }} characters.</span>
+  </div>
+  <div class="field">
+    <label for="again">New password again</label>
+    <input id="again" name="again" type="password" required minlength="{{ min_password }}" autocomplete="new-password">
+  </div>
+  <input type="hidden" name="username" value="{{ acct.username }}" autocomplete="username">
+  <button type="submit">Save the new password</button>
+</form>
+{% endblock %}

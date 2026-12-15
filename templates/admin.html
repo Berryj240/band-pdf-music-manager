@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Site admin{% endblock %}
+{% block content %}
+<h1>Site admin</h1>
+<p class="lead">Everything about the site as a whole: its ensembles, the leads who look after them, the band's devices (Kobos and Web Readers), logos for title pages and the site's own settings.</p>
+{% if missing %}<div class="note bad">Some of the site's settings aren't set on the host yet: see <a href="{{ url_for('setup') }}">Setup</a>.</div>{% endif %}
+
+<h2>Ensembles</h2>
+{% if not ready %}
+<p>The site's settings folder isn't linked yet: <a href="{{ url_for('setup') }}">Setup</a> first.</p>
+{% else %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Ensemble</th><th>Lead</th><th>Dropbox</th></tr></thead>
+  <tbody>
+  {% for e in ensembles %}
+    <tr>
+      <td><a href="{{ url_for('manage_home', ens_id=e.id) }}"><b>{{ e.name }}</b></a></td>
+      <td>{{ e.lead or 'The admin' }}</td>
+      <td>{% if e.connected %}{{ e.account }}{% else %}<span class="tag warn">Not connected yet</span>{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="3" class="muted">No ensembles yet. Invite the first lead (usually whoever runs the full band's music), or add one yourself.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<div class="actions">
+  <a class="button" href="{{ url_for('leads_page') }}">Invite a lead</a>
+  <a class="button quiet" href="{{ url_for('ensemble_new') }}">Add an ensemble yourself</a>
+</div>
+{% endif %}
+{% endblock %}

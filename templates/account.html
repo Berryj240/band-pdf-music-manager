@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Your account{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Your account</h1>
+{% if acct %}
+  <p class="lead">Ensemble lead <b>{{ acct.username }}</b>. You look after the ensembles below: their music library, settings, filters, setlists and storage.</p>
+
+  <h2>Your ensembles</h2>
+  <ul class="rows">
+  {% for v in mine %}
+    <li>
+      <a class="title" href="{{ url_for('manage_home', ens_id=v.id) }}">{{ v.name }}</a>
+      {% if v.connected %}<span class="muted small">{{ v.ens.account }}</span>
+      {% else %}
+        <form method="post" action="{{ url_for('ensemble_connect', ens_id=v.id) }}" class="inline">
+          <button class="small" type="submit">Connect with Dropbox</button></form>
+      {% endif %}
+    </li>
+  {% else %}
+    <li class="empty">None yet.</li>
+  {% endfor %}
+  </ul>
+  <p><a class="button" href="{{ url_for('ensemble_new') }}">Add another ensemble</a></p>
+
+  <p><a class="button quiet" href="{{ url_for('account_password') }}">Change your password</a></p>
+  <p class="small muted">Forgotten it? The site's admin can send you a link to choose a new one. Leaving? Remove your ensembles first (Manage music → Storage) (their Dropbox folders aren't touched), or ask the admin.</p>
+{% elif role == 'admin' %}
+  <p class="lead">You're logged in as the admin.</p>
+  <p>The admin and band passwords are set on the host (Render → Environment: <code>ADMIN_PASSWORD</code> and <code>USER_PASSWORD</code>). Changing the band password doesn't sign Kobos out. Lead accounts are under <a href="{{ url_for('leads_page') }}">Site admin → Leads</a>.</p>
+{% else %}
+  <p class="lead">You're logged in as a band member.</p>
+  <p>The band password is shared by everyone in the band; ask the site's admin if it needs changing.</p>
+{% endif %}
+{% endblock %}

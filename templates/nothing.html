@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ job }}{% endblock %}
+{% block content %}
+<h1>{{ job }}</h1>
+<p class="lead">{{ text }}</p>
+{% if role in ('admin', 'lead') %}<p><a class="button" href="{{ url_for('ensemble_new') }}">Add an ensemble</a></p>
+{% else %}<p>Ask the site's admin or your ensemble's lead to add it.</p>{% endif %}
+{% endblock %}

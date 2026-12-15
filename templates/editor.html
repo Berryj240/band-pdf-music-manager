@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Annotate · {{ view.name }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+{% if not phone %}<link rel="stylesheet" href="{{ url_for('static', filename='top.css') }}">{% endif %}
+{% if site_logo %}<link rel="icon" type="image/png" href="{{ site_logo.url }}">{% endif %}
+<style>
+  :root {
+    --ink: #1d2421; --muted: #5d6762; --line: #dde1de; --edge: #c3cac6; --ground: #f5f6f4;
+    --accent: #1f5c4f; --accent-soft: #e4efeb; --bad: #9b2c2c;
+    --saved: #1E3A8A; --session: #3B82F6;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: #FFFFFF; color: var(--ink);
+         font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; font-size: 16px; overflow: hidden; }
+  button, select, textarea { font-family: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: 0.45; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- header ---------- */
+  header.tools-head { flex-shrink: 0; display: flex; align-items: center; gap: 14px; padding: 12px 20px;
+           border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .icon-btn { width: 48px; height: 48px; border-radius: 8px; border: 1px solid var(--edge); background: #FFF;
+              color: var(--ink); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+  .field { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 700; color: var(--muted); min-width: 0; }
+  .field select { height: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--edge); background: #FFF;
+                  color: var(--ink); font-size: 15px; font-weight: 700; max-width: 100%; }
+  #player-select { min-width: 170px; }
+  #part-select { min-width: 210px; }
+  #piece-select { min-width: 320px; }
+  .spacer { flex-grow: 1; }
+  #status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  #status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--session); }
+  #save-btn { height: 48px; padding: 0 24px; border-radius: 8px; border: none; background: var(--accent);
+              color: #FFF; font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+  #save-count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 8px; background: #FFF; color: var(--accent);
+                font-size: 12px; display: none; align-items: center; justify-content: center; }
+  .menu-wrap { position: relative; }
+  #menu { position: absolute; right: 0; top: 56px; z-index: 30; min-width: 280px; background: #FFF; border: 1px solid var(--edge);
+          border-radius: 8px; padding: 6px; display: none; flex-direction: column; box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+  #menu.open { display: flex; }
+  #menu button { text-align: left; height: 44px; padding: 0 12px; border: none; border-radius: 8px; background: #FFF; font-size: 15px; color: var(--ink); }
+  #menu button:hover:not(:disabled) { background: var(--ground); }
+  #menu .danger { color: var(--bad); font-weight: 700; }
+
+  /* ---------- toolbar ---------- */
+  #toolbar { flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px;
+             border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tool { height: 52px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--edge); background: #FFF; color: var(--ink);
+          font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; position: relative; }
+  .tool[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--accent-soft); }
+  .tool svg { flex-shrink: 0; }
+  .sep { width: 2px; height: 40px; background: var(--line); margin: 0 4px; }
+  #sizes { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 8px; border: 2px solid var(--line); }
+  .size { width: 44px; height: 44px; border-radius: 8px; border: 2px solid transparent; background: #FFF; display: inline-flex; align-items: center; justify-content: center; }
+  .size[aria-pressed="true"] { border-color: var(--ink); }
+  .size span { border-radius: 50%; background: var(--ink); display: block; }
+  .tool[data-tip]:hover::after { content: attr(data-tip); position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+          white-space: nowrap; padding: 6px 10px; border-radius: 8px; background: var(--ink); color: #FFF; font-size: 13px; font-weight: 400; z-index: 20; pointer-events: none; }
+
+  /* ---------- page area ---------- */
+  main { flex-grow: 1; position: relative; background: var(--ground); min-height: 0; }
+  #viewport { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; }
+  #stage { display: grid; place-items: center; min-width: 100%; min-height: 100%; width: max-content; height: max-content; padding: 20px 20px 80px; }
+  #page { position: relative; background: #FFF; border: 1px solid #CCCCCC; box-shadow: 0 6px 24px rgba(0,0,0,0.12); display: none; }
+  #page canvas { position: absolute; left: 0; top: 0; }
+  #ink { touch-action: none; }
+  #page.tool-pen #ink, #page.tool-line #ink, #page.tool-arrow #ink { cursor: crosshair; }
+  #page.tool-text #ink { cursor: text; }
+  #page.tool-erase #ink { cursor: cell; }
+  #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+           padding: 24px; color: var(--muted); font-size: 17px; line-height: 1.5; }
+
+  #sel-box { position: absolute; border: 1.5px dashed var(--accent); display: none; cursor: move; touch-action: none; }
+  #sel-box .handle { position: absolute; right: -9px; bottom: -9px; width: 18px; height: 18px; background: #FFF; border: 2px solid var(--accent); cursor: nwse-resize; touch-action: none; }
+  #sel-bar { position: absolute; display: none; gap: 4px; padding: 4px; border-radius: 8px; background: var(--ink); z-index: 5; }
+  #sel-bar button { min-width: 40px; height: 40px; padding: 0 10px; border-radius: 8px; border: none; background: transparent; color: #FFF; font-size: 15px; font-weight: 700; }
+  #text-edit { position: absolute; display: none; resize: none; overflow: hidden; border: 1.5px dashed var(--accent); background: rgba(255,255,255,0.85);
+               color: var(--session); font-weight: 700; font-family: Helvetica, Arial, sans-serif; line-height: 1.2; padding: 0; margin: 0; outline: none; white-space: pre; z-index: 4; }
+
+  #pages { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 6px; padding: 6px 8px;
+           border-radius: 8px; background: #FFF; border: 1px solid var(--edge); z-index: 6; }
+  #pages span { font-size: 13px; font-weight: 700; padding: 0 6px; }
+  #pages button { width: 40px; height: 36px; border-radius: 8px; border: none; background: transparent; color: var(--ink); font-weight: 700; }
+  #pages button[aria-current="page"] { background: var(--ink); color: #FFF; }
+  #shortcuts-link { position: absolute; right: 16px; bottom: 20px; font-size: 13px; color: var(--accent); background: none; border: none; text-decoration: underline; }
+
+  #toast { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); padding: 10px 14px; border-radius: 8px; background: var(--ink);
+           color: #FFF; font-size: 14px; z-index: 50; display: none; max-width: calc(100vw - 32px); text-align: center; }
+  #toast.error { background: var(--bad); }
+
+  dialog { border: 1px solid var(--edge); border-radius: 8px; padding: 20px; max-width: min(460px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(0,0,0,0.45); }
+  dialog h2 { margin: 0 0 12px; font-size: 20px; }
+  dialog table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  dialog td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  dialog td:last-child { text-align: right; white-space: nowrap; }
+  kbd { font-family: inherit; font-size: 13px; font-weight: 700; padding: 2px 6px; border: 1px solid #999; border-bottom-width: 2px; border-radius: 5px; }
+  dialog .close { margin-top: 16px; width: 100%; height: 48px; border-radius: 8px; border: 1px solid var(--edge); background: #FFF; font-size: 16px; font-weight: 700; }
+
+  /* ---------- one piece, opened from a Kobo's QR code ---------- */
+  .phone-title { display: flex; flex-direction: column; min-width: 0; }
+  .phone-title strong { font-size: 17px; overflow-wrap: anywhere; }
+  .phone-title span { font-size: 13px; color: var(--muted); }
+  dialog p { line-height: 1.5; margin: 0 0 12px; }
+  dialog .muted-note { color: var(--muted); font-size: 14px; }
+  dialog .primary { margin: 4px 0 0; background: var(--accent); color: #FFF; border: none; }
+
+  /* ---------- phone ---------- */
+  @media (max-width: 760px) {
+    body.phone-mode header.tools-head { display: flex; align-items: center; }
+    body.phone-mode .phone-title { flex: 1; }
+    header.tools-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; padding: 10px 12px; }
+    .piece-field { grid-column: 1 / 3; grid-row: 1; }
+    #save-btn { grid-column: 3; grid-row: 1; }
+    .part-field { grid-column: 2; grid-row: 2; }
+    .ens-field { grid-column: 1; grid-row: 2; }
+    .player-field { grid-column: 1 / -1; grid-row: 3; }
+    .menu-wrap { grid-column: 3; grid-row: 2; justify-self: end; }
+    .spacer { display: none; }
+    .field { font-size: 0; }
+    #player-select, #part-select, #piece-select, #ens-select { min-width: 0; width: 100%; }
+    #status { display: none; }
+    #save-btn { padding: 0 14px; }
+    #save-count { display: inline-flex; }
+    #save-count[data-zero="1"] { display: none; }
+    #toolbar { order: 3; position: relative; border-bottom: none; border-top: 1px solid var(--line); padding: 8px 8px 16px;
+               display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    #sizes { grid-column: 1 / -1; order: -1; justify-content: center; border: none; padding: 0 0 4px; }
+    .sep { display: none; }
+    .tool { height: 56px; padding: 0; flex-direction: column; justify-content: center; gap: 2px; font-size: 11px; }
+    .tool[data-tip]:hover::after { display: none; }
+    #shortcuts-link { display: none; }
+    #stage { padding: 12px 8px 64px; }
+  }
+
+</style>
+</head>
+<body{% if phone %} class="phone-mode"{% endif %}>
+{% if not phone %}{% include "_top.html" %}{% endif %}
+<header class="tools-head">
+{% if phone %}
+  <div class="phone-title">
+    <strong>{{ phone.piece }}</strong>
+    <span>{{ phone.player }} · {{ phone.part }}</span>
+  </div>
+{% else %}
+  <label class="field player-field">Your name
+    <select id="player-select" aria-label="Your name"><option value="">Loading names…</option></select>
+  </label>
+  <label class="field ens-field">Ensemble
+    <select id="ens-select" aria-label="Ensemble">
+      {% for e in ens_list %}<option value="{{ e.id }}" {% if e.id == view.id %}selected{% endif %}>{{ e.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="field part-field">Part
+    <select id="part-select" aria-label="Part" disabled><option value="">Choose your name first</option></select>
+  </label>
+  <label class="field piece-field">Piece
+    <select id="piece-select" aria-label="Piece" disabled><option value="">Choose a part first</option></select>
+  </label>
+{% endif %}
+  <div class="spacer"></div>
+  <span id="status" aria-live="polite"></span>
+  <div class="menu-wrap">
+    <button class="icon-btn" id="menu-btn" aria-label="More options" aria-haspopup="true" aria-expanded="false">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+    </button>
+    <div id="menu" role="menu">
+      <button role="menuitem" class="danger" id="clear-btn" disabled>Clear all my annotations on this piece…</button>
+      <button role="menuitem" id="restore-btn" disabled>Restore cleared annotations</button>
+      <button role="menuitem" id="shortcuts-btn">Keyboard shortcuts</button>
+    </div>
+  </div>
+  <button id="save-btn" disabled>Save <span id="save-count" data-zero="1">0</span></button>
+</header>
+
+<div id="toolbar" role="toolbar" aria-label="Annotation tools">
+  <button class="tool" data-tool="pen" aria-pressed="true" data-tip="Pen · P">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Pen</button>
+  <button class="tool" data-tool="line" aria-pressed="false" data-tip="Line · L">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 20L20 4"/></svg>Line</button>
+  <button class="tool" data-tool="arrow" aria-pressed="false" data-tip="Arrow · A">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19L19 5"/><path d="M9 5h10v10"/></svg>Arrow</button>
+  <button class="tool" data-tool="text" aria-pressed="false" data-tip="Text · T">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>Text</button>
+  <button class="tool" data-tool="erase" aria-pressed="false" data-tip="Eraser · E">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20H7l-4-4 10-10 7 7-6 6"/></svg>Erase</button>
+  <span class="sep"></span>
+  <button class="tool" id="undo-btn" disabled data-tip="Undo · Ctrl Z">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg>Undo</button>
+  <button class="tool" id="redo-btn" disabled data-tip="Redo · Ctrl Y">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg>Redo</button>
+  <span class="sep"></span>
+  <div id="sizes" role="group" aria-label="Pen size">
+    <button class="size" data-size="1.5" aria-label="Thin pen" aria-pressed="false"><span style="width:6px;height:6px"></span></button>
+    <button class="size" data-size="3" aria-label="Medium pen" aria-pressed="true"><span style="width:10px;height:10px"></span></button>
+    <button class="size" data-size="5" aria-label="Thick pen" aria-pressed="false"><span style="width:15px;height:15px"></span></button>
+  </div>
+</div>
+
+<main>
+  <div id="viewport">
+    <div id="stage">
+      <div id="page" class="tool-pen">
+        <canvas id="pdf"></canvas>
+        <canvas id="ink"></canvas>
+        <div id="sel-box"><div class="handle" aria-hidden="true"></div></div>
+        <div id="sel-bar" role="toolbar" aria-label="Selected text">
+          <button id="txt-smaller" aria-label="Smaller text">A−</button>
+          <button id="txt-larger" aria-label="Larger text">A+</button>
+          <button id="txt-edit">Edit</button>
+          <button id="txt-delete" aria-label="Delete text">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
+          </button>
+        </div>
+        <textarea id="text-edit" aria-label="Annotation text" spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+  <div id="empty">Choose your name, a part and a piece to start annotating.</div>
+  <div id="pages" role="group" aria-label="Pages"><span>Page</span></div>
+  <button id="shortcuts-link">Keyboard shortcuts</button>
+</main>
+
+<div id="toast" role="status"></div>
+
+<dialog id="changed-dlg" aria-labelledby="changed-title">
+  <h2 id="changed-title">This music has changed</h2>
+  <p id="changed-text" style="line-height:1.5;margin:0 0 16px"></p>
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <button id="changed-ok" class="close" style="margin:0;background:var(--accent);color:#FFF;border:none">I've checked my annotations</button>
+    <button id="changed-later" class="close" style="margin:0">Later</button>
+  </div>
+</dialog>
+
+{% if phone %}
+<dialog id="phone-start" aria-labelledby="phone-start-title">
+  <h2 id="phone-start-title">Annotating on your phone</h2>
+  <p>You're annotating <strong>{{ phone.piece }}</strong> as <strong>{{ phone.player }}</strong>. Your annotations are saved to the band
+    website when you tap <strong>Save</strong>.</p>
+  <p>Annotations you drew on the Kobo only show here if the Kobo has synced them. If you drew any since its last sync, sync the
+    Kobo first (Band PDF Annotator → Sync my annotations now), then reload this page.</p>
+  <p class="muted-note">This link works until <span id="phone-until"></span>.</p>
+  <button class="close primary" id="phone-start-ok">Start annotating</button>
+</dialog>
+<dialog id="phone-saved" aria-labelledby="phone-saved-title">
+  <h2 id="phone-saved-title">Saved to the band website</h2>
+  <p>To see these annotations on the Kobo, tap <strong>Get my annotations now</strong> on its QR code screen, or sync it
+    (Band PDF Annotator → Sync my annotations now, or Band Sync Tool → Sync music now).</p>
+  <button class="close primary" id="phone-saved-ok">OK</button>
+</dialog>
+{% endif %}
+<dialog id="shortcuts">
+  <h2>Keyboard shortcuts</h2>
+  <table>
+    <tr><td>Undo</td><td><kbd>Ctrl</kbd> <kbd>Z</kbd></td></tr>
+    <tr><td>Redo</td><td><kbd>Ctrl</kbd> <kbd>Y</kbd> or <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd></td></tr>
+    <tr><td>Save</td><td><kbd>Ctrl</kbd> <kbd>S</kbd></td></tr>
+    <tr><td>Pen · Line · Arrow · Text · Eraser</td><td><kbd>P</kbd> <kbd>L</kbd> <kbd>A</kbd> <kbd>T</kbd> <kbd>E</kbd></td></tr>
+    <tr><td>Thin · medium · thick pen</td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td></tr>
+    <tr><td>Delete selected text</td><td><kbd>Delete</kbd></td></tr>
+    <tr><td>Finish typing / deselect</td><td><kbd>Esc</kbd></td></tr>
+    <tr><td>Zoom</td><td><kbd>Ctrl</kbd> + scroll wheel</td></tr>
+    <tr><td>Previous / next page</td><td><kbd>PgUp</kbd> <kbd>PgDn</kbd></td></tr>
+  </table>
+  <button class="close" id="shortcuts-close">Close</button>
+</dialog>
+
+<script>
+/* =====================================================================
+   Annotations editor (from the BABC editor)
+   - The PDF is never changed. Annotations belong to a PLAYER (a name on the site list) and
+     are saved in the ensemble's own folder (/Annotations/...), in the same format the
+     Kobo's annotator uses.
+   - Saved annotations show dark blue; this session's annotations light blue. Undo/redo
+     cover this session only. Text from this session can be moved, resized
+     and re-edited; saved text is fixed (but can be rubbed out).
+   - The eraser removes whole annotations it touches (saved or new), like the Kobo.
+   - Coordinates are PDF points on the displayed page (pdf.js scale 1).
+   ===================================================================== */
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const BASE = {{ url_for('annotations_page', ens_id=view.id)|tojson }};
+// Opened from a Kobo's QR code: one piece, one name, no login (the link is signed by the Kobo).
+const PHONE = {{ (phone or none)|tojson }};
+const INITIAL = { num: {{ num|tojson }}, file: {{ filename|tojson }},
+                  player: new URLSearchParams(location.search).get('player') || '' };
+const COLOURS = { saved: '#1E3A8A', session: '#3B82F6' };
+const ERASER_RADIUS = 7;            // points; annotations within this of the eraser go
+const TEXT_DEFAULT = 20, TEXT_MIN = 8, TEXT_MAX = 120;
+const FONT = (size) => `bold ${size}px Helvetica, Arial, sans-serif`;
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  player: $('player-select'), part: $('part-select'), piece: $('piece-select'), status: $('status'), save: $('save-btn'), saveCount: $('save-count'),
+  menu: $('menu'), menuBtn: $('menu-btn'), clear: $('clear-btn'), restore: $('restore-btn'),
+  undo: $('undo-btn'), redo: $('redo-btn'), page: $('page'), pdf: $('pdf'), ink: $('ink'), viewport: $('viewport'),
+  empty: $('empty'), pages: $('pages'), selBox: $('sel-box'), selBar: $('sel-bar'), textEdit: $('text-edit'), toast: $('toast'),
+};
+
+const state = {
+  player: '', num: '', file: '', pdf: null, pageNo: 1, numPages: 0,
+  pageSize: { w: 0, h: 0 },         // displayed page size in PDF points
+  baseScale: 1, zoom: 1,            // CSS px per point = baseScale * zoom
+  saved: {},                        // {page: [ops]} saved annotations (Dropbox)
+  session: {},                      // {page: [ops]} this session (unsaved)
+  erased: {},                       // {page: Set(ids)} saved annotations rubbed out this session (unsaved)
+  music: null,                      // {size, hash} of the source file now
+  undo: [], redo: [],
+  tool: 'pen', penWidth: 3,
+  selected: null,                   // id of a selected session text op
+  editing: null,                    // id of the text op being typed
+  canRestore: false,
+};
+
+/* ---------- small helpers ---------- */
+let toastTimer = null;
+function toast(msg, isError) {
+  els.toast.textContent = msg;
+  els.toast.className = isError ? 'error' : '';
+  els.toast.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { els.toast.style.display = 'none'; }, isError ? 5000 : 2500);
+}
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+const cssScale = () => state.baseScale * state.zoom;
+const sessionOps = (p = state.pageNo) => (state.session[p] = state.session[p] || []);
+const erasedIds = (p = state.pageNo) => (state.erased[p] = state.erased[p] || new Set());
+const savedOps = (p = state.pageNo) => (state.saved[p] || []).filter(o => !(state.erased[p] && state.erased[p].has(o.id)));
+const unsavedCount = () => Object.values(state.session).reduce((n, ops) => n + ops.length, 0)
+                         + Object.values(state.erased).reduce((n, ids) => n + ids.size, 0);
+const isDirty = () => unsavedCount() > 0;
+const findSession = (id) => { const ops = sessionOps(); const i = ops.findIndex(o => o.id === id); return [ops, i]; };
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const encode = encodeURIComponent;
+
+/* ---------- loading names / parts / pieces ---------- */
+async function loadPlayers() {
+  try {
+    const d = await (await fetch(`${BASE}/api/players`)).json();
+    if (d.status !== 'success') throw new Error(d.message);
+    els.player.innerHTML = '<option value="">Choose your name…</option>';
+    (d.players || []).forEach(name => {
+      const o = document.createElement('option'); o.value = name; o.textContent = name; els.player.appendChild(o);
+    });
+    if (!(d.players || []).length) els.player.innerHTML = '<option value="">No names on the site list yet</option>';
+  } catch (e) {
+    els.player.innerHTML = '<option value="">Could not load names</option>';
+  }
+}
+
+async function loadParts() {
+  try {
+    const d = await (await fetch(`${BASE}/api/parts`)).json();
+    els.part.innerHTML = '<option value="">Choose a part…</option>';
+    (d.parts || []).forEach(p => {
+      const o = document.createElement('option');
+      o.value = p.num; o.textContent = `${p.num} - ${p.name}`;
+      els.part.appendChild(o);
+    });
+    els.part.disabled = !state.player;
+    if (!state.player) els.part.options[0].textContent = 'Choose your name first';
+  } catch (e) {
+    els.part.innerHTML = '<option value="">Could not load parts</option>';
+  }
+}
+
+async function loadPieces(num) {
+  els.piece.disabled = true;
+  els.piece.innerHTML = '<option value="">Loading pieces…</option>';
+  try {
+    const [list, annotated] = await Promise.all([
+      fetch(`${BASE}/api/pieces?num=${encode(num)}`).then(r => r.json()),
+      fetch(`${BASE}/api/annotated?player=${encode(state.player)}&num=${encode(num)}`).then(r => r.json()).catch(() => ({})),
+    ]);
+    const mine = new Set(annotated.files || []);
+    els.piece.innerHTML = '<option value="">Choose a piece…</option>';
+    (list.files || []).forEach(f => {
+      const o = document.createElement('option');
+      o.value = f;
+      o.textContent = f.replace(/\.pdf$/i, '') + (mine.has(f) ? '  ✎' : '');
+      els.piece.appendChild(o);
+    });
+    els.piece.disabled = false;
+  } catch (e) {
+    els.piece.innerHTML = '<option value="">Could not load pieces</option>';
+  }
+}
+
+function confirmDiscard() {
+  return !isDirty() || confirm('You have unsaved changes. Discard them?');
+}
+
+function resetSession() {
+  state.session = {}; state.erased = {}; state.undo = []; state.redo = [];
+  state.selected = null; state.editing = null;
+  hideTextEditor(); updateUI();
+}
+
+const annotationsQuery = () => `player=${encode(state.player)}&num=${encode(state.num)}&file=${encode(state.file)}`;
+const postJson = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok || d.status !== 'success') throw new Error(d.message || r.status); return d; });
+const annotationTarget = () => ({ player: state.player, num: state.num, file: state.file });
+const pieceQuery = () => `num=${encode(state.num)}&file=${encode(state.file)}`;
+const API = PHONE ? {
+  pdf: () => `/p/api/pdf?${PHONE.token}`,
+  music: () => `/p/api/music?${PHONE.token}`,
+  annotations: () => `/p/api/annotations?${PHONE.token}`,
+  post: (action) => `/p/api/annotations${action ? '/' + action : ''}?${PHONE.token}`,
+  here: () => `/p?${PHONE.token}`,
+} : {
+  pdf: () => `${BASE}/api/pdf?${pieceQuery()}`,
+  music: () => `${BASE}/api/music?${pieceQuery()}`,
+  annotations: () => `${BASE}/api/annotations?${annotationsQuery()}`,
+  post: (action) => `${BASE}/api/annotations${action ? '/' + action : ''}`,
+  here: () => `${BASE}?${pieceQuery()}&player=${encode(state.player)}`,
+};
+// The music comes straight from Dropbox (a short-lived link); if the browser can't fetch
+// it that way, the website passes it through instead.
+const openPdf = () => pdfjsLib.getDocument(API.pdf()).promise
+  .catch(() => pdfjsLib.getDocument(API.pdf() + '&proxy=1').promise);
+const pieceLabel = () => state.file.replace(/\.pdf$/i, '');
+
+async function openPiece(num, file) {
+  resetSession();
+  state.num = num; state.file = file;
+  history.replaceState(null, '', API.here());
+  els.empty.textContent = 'Loading…'; els.empty.style.display = 'flex'; els.page.style.display = 'none';
+  const player = state.player;
+  try {
+    const [pdf, annotations, music] = await Promise.all([
+      openPdf(),
+      fetch(API.annotations()).then(async r => { const d = await r.json(); if (d.status !== 'success') throw new Error(d.message); return d; }),
+      fetch(API.music()).then(r => r.json()).catch(() => null),
+    ]);
+    if (state.file !== file || state.num !== num || state.player !== player) return;     // a newer choice won
+    state.pdf = pdf; state.numPages = pdf.numPages;
+    state.saved = annotations.pages || {}; state.canRestore = !!annotations.can_restore;
+    state.music = music && music.status === 'success' ? { size: music.size, hash: music.hash } : null;
+    buildPageButtons();
+    await showPage(1);
+    els.empty.style.display = 'none'; els.page.style.display = 'block';
+    const hasAnnotations = Object.values(state.saved).some(o => o.length);
+    if (hasAnnotations && annotations.hash && state.music && annotations.hash !== state.music.hash) warnChanged();
+  } catch (e) {
+    console.error(e);
+    els.empty.textContent = 'Could not open this piece. Please try again in a moment.';
+  }
+  updateUI();
+}
+
+// The library file was replaced since this player annotated it: their annotations may no
+// longer line up. "I've checked" records the new version so it isn't asked again.
+function warnChanged() {
+  const start = $('phone-start');
+  if (start && start.open) { start.addEventListener('close', warnChanged, { once: true }); return; }
+  const dlg = $('changed-dlg');
+  $('changed-text').textContent = `"${pieceLabel()}" has been changed or replaced since you annotated it. ` +
+    'Check your annotations still line up with the music, and rub out and redraw any that don\'t.';
+  $('changed-ok').onclick = async () => {
+    dlg.close();
+    try { await postJson(API.post('fingerprint'), { ...annotationTarget(), ...state.music }); }
+    catch (e) { toast('Could not record that - it will ask again next time.', true); }
+  };
+  $('changed-later').onclick = () => dlg.close();
+  dlg.showModal();
+}
+
+function buildPageButtons() {
+  els.pages.querySelectorAll('button').forEach(b => b.remove());
+  els.pages.style.display = state.numPages > 1 ? 'flex' : 'none';
+  for (let i = 1; i <= state.numPages; i++) {
+    const b = document.createElement('button');
+    b.textContent = i; b.setAttribute('aria-label', `Page ${i}`);
+    b.onclick = () => showPage(i);
+    els.pages.appendChild(b);
+  }
+}
+
+/* ---------- page rendering ---------- */
+let pdfPage = null, renderTask = null, pdfRenderTimer = null;
+
+async function showPage(n) {
+  commitTextEditor(); deselect();
+  state.pageNo = n;
+  els.pages.querySelectorAll('button').forEach((b, i) => { if (i + 1 === n) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  pdfPage = await state.pdf.getPage(n);
+  const vp = pdfPage.getViewport({ scale: 1 });
+  state.pageSize = { w: vp.width, h: vp.height };
+  state.zoom = 1;
+  fitToScreen();
+  els.viewport.scrollTo(0, 0);
+}
+
+function fitToScreen() {
+  const narrow = window.matchMedia('(max-width: 760px)').matches;
+  const availW = els.viewport.clientWidth - (narrow ? 16 : 40);
+  const availH = els.viewport.clientHeight - (narrow ? 76 : 100);
+  const byW = availW / state.pageSize.w, byH = availH / state.pageSize.h;
+  state.baseScale = Math.max(0.1, narrow ? byW : Math.min(byW, byH));
+  applySize(true);
+}
+
+function applySize(renderPdfNow) {
+  const s = cssScale();
+  const w = Math.round(state.pageSize.w * s), h = Math.round(state.pageSize.h * s);
+  els.page.style.width = w + 'px'; els.page.style.height = h + 'px';
+  for (const c of [els.pdf, els.ink]) { c.style.width = w + 'px'; c.style.height = h + 'px'; }
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  let k = s * dpr;
+  const maxDim = 4096;
+  k = Math.min(k, maxDim / state.pageSize.w, maxDim / state.pageSize.h);
+  els.ink.width = Math.round(state.pageSize.w * k); els.ink.height = Math.round(state.pageSize.h * k);
+  state.inkK = k;
+  renderInk();
+  positionSelection();
+  clearTimeout(pdfRenderTimer);
+  if (renderPdfNow) renderPdf(k); else pdfRenderTimer = setTimeout(() => renderPdf(k), 250);
+}
+
+async function renderPdf(k) {
+  if (!pdfPage) return;
+  if (renderTask) { try { renderTask.cancel(); } catch (e) {} }
+  const vp = pdfPage.getViewport({ scale: k });
+  const off = document.createElement('canvas');
+  off.width = Math.round(vp.width); off.height = Math.round(vp.height);
+  renderTask = pdfPage.render({ canvasContext: off.getContext('2d'), viewport: vp });
+  try { await renderTask.promise; } catch (e) { return; }   // cancelled by a newer render
+  els.pdf.width = off.width; els.pdf.height = off.height;
+  els.pdf.getContext('2d').drawImage(off, 0, 0);
+}
+
+/* ---------- drawing the annotation layer ---------- */
+function drawStroke(ctx, pts, w) {
+  if (!pts.length) return;
+  ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  if (pts.length === 1) ctx.lineTo(pts[0][0] + 0.01, pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.stroke();
+}
+
+function drawOp(ctx, op, colour) {
+  if (op.id === state.editing) return;                 // shown in the text box instead
+  ctx.strokeStyle = ctx.fillStyle = op.t === 'erase' ? 'rgba(120,120,120,0.35)' : colour;
+  if (op.t === 'path' || op.t === 'erase') drawStroke(ctx, op.pts, op.w);
+  else if (op.t === 'line') {
+    drawStroke(ctx, [op.a, op.b], op.w);
+    if (op.arrow) {
+      const [x1, y1] = op.a, [x2, y2] = op.b, ang = Math.atan2(y2 - y1, x2 - x1), head = 10 + 2 * op.w;
+      for (const d of [0.4887, -0.4887]) drawStroke(ctx, [[x2, y2], [x2 - head * Math.cos(ang - d), y2 - head * Math.sin(ang - d)]], op.w);
+    }
+  } else if (op.t === 'text') {
+    ctx.font = FONT(op.size); ctx.textBaseline = 'alphabetic';
+    op.text.split('\n').forEach((line, i) => ctx.fillText(line, op.x, op.y + op.size * 0.85 + i * op.size * 1.2));
+  }
+}
+
+let inkFrame = null, liveOp = null;
+function renderInk() {
+  if (inkFrame) return;
+  inkFrame = requestAnimationFrame(() => {
+    inkFrame = null;
+    const ctx = els.ink.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, els.ink.width, els.ink.height);
+    ctx.setTransform(state.inkK, 0, 0, state.inkK, 0, 0);
+    for (const op of savedOps()) drawOp(ctx, op, COLOURS.saved);
+    for (const op of sessionOps()) drawOp(ctx, op, COLOURS.session);
+    if (liveOp) drawOp(ctx, liveOp, COLOURS.session);
+  });
+}
+
+/* ---------- undo / redo (this session only) ---------- */
+function doAction(action, record = true, applied = false) {
+  const ops = sessionOps(action.page);
+  if (applied) { /* already done live (eraser) */ }
+  else if (action.kind === 'erase') {
+    for (const { op } of action.session) { const i = ops.findIndex(o => o.id === op.id); if (i >= 0) ops.splice(i, 1); }
+    for (const op of action.saved) erasedIds(action.page).add(op.id);
+  }
+  else if (action.kind === 'add') ops.push(action.op);
+  else if (action.kind === 'remove') ops.splice(ops.findIndex(o => o.id === action.op.id), 1);
+  else if (action.kind === 'update') { const i = ops.findIndex(o => o.id === action.id); if (i >= 0) ops[i] = clone(action.after); }
+  if (record) { state.undo.push(action); state.redo = []; }
+  afterChange(action.page);
+}
+function undoAction(action) {
+  const ops = sessionOps(action.page);
+  if (action.kind === 'erase') {
+    for (const { op, index } of [...action.session].reverse()) ops.splice(Math.min(index, ops.length), 0, op);
+    for (const op of action.saved) erasedIds(action.page).delete(op.id);
+  }
+  else if (action.kind === 'add') ops.splice(ops.findIndex(o => o.id === action.op.id), 1);
+  else if (action.kind === 'remove') ops.splice(Math.min(action.index, ops.length), 0, action.op);
+  else if (action.kind === 'update') { const i = ops.findIndex(o => o.id === action.id); if (i >= 0) ops[i] = clone(action.before); }
+  afterChange(action.page);
+}
+function undo() {
+  commitTextEditor();
+  const a = state.undo.pop(); if (!a) return;
+  if (a.page !== state.pageNo) showPage(a.page);
+  undoAction(a); state.redo.push(a); deselect(); updateUI();
+}
+function redo() {
+  commitTextEditor();
+  const a = state.redo.pop(); if (!a) return;
+  if (a.page !== state.pageNo) showPage(a.page);
+  doAction(a, false); state.undo.push(a); deselect(); updateUI();
+}
+function afterChange(page) { if (page === state.pageNo) renderInk(); positionSelection(); updateUI(); }
+
+/* ---------- UI state ---------- */
+function updateUI() {
+  const n = unsavedCount();
+  els.status.innerHTML = n ? `<span class="dot"></span>${n} unsaved change${n === 1 ? '' : 's'}` : (state.file ? 'All changes saved' : '');
+  els.save.disabled = !n;
+  els.saveCount.textContent = n; els.saveCount.dataset.zero = n ? '0' : '1';
+  els.undo.disabled = !state.undo.length; els.redo.disabled = !state.redo.length;
+  const anySaved = Object.values(state.saved).some(o => o.length);
+  els.clear.disabled = !state.file || (!anySaved && !n);
+  els.restore.disabled = !state.file || !state.canRestore;
+}
+
+function setTool(tool) {
+  commitTextEditor();
+  if (tool !== 'text') deselect();
+  state.tool = tool;
+  document.querySelectorAll('.tool[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool ? 'true' : 'false'));
+  els.page.className = 'tool-' + tool;
+}
+function setPenWidth(w) {
+  state.penWidth = w;
+  document.querySelectorAll('.size').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.size) === w ? 'true' : 'false'));
+}
+
+/* ---------- pointer input: one finger draws, two fingers scroll + zoom ---------- */
+const pointers = new Map();
+let drawing = null, pinch = null;
+
+function toPage(e) {
+  const r = els.ink.getBoundingClientRect(), s = cssScale();
+  return [Math.round(((e.clientX - r.left) / s) * 100) / 100, Math.round(((e.clientY - r.top) / s) * 100) / 100];
+}
+
+function textBounds(op) {
+  const ctx = els.ink.getContext('2d');
+  ctx.save(); ctx.font = FONT(op.size);
+  const lines = op.text.split('\n');
+  const w = Math.max(10, ...lines.map(l => ctx.measureText(l).width));
+  ctx.restore();
+  return { x: op.x, y: op.y, w, h: lines.length * op.size * 1.2 };
+}
+function hitSessionText([x, y]) {
+  const ops = sessionOps();
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const o = ops[i];
+    if (o.t !== 'text') continue;
+    const b = textBounds(o);
+    if (x >= b.x - 4 && x <= b.x + b.w + 4 && y >= b.y - 4 && y <= b.y + b.h + 4) return o;
+  }
+  return null;
+}
+
+els.ink.addEventListener('pointerdown', (e) => {
+  if (!state.pdf || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  try { els.ink.setPointerCapture(e.pointerId); } catch (err) {}
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (e.pointerType === 'touch') maybeShowTouchHint();
+  if (pointers.size === 2) { startPinch(); return; }
+  if (pointers.size > 2) return;
+
+  const p = toPage(e);
+  if (state.editing) { commitTextEditor(); return; }
+  if (state.tool === 'text') {
+    const hit = hitSessionText(p);
+    if (hit) { select(hit.id); return; }
+    if (state.selected) { deselect(); return; }
+    const op = { t: 'text', id: newId(), x: p[0], y: p[1] - TEXT_DEFAULT * 0.6, size: TEXT_DEFAULT, text: '' };
+    openTextEditor(op, true);
+    return;
+  }
+  deselect();
+  const w = state.penWidth;
+  if (state.tool === 'pen') liveOp = { t: 'path', id: newId(), w, pts: [p] };
+  else if (state.tool === 'erase') liveOp = { t: 'erase', id: newId(), w: ERASER_RADIUS * 2, pts: [p] };
+  else liveOp = { t: 'line', id: newId(), w, a: p, b: p, arrow: state.tool === 'arrow' };
+  drawing = { started: performance.now(), pointerId: e.pointerId, erased: { session: [], saved: [] } };
+  if (state.tool === 'erase') eraseAt(p);
+  renderInk();
+});
+
+els.ink.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch) { movePinch(); return; }
+  if (!drawing || !liveOp || e.pointerId !== drawing.pointerId) return;
+  const p = toPage(e);
+  if (liveOp.t === 'line') liveOp.b = p;
+  else {
+    const last = liveOp.pts[liveOp.pts.length - 1];
+    if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 0.75) liveOp.pts.push(p);
+    if (liveOp.t === 'erase') eraseAlong(last, p);
+  }
+  renderInk();
+});
+
+function endPointer(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (pinch) { if (pointers.size < 2) endPinch(); return; }
+  if (drawing && e.pointerId === drawing.pointerId && liveOp) {
+    const op = liveOp, d = drawing; liveOp = null; drawing = null;
+    if (op.t === 'erase') {
+      if (d.erased.session.length || d.erased.saved.length)
+        doAction({ kind: 'erase', page: state.pageNo, session: d.erased.session, saved: d.erased.saved }, true, true);
+      else renderInk();
+      return;
+    }
+    const tiny = op.t === 'line' && Math.hypot(op.b[0] - op.a[0], op.b[1] - op.a[1]) < 2;
+    if (!tiny) doAction({ kind: 'add', page: state.pageNo, op });
+    else renderInk();
+  }
+}
+els.ink.addEventListener('pointerup', endPointer);
+els.ink.addEventListener('pointercancel', endPointer);
+
+/* ---------- eraser: whole annotations it touches ---------- */
+function distToSeg([px, py], [ax, ay], [bx, by]) {
+  const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+  let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+function opPolylines(op) {
+  if (op.t === 'path') return [op.pts];
+  if (op.t !== 'line') return [];
+  const lines = [[op.a, op.b]];
+  if (op.arrow) {
+    const [x1, y1] = op.a, [x2, y2] = op.b, ang = Math.atan2(y2 - y1, x2 - x1), head = 10 + 2 * op.w;
+    for (const d of [0.4887, -0.4887]) lines.push([op.b, [x2 - head * Math.cos(ang - d), y2 - head * Math.sin(ang - d)]]);
+  }
+  return lines;
+}
+function opHit(op, p) {
+  if (op.t === 'text') {
+    const b = textBounds(op), r = ERASER_RADIUS;
+    return p[0] >= b.x - r && p[0] <= b.x + b.w + r && p[1] >= b.y - r && p[1] <= b.y + b.h + r;
+  }
+  const reach = ERASER_RADIUS + (op.w || 3) / 2;
+  for (const line of opPolylines(op)) {
+    if (line.length === 1 && Math.hypot(p[0] - line[0][0], p[1] - line[0][1]) <= reach) return true;
+    for (let i = 1; i < line.length; i++) if (distToSeg(p, line[i - 1], line[i]) <= reach) return true;
+  }
+  return false;
+}
+function eraseAt(p) {
+  const er = drawing.erased, page = state.pageNo, ops = sessionOps(page);
+  for (let i = ops.length - 1; i >= 0; i--) {
+    if (opHit(ops[i], p)) { er.session.push({ op: ops[i], index: i }); ops.splice(i, 1); }
+  }
+  for (const op of savedOps(page)) {
+    if (opHit(op, p)) { er.saved.push(op); erasedIds(page).add(op.id); }
+  }
+}
+function eraseAlong(a, b) {
+  const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (ERASER_RADIUS / 2)));
+  for (let i = 1; i <= steps; i++) eraseAt([a[0] + (b[0] - a[0]) * i / steps, a[1] + (b[1] - a[1]) * i / steps]);
+}
+
+function startPinch() {
+  if (liveOp && liveOp.t === 'erase') {      // a second finger arrived: put back anything rubbed out
+    const er = drawing.erased, ops = sessionOps();
+    for (const { op, index } of [...er.session].reverse()) ops.splice(Math.min(index, ops.length), 0, op);
+    for (const op of er.saved) erasedIds().delete(op.id);
+    liveOp = null; drawing = null; renderInk();
+  }
+  else if (liveOp && drawing && performance.now() - drawing.started < 400) { liveOp = null; drawing = null; renderInk(); }
+  else if (liveOp) { const op = liveOp; liveOp = null; drawing = null; doAction({ kind: 'add', page: state.pageNo, op }); }
+  const [a, b] = [...pointers.values()];
+  pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, zoom: state.zoom };
+}
+function movePinch() {
+  const [a, b] = [...pointers.values()];
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const newZoom = Math.min(4, Math.max(0.5, pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y) / pinch.dist));
+  zoomAround(newZoom, mid, false);
+  els.viewport.scrollLeft -= mid.x - pinch.mid.x;
+  els.viewport.scrollTop -= mid.y - pinch.mid.y;
+  pinch.mid = mid;
+}
+function endPinch() { pinch = null; applySize(false); }
+
+function zoomAround(newZoom, client, renderNow) {
+  const vr = els.viewport.getBoundingClientRect();
+  const pr = els.page.getBoundingClientRect();
+  const px = (client.x - pr.left) / cssScale(), py = (client.y - pr.top) / cssScale();
+  state.zoom = newZoom;
+  applySize(renderNow);
+  const nr = els.page.getBoundingClientRect();
+  els.viewport.scrollLeft += (nr.left + px * cssScale()) - client.x;
+  els.viewport.scrollTop += (nr.top + py * cssScale()) - client.y;
+}
+
+els.viewport.addEventListener('wheel', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || !state.pdf) return;
+  e.preventDefault();
+  zoomAround(Math.min(4, Math.max(0.5, state.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1))), { x: e.clientX, y: e.clientY }, false);
+}, { passive: false });
+
+let hintShown = false;
+function maybeShowTouchHint() {
+  if (hintShown) return;
+  hintShown = true;
+  let seen = false;
+  try { seen = localStorage.getItem('editorTouchHint') === '1'; localStorage.setItem('editorTouchHint', '1'); } catch (e) {}
+  if (!seen) toast('One finger draws · two fingers scroll and zoom');
+}
+
+/* ---------- text: create, select, move, resize, edit ---------- */
+let editIsNew = false, editBefore = null;
+
+function openTextEditor(op, isNew) {
+  deselect();
+  editIsNew = isNew; editBefore = isNew ? null : clone(op);
+  if (isNew) sessionOps().push(op);               // shown via the box while typing; recorded on commit
+  state.editing = op.id;
+  const s = cssScale(), ta = els.textEdit;
+  ta.value = op.text;
+  ta.style.left = op.x * s + 'px'; ta.style.top = op.y * s + 'px';
+  ta.style.fontSize = op.size * s + 'px';
+  ta.style.display = 'block';
+  sizeTextEditor();
+  renderInk();
+  setTimeout(() => ta.focus(), 0);
+}
+function sizeTextEditor() {
+  const ta = els.textEdit, [ops, i] = findSession(state.editing);
+  if (i < 0) return;
+  const op = { ...ops[i], text: ta.value || ' ' }, b = textBounds(op), s = cssScale();
+  ta.style.width = (b.w + op.size) * s + 'px';
+  ta.style.height = b.h * s + 'px';
+}
+els.textEdit.addEventListener('input', sizeTextEditor);
+els.textEdit.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); commitTextEditor(); }
+  e.stopPropagation();
+});
+els.textEdit.addEventListener('blur', () => setTimeout(commitTextEditor, 0));
+
+function hideTextEditor() { els.textEdit.style.display = 'none'; }
+
+function commitTextEditor() {
+  if (!state.editing) return;
+  const id = state.editing; state.editing = null;
+  hideTextEditor();
+  const [ops, i] = findSession(id);
+  if (i < 0) { renderInk(); return; }
+  const text = els.textEdit.value.replace(/\s+$/, '');
+  if (editIsNew) {
+    const temp = ops.splice(i, 1)[0];               // re-added below as an undoable action
+    if (text) doAction({ kind: 'add', page: state.pageNo, op: { ...temp, text } });
+    else renderInk();
+  } else if (!text) {
+    doAction({ kind: 'remove', page: state.pageNo, op: editBefore, index: i });
+  } else if (text !== editBefore.text) {
+    doAction({ kind: 'update', page: state.pageNo, id, before: editBefore, after: { ...editBefore, text } });
+  } else renderInk();
+  if (text && state.tool === 'text') select(id);
+  updateUI();
+}
+function select(id) { state.selected = id; positionSelection(); }
+function deselect() { state.selected = null; positionSelection(); }
+
+function positionSelection() {
+  const [ops, i] = state.selected ? findSession(state.selected) : [null, -1];
+  if (i < 0) { els.selBox.style.display = 'none'; els.selBar.style.display = 'none'; if (state.selected) state.selected = null; return; }
+  const b = textBounds(ops[i]), s = cssScale(), pad = 4;
+  Object.assign(els.selBox.style, { display: 'block', left: (b.x * s - pad) + 'px', top: (b.y * s - pad) + 'px',
+                                    width: (b.w * s + pad * 2) + 'px', height: (b.h * s + pad * 2) + 'px' });
+  const below = (b.y + b.h) * s + 14;
+  const top = below + 48 > els.page.clientHeight ? b.y * s - 56 : below;
+  Object.assign(els.selBar.style, { display: 'flex', left: Math.max(0, b.x * s - pad) + 'px', top: top + 'px' });
+}
+
+function updateSelected(change) {
+  const [ops, i] = findSession(state.selected);
+  if (i < 0) return;
+  const before = clone(ops[i]), after = { ...before, ...change };
+  doAction({ kind: 'update', page: state.pageNo, id: before.id, before, after });
+}
+$('txt-smaller').onclick = () => { const [o, i] = findSession(state.selected); if (i >= 0) updateSelected({ size: Math.max(TEXT_MIN, Math.round(o[i].size / 1.2)) }); };
+$('txt-larger').onclick = () => { const [o, i] = findSession(state.selected); if (i >= 0) updateSelected({ size: Math.min(TEXT_MAX, Math.round(o[i].size * 1.2)) }); };
+$('txt-edit').onclick = () => { const [o, i] = findSession(state.selected); if (i >= 0) openTextEditor(o[i], false); };
+$('txt-delete').onclick = deleteSelected;
+function deleteSelected() {
+  const [ops, i] = findSession(state.selected);
+  if (i < 0) return;
+  doAction({ kind: 'remove', page: state.pageNo, op: clone(ops[i]), index: i });
+  deselect();
+}
+
+// drag the box to move; drag the corner to resize
+let boxDrag = null, lastBoxTap = 0;
+els.selBox.addEventListener('pointerdown', (e) => {
+  const [ops, i] = findSession(state.selected);
+  if (i < 0) return;
+  e.stopPropagation(); e.preventDefault();
+  try { els.selBox.setPointerCapture(e.pointerId); } catch (err) {}
+  boxDrag = { resize: e.target.classList.contains('handle'), startX: e.clientX, startY: e.clientY, before: clone(ops[i]),
+              h: textBounds(ops[i]).h, moved: false, t: performance.now() };
+});
+els.selBox.addEventListener('pointermove', (e) => {
+  if (!boxDrag) return;
+  const [ops, i] = findSession(state.selected);
+  if (i < 0) return;
+  const s = cssScale(), dx = (e.clientX - boxDrag.startX) / s, dy = (e.clientY - boxDrag.startY) / s;
+  if (Math.abs(dx) + Math.abs(dy) > 1) boxDrag.moved = true;
+  if (boxDrag.resize) {
+    const scale = Math.max(0.2, (boxDrag.h + dy) / boxDrag.h);
+    ops[i].size = Math.min(TEXT_MAX, Math.max(TEXT_MIN, Math.round(boxDrag.before.size * scale * 10) / 10));
+  } else { ops[i].x = boxDrag.before.x + dx; ops[i].y = boxDrag.before.y + dy; }
+  renderInk(); positionSelection();
+});
+els.selBox.addEventListener('pointerup', () => {
+  if (!boxDrag) return;
+  const [ops, i] = findSession(state.selected);
+  const drag = boxDrag; boxDrag = null;
+  if (i < 0) return;
+  if (drag.moved) {
+    const after = clone(ops[i]); ops[i] = clone(drag.before);
+    doAction({ kind: 'update', page: state.pageNo, id: after.id, before: drag.before, after });
+  } else {
+    const now = performance.now();                  // double-tap / double-click edits the text
+    if (now - lastBoxTap < 400) { lastBoxTap = 0; openTextEditor(ops[i], false); }
+    else lastBoxTap = now;
+  }
+});
+
+/* ---------- save / clear / restore ---------- */
+async function save() {
+  commitTextEditor();
+  if (!isDirty() || !state.file) return;
+  els.save.disabled = true;
+  const add = {}, remove = [];
+  for (const [p, ops] of Object.entries(state.session)) if (ops.length) add[p] = ops;
+  for (const ids of Object.values(state.erased)) remove.push(...ids);
+  try {
+    const d = await postJson(API.post(''), { ...annotationTarget(), add, remove, ...(state.music || {}) });
+    state.saved = d.pages || {};
+    resetSession(); renderInk();
+    toast('Saved.');
+    annotationPieceInList(Object.values(state.saved).some(o => o.length));
+    if (PHONE && !state.phoneSavedShown) { state.phoneSavedShown = true; $('phone-saved').showModal(); }
+  } catch (e) {
+    toast(PHONE && e.message && !/^\d+$/.test(e.message) ? e.message : 'Could not save - please try again. Your annotations are still here.', true);
+  }
+  updateUI();
+}
+
+// keep the ✎ in the piece list in step with what's saved
+function annotationPieceInList(hasAnnotations) {
+  if (PHONE) return;
+  const o = [...els.piece.options].find(x => x.value === state.file);
+  if (o) o.textContent = state.file.replace(/\.pdf$/i, '') + (hasAnnotations ? '  ✎' : '');
+}
+
+async function clearAll() {
+  closeMenu();
+  if (!confirm('Remove ALL your annotations from this piece, saved and unsaved?\n\nYou can bring them back with "Restore cleared annotations" until the next time you clear.')) return;
+  try {
+    await postJson(API.post('clear'), annotationTarget());
+    state.saved = {}; state.canRestore = true; resetSession(); renderInk();
+    annotationPieceInList(false);
+    toast('Annotations cleared.');
+  } catch (e) { toast('Could not clear your annotations - please try again.', true); }
+  updateUI();
+}
+
+async function restoreCleared() {
+  closeMenu();
+  try {
+    const d = await postJson(API.post('restore'), annotationTarget());
+    state.saved = d.pages || {}; state.canRestore = false; renderInk();
+    annotationPieceInList(Object.values(state.saved).some(o => o.length));
+    toast('Cleared annotations restored.');
+  } catch (e) { toast('Could not restore - please try again.', true); }
+  updateUI();
+}
+
+/* ---------- menu, buttons, keyboard ---------- */
+function closeMenu() { els.menu.classList.remove('open'); els.menuBtn.setAttribute('aria-expanded', 'false'); }
+els.menuBtn.onclick = (e) => { e.stopPropagation(); const open = !els.menu.classList.contains('open'); els.menu.classList.toggle('open', open); els.menuBtn.setAttribute('aria-expanded', String(open)); };
+document.addEventListener('click', (e) => { if (!els.menu.contains(e.target)) closeMenu(); });
+els.clear.onclick = clearAll;
+els.restore.onclick = restoreCleared;
+const showShortcuts = () => { closeMenu(); $('shortcuts').showModal(); };
+$('shortcuts-btn').onclick = showShortcuts;
+$('shortcuts-link').onclick = showShortcuts;
+$('shortcuts-close').onclick = () => $('shortcuts').close();
+els.save.onclick = save;
+els.undo.onclick = undo;
+els.redo.onclick = redo;
+document.querySelectorAll('.tool[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+document.querySelectorAll('.size').forEach(b => b.onclick = () => setPenWidth(Number(b.dataset.size)));
+
+window.addEventListener('keydown', (e) => {
+  if (e.target === els.textEdit || $('shortcuts').open) return;
+  if (e.target.tagName === 'SELECT' && !(e.ctrlKey || e.metaKey)) return;
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
+  else if (mod && k === 's') { e.preventDefault(); save(); }
+  else if (mod) return;
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && state.selected) { e.preventDefault(); deleteSelected(); }
+  else if (e.key === 'Escape') { deselect(); closeMenu(); }
+  else if (e.key === 'PageDown' && state.pageNo < state.numPages) { e.preventDefault(); showPage(state.pageNo + 1); }
+  else if (e.key === 'PageUp' && state.pageNo > 1) { e.preventDefault(); showPage(state.pageNo - 1); }
+  else if ({ p: 'pen', l: 'line', a: 'arrow', t: 'text', e: 'erase' }[k]) setTool({ p: 'pen', l: 'line', a: 'arrow', t: 'text', e: 'erase' }[k]);
+  else if (['1', '2', '3'].includes(e.key)) setPenWidth([1.5, 3, 5][Number(e.key) - 1]);
+});
+
+window.addEventListener('beforeunload', (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+let resizeTimer = null;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (state.pdf) fitToScreen(); }, 150); });
+
+function showEmpty(text) {
+  els.page.style.display = 'none'; els.pages.style.display = 'none';
+  els.empty.textContent = text; els.empty.style.display = 'flex';
+}
+
+/* ---------- the ensemble, chosen after the name: only ensembles the name has parts in ---------- */
+const ENS_ID = {{ view.id|tojson }};
+const ensSel = $('ens-select');
+function goToEnsemble(id) {
+  location.href = `{{ url_for('switch_ensemble') }}?from=annotations_page&to=${encode(id)}&player=${encode(state.player || '')}`;
+}
+// -> true when this page's ensemble is right for the name (or there's no name yet)
+async function checkEnsemble() {
+  if (!ensSel) return true;
+  [...ensSel.options].forEach(o => { o.disabled = false; o.textContent = o.textContent.replace(/ \(no parts\)$/, ''); });
+  if (!state.player) return true;
+  let ids = null;
+  try {
+    const d = await (await fetch(`{{ url_for('annotate_ensembles') }}?player=${encode(state.player)}`)).json();
+    ids = d.ensembles || [];
+  } catch (e) { return true; }
+  [...ensSel.options].forEach(o => { if (!ids.includes(o.value)) o.textContent += ' (no parts)'; });
+  if (ids.includes(ENS_ID)) return true;
+  if (ids.length === 1) { goToEnsemble(ids[0]); return false; }
+  els.part.disabled = true; els.piece.disabled = true;
+  showEmpty(ids.length ? `${state.player} doesn't have any parts in this ensemble. Try another ensemble above.`
+                       : `${state.player} has no parts in any ensemble yet. The ensemble's lead sets up each person's parts (Manage music → Parts & players).`);
+  return false;
+}
+if (ensSel) ensSel.addEventListener('change', () => {
+  if (ensSel.value === ENS_ID) return;
+  if (!confirmDiscard()) { ensSel.value = ENS_ID; return; }
+  goToEnsemble(ensSel.value);
+});
+
+if (!PHONE) {
+els.player.addEventListener('change', async () => {
+  if (!confirmDiscard()) { els.player.value = state.player; return; }
+  resetSession();
+  state.player = els.player.value;
+  try { localStorage.setItem('editorPlayer', state.player); } catch (e) {}
+  if (!(await checkEnsemble())) { updateUI(); return; }
+  els.part.disabled = !state.player;
+  if (els.part.options[0]) els.part.options[0].textContent = state.player ? 'Choose a part…' : 'Choose your name first';
+  if (!state.player) { state.file = ''; state.pdf = null; showEmpty('Choose your name, a part and a piece to start annotating.'); updateUI(); return; }
+  if (state.num) {
+    const file = state.file;
+    await loadPieces(state.num);
+    if (file) { els.piece.value = file; openPiece(state.num, file); }
+  }
+  updateUI();
+});
+els.part.addEventListener('change', async () => {
+  if (!confirmDiscard()) { els.part.value = state.num; return; }
+  resetSession();
+  state.num = els.part.value; state.file = ''; state.pdf = null; state.saved = {};
+  showEmpty('Choose a piece to start annotating.');
+  if (state.num) await loadPieces(state.num);
+  else { els.piece.innerHTML = '<option value="">Choose a part first</option>'; els.piece.disabled = true; }
+  updateUI();
+});
+els.piece.addEventListener('change', () => {
+  if (!els.piece.value) return;
+  if (!confirmDiscard()) { els.piece.value = state.file; return; }
+  openPiece(els.part.value, els.piece.value);
+});
+}
+
+/* ---------- start ---------- */
+(async function init() {
+  setTool('pen'); setPenWidth(3);
+  updateUI();
+  if (PHONE) {
+    state.player = PHONE.player;
+    $('phone-until').textContent = new Date(PHONE.expires * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    $('phone-start-ok').onclick = () => $('phone-start').close();
+    $('phone-saved-ok').onclick = () => $('phone-saved').close();
+    $('phone-start').showModal();
+    openPiece(PHONE.num, PHONE.file);
+    return;
+  }
+  await loadPlayers();
+  let remembered = '';
+  try { remembered = localStorage.getItem('editorPlayer') || ''; } catch (e) {}
+  const want = INITIAL.player || remembered;
+  if (want && [...els.player.options].some(o => o.value === want)) { els.player.value = want; state.player = want; }
+  await loadParts();
+  if (!state.player) return;
+  if (!(await checkEnsemble())) return;
+  const num = INITIAL.num && INITIAL.num !== 'none' ? INITIAL.num : '';
+  if (num && [...els.part.options].some(o => o.value === num)) {
+    els.part.value = num; state.num = num;
+    await loadPieces(num);
+    const file = INITIAL.file && INITIAL.file !== 'none' ? INITIAL.file : '';
+    if (file && [...els.piece.options].some(o => o.value === file)) { els.piece.value = file; openPiece(num, file); }
+    else showEmpty('Choose a piece to start annotating.');
+  } else showEmpty('Choose a part and a piece to start annotating.');
+})();
+</script>
+</body>
+</html>

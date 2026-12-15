@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Leads{% endblock %}
+{% block content %}
+<h1>Ensemble leads</h1>
+<p class="lead">Each lead has their own username and password and looks after their own ensembles: the music library, settings, filters, setlists and storage. Leads can add more ensembles themselves.</p>
+
+{% if shown %}
+<div class="note" role="status">
+  {% if shown.kind == 'lead' %}
+    <p><b>Invite link for a new lead</b> (works once, until {{ shown.until }}). Copy it into a message to them: it's shown only now.</p>
+  {% else %}
+    <p><b>Password link for {{ shown.user }}</b> (works once, until {{ shown.until }}). Copy it into a message to them: it's shown only now.</p>
+  {% endif %}
+  <div class="actions">
+    <input type="text" readonly value="{{ shown.url }}" id="shown-link" aria-label="The link" class="grow">
+    <button type="button" class="quiet small" id="copy-link">Copy</button>
+  </div>
+</div>
+{% endif %}
+
+<form method="post" class="actions">
+  <input type="hidden" name="action" value="invite">
+  <button type="submit">Make an invite link for a new lead</button>
+  <span class="hint">The lead opens it, chooses a username and password, names their ensemble and connects their Dropbox. Single use; works for {{ hours }} hours.</span>
+</form>
+
+<h2>Lead accounts</h2>
+<ul class="rows">
+  {% for l in leads %}
+  <li>
+    <div>
+      <b>{{ l.username }}</b>
+      <div class="small">{% for e in ens_by_lead.get(l.key, []) %}<a href="{{ url_for('manage_home', ens_id=e.id) }}">{{ e.label }}</a>{% if not e.connected %} <span class="tag warn">not connected</span>{% endif %}{% if not loop.last %}, {% endif %}{% else %}<span class="muted">No ensembles</span>{% endfor %}</div>
+      <div class="muted small">Since {{ l.created }} · last logged in {{ l.last_login or 'never' }}</div>
+    </div>
+    <span class="row-actions">
+      <form method="post" class="inline"><input type="hidden" name="action" value="reset"><input type="hidden" name="user" value="{{ l.key }}">
+        <button class="quiet small" type="submit">Make a password link</button></form>
+      <details class="fix">
+        <summary class="button quiet small danger-text">Remove…</summary>
+        <form method="post" class="fix-options">
+          <input type="hidden" name="action" value="remove"><input type="hidden" name="user" value="{{ l.key }}">
+          <p class="small">Removes the account only.{% if ens_by_lead.get(l.key) %} Its ensembles stay on the site and you look after them.{% endif %} Type <code>remove</code> to confirm.</p>
+          <div class="field"><input name="confirm" type="text" autocomplete="off" aria-label="Type remove to confirm"></div>
+          <button class="danger small" type="submit">Remove {{ l.username }}</button>
+        </form>
+      </details>
+    </span>
+  </li>
+  {% else %}
+  <li class="empty">No lead accounts yet.</li>
+  {% endfor %}
+</ul>
+
+{% if ens_by_lead.get('') %}
+<h2>Ensembles you look after</h2>
+<p class="small">These have no lead account (added by the admin, or their lead's account was removed).</p>
+<ul class="rows">
+  {% for e in ens_by_lead[''] %}<li><a class="title" href="{{ url_for('manage_home', ens_id=e.id) }}">{{ e.label }}</a></li>{% endfor %}
+</ul>
+{% endif %}
+
+{% if links %}
+<h2>Links not used yet</h2>
+<ul class="rows">
+  {% for l in links %}
+  <li>
+    <div>{{ 'Invite for a new lead' if l.kind == 'lead' else 'Password link for ' ~ l.who }}
+      <div class="muted small">Made {{ l.made }} · works until {{ l.until }}</div></div>
+    <span class="row-actions"><form method="post" class="inline"><input type="hidden" name="action" value="cancel"><input type="hidden" name="link" value="{{ l.id }}">
+      <button class="quiet small" type="submit">Cancel it</button></form></span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var b = document.getElementById("copy-link"), box = document.getElementById("shown-link");
+  if (!b) return;
+  box.addEventListener("focus", function () { box.select(); });
+  b.addEventListener("click", function () {
+    box.select();
+    var done = function () { b.textContent = "Copied"; };
+    if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, function () { document.execCommand("copy"); done(); });
+    else { document.execCommand("copy"); done(); }
+  });
+})();
+</script>
+{% endblock %}
