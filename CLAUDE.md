@@ -97,4 +97,12 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **16 Dec 2026:** security tidy after an outside review: website logins last 24 hours from login
+  (`LOGIN_SECONDS`, `session["at"]`; older sessions without a time log in again); POSTs whose Origin/Referer is another
+  site are refused (`same_site_only`; devices send neither); `nosniff`, `X-Frame-Options: SAMEORIGIN`,
+  `Referrer-Policy`, HSTS off local mode; `MAX_CONTENT_LENGTH` 110 MB; Read the Dropbox folder again is lead/admin
+  only; `FLASK_DEBUG=1` instead of `debug=True`; site-wide lockout 50 → 100. README: "Who can see and change what"
+  (the shared-password trust model, logging everyone out with `FLASK_SECRET_KEY`, keeping the accounts safe).
+  Not done on purpose: a CSP (CDN scripts and inline scripts), forced password hashes (a new site needs one plain
+  login), per-player logins for annotations (the trust model), pinning Pillow (it would stop getting fixes).
 - **Dec 2026:** this repository started as a fresh copy of the private one, public, with the Update now button.

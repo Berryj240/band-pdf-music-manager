@@ -3,7 +3,9 @@
 Per address: after MAX_TRIES wrong passwords within WINDOW seconds, that address is
 refused for LOCK seconds. Across all addresses: after SITE_MAX wrong passwords within
 WINDOW, every password check is refused for SITE_LOCK seconds (someone guessing from
-many addresses at once). Memory only: a restart forgets it, which is fine.
+many addresses at once). While that lasts only new logins and device sign-ins wait: anyone
+already logged in, and every device already signed in, carries on. Memory only: a restart
+forgets it, which is fine.
 """
 
 import threading
@@ -12,7 +14,7 @@ import time
 MAX_TRIES = 5
 WINDOW = 15 * 60
 LOCK = 15 * 60
-SITE_MAX = 50
+SITE_MAX = 100       # a band's own members don't get near this; someone guessing from many addresses does
 SITE_LOCK = 10 * 60
 
 _lock = threading.Lock()

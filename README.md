@@ -426,6 +426,43 @@ and archive setlists, for a few weeks or until stopped (a librarian's Kobo). It 
 plugins each Kobo has, and, after a player or folder is renamed, which Kobos haven't synced since (the
 website still accepts the old name from them for up to 30 days).
 
+## Who can see and change what
+
+The site is built for a band that trusts its members. Before you put music on it, know where the
+lines are:
+
+- **The band password is shared, so everyone with it is equal.** A band member can see every setlist
+  and download parts of every ensemble's music, make setlists, and look at, add to or clear **any
+  player's annotations**: the website and devices ask "Who are you?" but can't check the answer.
+  That's on purpose (deps, and Kobos shared between players), and cleared annotations can be put back.
+  Don't use annotations for anything private.
+- **Ensemble leads** have their own username and password and manage only their own ensembles' music,
+  parts and settings. **The admin** manages everything, including leads, devices and the names list.
+- **Devices** (Kobos and Web Readers) sign in once and get their own key, so the band password isn't
+  stored on them. Lose a device? Remove it on **Site admin → Devices** and its key stops working.
+- **A website login lasts a day** from when it was made, then the password is asked for again (it
+  also helps people remember it). Kobos and Web Readers aren't affected: they stay signed in with their
+  own keys. Changing a password doesn't end logins already made; to log everyone out of the website at
+  once (a lost laptop, someone who has left), set a new `FLASK_SECRET_KEY` in Render (**Generate**).
+
+### Keeping the site safe
+
+Most of the risk is in the accounts around the site, not the site itself:
+
+- **Turn on two-step sign-in** for the library email, Render and every library Dropbox account.
+  Whoever gets into Render or the library Dropbox can read the music and act as the site.
+- **Render's Environment page holds the keys.** Store the two passwords as hashes (above), never
+  share a screenshot of that page or of the **Logs**, and never paste either into an issue here.
+  If one is seen by someone it shouldn't be, change it: new passwords, or **Generate** a new
+  `FLASK_SECRET_KEY`. (Never change `TOKEN_KEY`: it would disconnect every Dropbox.)
+- **Updates come from this repository.** With `DEPLOY_HOOK_URL` set, the site installs the newest
+  version of the `stable` branch by itself each night. To choose when to update instead, take
+  `DEPLOY_HOOK_URL` out: the site then stays on the version it has until you redeploy it in Render.
+- The site itself: five wrong passwords from one address wait 15 minutes, and 100 across the site make
+  every new login wait 10 minutes (anyone already logged in carries on); logins only travel over
+  HTTPS; forms sent from other websites are refused, and other websites can't show these pages inside
+  their own; uploads are limited to 110 MB, and logos to ordinary picture types.
+
 ## Handing over to the next librarian
 
 - Give them the logins for the shared accounts: the library email, Render, UptimeRobot, the
@@ -437,11 +474,15 @@ website still accepts the old name from them for up to 30 days).
 - Check each shared account's recovery email and phone point at things the library controls.
 - Sign in to each shared account now and then: free accounts that go unused for a long time can
   be closed.
+- If the old librarian should no longer have access, change the passwords of the shared accounts
+  (and their two-step sign-in), the admin and band passwords, and **Generate** a new
+  `FLASK_SECRET_KEY` so nobody stays logged in to the website.
 
 ## Trying it without Dropbox
 
 To try it on a computer without Dropbox, set `BMM_LOCAL_DROPBOX` to an empty folder (plus the
-passwords and keys above) and run `flask --app app run`. Never set it on the real site.
+passwords and keys above) and run `flask --app app run` (add `FLASK_DEBUG=1` to see errors in the
+browser while trying it). Never set either on the real site.
 
 ## Credits
 

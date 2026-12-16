@@ -11,11 +11,12 @@ import hashlib
 import hmac
 import io
 import json
+import os
 import re
 import secrets as pysecrets
 import threading
 import time
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 from flask import (Flask, abort, flash, jsonify, make_response, redirect, render_template, request, send_file,
                    session, url_for)
@@ -36,11 +37,17 @@ from bmm.annotations import Annotations, AnnotationsError
 from bmm.storage import NotFound, StoreError
 
 app = Flask(__name__)
+# A website login lasts a day from when it was made, however much it's used (John, 16 Dec: logging in often helps
+# people remember the password, and a lost laptop or someone who has left is logged out within a day). Devices use
+# their own keys and aren't affected.
+LOGIN_SECONDS = 24 * 60 * 60
 # The host's proxy adds the visitor's address (X-Forwarded-For): needed for the login lockout.
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.secret_key = config.secret_key or pysecrets.token_hex(16)
 app.config.update(SESSION_COOKIE_SECURE=not site.local_mode(), SESSION_COOKIE_SAMESITE="Lax",
-                  PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 90)
+                  PERMANENT_SESSION_LIFETIME=LOGIN_SECONDS,
+                  # the biggest upload is one piece sent through the website (bmm.library.MAX_UPLOAD, 100 MB)
+                  MAX_CONTENT_LENGTH=110 * 1024 * 1024)
 
 PUBLIC = {"login", "static", "lead_signup", "reset_password", "dropbox_callback", "health", "privacy_page", "kobo_register",
           "kobo_api", "kobo_plugins", "kobo_band_settings", "local_file", "local_upload",
@@ -223,6 +230,33 @@ def manager_only(fn):
 
 
 @app.before_request
+def same_site_only():
+    """A form or request that changes something must come from this site's own pages. Browsers say where a
+    request came from (Origin, else Referer); one from another website is refused, so a page elsewhere can't
+    act for someone logged in here. Devices and other servers send neither, and use keys, not the login."""
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return None
+    came_from = request.headers.get("Origin") or request.headers.get("Referer")
+    if not came_from:
+        return None
+    host = "" if came_from == "null" else urlparse(came_from).netloc   # "null": a sandboxed or hidden page
+    if host.lower() != request.host.lower():
+        abort(403)
+    return None
+
+
+@app.after_request
+def safety_headers(resp):
+    """Browsers mustn't guess a file's type, and other websites mustn't show these pages inside theirs."""
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    resp.headers.setdefault("Referrer-Policy", "same-origin")
+    if not site.local_mode():
+        resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    return resp
+
+
+@app.before_request
 def nightly_update():
     """(12 Dec) Other bands' sites update themselves once a night (bmm/selfupdate.py)."""
     from bmm import selfupdate
@@ -238,6 +272,12 @@ def need_login():
     if request.endpoint in PUBLIC or request.endpoint is None:
         return None
     if session.get("role") not in ROLES:
+        return redirect(url_for("login", next=request.full_path))
+    at = session.get("at")
+    if not isinstance(at, int) or time.time() - at > LOGIN_SECONDS:
+        # a day since logging in (or a login from before logins had a time): log in again
+        session.clear()
+        flash("Please log in again: logins last a day.")
         return redirect(url_for("login", next=request.full_path))
     if session.get("role") == "lead" and not accounts.get(session.get("lead", "")):
         # the account was removed by the admin
@@ -326,6 +366,7 @@ def login():
             lockout.succeeded(address)
             session.clear()
             session.permanent = True
+            session["at"] = int(time.time())
             session["role"] = role
             if lead:
                 session["lead"] = lead
@@ -967,6 +1008,7 @@ def ensemble_workbook_download(ens_id):
 
 
 @app.route("/ensembles/<ens_id>/refresh", methods=["POST"])
+@manager_only
 def ensemble_refresh(ens_id):
     ens = site.get_ensemble(ens_id) or abort(404)
     for _n, store in site.storages(ens):
@@ -2113,6 +2155,7 @@ def lead_signup(token):
             ens = site.add_ensemble(form["label"], lead=key)
             session.clear()
             session.permanent = True
+            session["at"] = int(time.time())
             session.update(role="lead", lead=key, lead_name=form["username"])
             accounts.logged_in(key)
             return _connect(ens)
@@ -2709,4 +2752,5 @@ def reader_icon(size):
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # for trying it on a computer only (the real site runs under gunicorn); FLASK_DEBUG=1 for Flask's debugger
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
