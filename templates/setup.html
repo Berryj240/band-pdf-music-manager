@@ -77,10 +77,16 @@ Add them in the host's environment settings, then redeploy.</div>
   <p>This site can't see what's waiting right now{% if waiting and waiting.why %} ({{ waiting.why }}){% endif %},
   but Update now still gets the newest version.</p>
 {% endif %}
+{% if upd.updating %}
+<div class="actions"><button type="button" disabled>Updating…</button></div>
+<p>An update is on its way: the site will be away for a minute or two. Reload this page after that. If it still
+shows the same version after about 5 minutes, look at <b>Events</b> in Render to see whether the update failed.</p>
+{% else %}
 <form method="post" action="{{ url_for('setup_update_now') }}"
       onsubmit="return confirm('The site will be away for a minute or two while it updates. Update now?')">
   <div class="actions"><button type="submit">Update now</button></div>
 </form>
+{% endif %}
 <div class="note">Between 2am and 5am the site also checks for a newer version by itself and, if there is one,
 updates (it's away for a few minutes). It only checks while it's awake, so keep UptimeRobot pinging it.
 {% if upd.checked %}<br>Last: {{ upd.checked }}: {{ upd.result }}{% endif %}</div>

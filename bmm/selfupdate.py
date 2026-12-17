@@ -38,9 +38,11 @@ COMPARE = "https://api.github.com/repos/{repo}/compare/{base}...{branch}"
 TIMEOUT = 20
 WAITING_SECONDS = 600    # what's waiting is asked of GitHub at most every 10 minutes
 SHOW = 8                 # changes listed on the Setup page
+UPDATING_SECONDS = 300   # after an update is asked for, Update now waits this long (a new version restarts
+                         # the site, which clears it; a deploy that failed leaves the old site running)
 
 _lock = threading.Lock()
-_state = {"day": None, "when": None, "result": "", "latest": None, "asked_for": None}
+_state = {"day": None, "when": None, "result": "", "latest": None, "asked_for": None, "asked_at": None}
 _waiting = {"at": 0, "key": None, "value": None}
 
 
@@ -166,6 +168,7 @@ def check():
             else:
                 _deploy()
                 _state["asked_for"] = sha
+                _state["asked_at"] = time.time()
                 result = f"Updating to {sha[:7]} (the site restarts in a few minutes)."
     except Exception as e:  # GitHub or Render not answering: try again tomorrow night
         result = f"Couldn't check: {why(e)}."
@@ -226,16 +229,25 @@ def update_now():
     """The admin's Update now button: redeploy straight away, whatever GitHub says. Returns a message."""
     if not hook():
         return "Updates aren't set up on this site yet (see below)."
+    if updating():
+        return "An update is already on its way: reload this page in a few minutes."
     try:
         _deploy()
     except Exception as e:
         return f"Render didn't take the request ({type(e).__name__}). Try again in a minute, or deploy from Render."
     with _lock:
-        _state.update(when=_now().strftime("%d %b %Y %H:%M"), result="Update asked for by the admin.")
+        _state.update(when=_now().strftime("%d %b %Y %H:%M"), result="Update asked for by the admin.",
+                      asked_at=time.time())
         _waiting.update(at=0)
     print("--- self-update: Update now pressed ---", flush=True)
     return ("Updating: the site is getting the newest version and will be away for a minute or two. "
             "Reload this page after that.")
+
+
+def updating():
+    """True while an update asked for in the last 5 minutes is on its way (Update now is greyed out)."""
+    at = _state.get("asked_at")
+    return bool(at) and time.time() - at < UPDATING_SECONDS
 
 
 def status():
@@ -244,4 +256,4 @@ def status():
     with _lock:
         s = dict(_state)
     return {"on": bool(hook()), "repo": repo, "branch": br, "commit": commit[:7],
-            "checked": s["when"], "result": s["result"]}
+            "checked": s["when"], "result": s["result"], "updating": updating()}

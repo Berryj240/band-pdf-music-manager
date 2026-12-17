@@ -97,6 +97,9 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **17 Dec 2026:** Update now greys out ("Updating…") for 5 minutes after it's pressed or the nightly check deploys
+  (`selfupdate.updating`, `UPDATING_SECONDS`); a second press meanwhile doesn't call the hook. The new version's restart
+  clears it; a failed deploy frees the button after 5 minutes. Tested with the test client (7 checks).
 - **17 Dec 2026:** updates read GitHub's public commits feed (`selfupdate.feed`, `…/commits/<branch>.atom`, newest 20)
   before the API (John's site on Render couldn't see what was waiting: the API's 60 questions an hour per address are
   shared by Render's free sites); Setup says why when neither answers (`why`), "More than N" when the running commit
