@@ -8,7 +8,7 @@ which does the installing in the browser).
 | KOReader | GitHub release named in `kobo_setup.json` (`koreader`) | try a new release on a Kobo, change the line |
 | Menu (NickelMenu) | GitHub, `latest` or a tag such as `v0.6.0` (`nickelmenu`) | nothing to do |
 | KOReader "book" (KFMon) | the zip in this folder (`kfmon_zip`) | replace the zip, update the line |
-| Plugins | `../kobo-plugins/` (released), plus plugins only in `../kobo-plugins-beta/` so far | release as usual |
+| Plugins | `../kobo-plugins/` | change the plugin there and bump its version |
 | KOReader settings | `koreader/`, laid out like KOReader's folder | edit the files |
 | Settings for playing music | `band_settings.json` (touch settings, the simple settings such as landscape, sleep and power off, the status bar) | edit the file: Set up a Kobo and Band Updater's **Restore band taps, gestures, sleep and view settings…** (`GET /api/kobo/band-settings`) both read it |
 

@@ -62,7 +62,7 @@ Add them in the host's environment settings, then redeploy.</div>
 <h2 id="updates">Updates</h2>
 {% if upd.commit %}
 <p>This site runs <code>{{ upd.commit }}</code> of the <b>{{ upd.branch }}</b> branch{% if upd.repo %} of {{ upd.repo }}{% endif %}.
-{% if not betas %}Kobos get released plugins only (no test versions).{% endif %}</p>
+Devices get the plugins that come with this version.</p>
 {% endif %}
 {% if upd.on %}
 {% if waiting and waiting.known %}

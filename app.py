@@ -534,10 +534,9 @@ def _setup_page(names_typed=None, made_hash=None):
         except NotFound:
             pass
     from bmm import selfupdate
-    from bmm import plugins as Plugins
     return render_template("setup.html", info=info, return_address=return_address(),
                            yt=youtube.status(), yt_return=youtube_return_address(), yt_site=_site_parts(),
-                           upd=selfupdate.status(), betas=Plugins.betas_on(),
+                           upd=selfupdate.status(),
                            waiting=selfupdate.waiting() if selfupdate.hook() else None,
                            passwords=config.password_states(), made_hash=made_hash)
 
@@ -1743,18 +1742,18 @@ def kobo_plugins(what):
     """Band Updater: the plugin manifest, and single plugin files (this Kobo's key needed)."""
     from bmm import bandplugins
     rec = kobo.check(request.headers.get("X-Kobo-Key", ""))
-    channel = request.args.get("channel", "stable")
+    # every device gets the plugins on this site's branch; older Band Updaters may still ask for "beta"
     if what == "manifest":
         # Band Updater 1.3.0+ says which band plugins it has (shown on the Kobos page)
         if "have" in request.args:
             try:
-                kobo.note_plugins(rec, kobo.parse_have(request.args.get("have", "")), channel)
+                kobo.note_plugins(rec, kobo.parse_have(request.args.get("have", "")))
             except Exception as e:  # never stop an update check over the Kobos list
                 app.logger.warning("couldn't note a Kobo's plugins: %s", e)
         # the band's choices (Site admin → Plugins) on top of what's in the repo
-        return jsonify(status="success", **bandplugins.kobo_manifest(channel))
+        return jsonify(status="success", **bandplugins.kobo_manifest())
     if what == "file":
-        path = bandplugins.kobo_file_path(request.args.get("folder", ""), request.args.get("path", ""), channel)
+        path = bandplugins.kobo_file_path(request.args.get("folder", ""), request.args.get("path", ""))
         if not path:
             abort(404)
         resp = send_file(path, mimetype="application/octet-stream", max_age=0)
@@ -2259,16 +2258,15 @@ def kobos_page():
     rows = sorted(kobo.load(), key=lambda k: k.get("last_seen", ""), reverse=True)
     # what each Kobo has (Band Updater 1.3.0+ reports it), against what the band offers now
     names = {p["folder"]: p.get("fullname") or p["name"] for p in bandplugins.catalogue_entries()}
-    lists = {ch: bandplugins.kobo_manifest(ch) for ch in ("stable", "beta")}
-    offered = {ch: {p["folder"]: p["version"] for p in m["plugins"]} for ch, m in lists.items()}
+    offer = bandplugins.kobo_manifest()
+    now = {p["folder"]: p["version"] for p in offer["plugins"]}
     for k in rows:
         have = k.get("plugins")
         if isinstance(have, dict):
-            now = offered[k.get("channel") or "stable"]
             k["plugin_rows"] = [{
                 "name": names.get(f, f[:-len(".koplugin")]), "version": v,
                 "newer": now.get(f) if f in now and Plugins.version_key(now[f]) > Plugins.version_key(v) else None,
-                "going": f not in now and f in lists[k.get("channel") or "stable"]["remove"],
+                "going": f not in now and f in offer["remove"],
             } for f, v in sorted(have.items(), key=lambda kv: names.get(kv[0], kv[0]).lower())]
     for k in rows:
         k["code"] = kobo.code(k.get("id"))

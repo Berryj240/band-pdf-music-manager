@@ -130,18 +130,18 @@ def parse_have(text):
     return out
 
 
-def note_plugins(kobo, have, channel):
-    """Keep which band plugins a Kobo has (and whether it's on beta), for the Kobos page. Written only
-    when something changed, so a Kobo checking for updates doesn't rewrite the file every time."""
-    channel = "beta" if channel == "beta" else "stable"
-    if kobo.get("plugins") == have and kobo.get("channel") == channel:
+def note_plugins(kobo, have, channel=None):
+    """Keep which band plugins a Kobo has, for the Devices page. Written only when something changed,
+    so a Kobo checking for updates doesn't rewrite the file every time. (`channel` is ignored: there
+    are no test versions since 17 Dec; an old record's "channel" is dropped.)"""
+    if kobo.get("plugins") == have and "channel" not in kobo:
         return
     with _lock:
         kobos = load()
         for k in kobos:
             if k["id"] == kobo["id"]:
                 k["plugins"] = have
-                k["channel"] = channel
+                k.pop("channel", None)
                 k["plugins_at"] = _now()
         _save(kobos)
 

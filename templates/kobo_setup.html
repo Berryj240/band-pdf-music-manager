@@ -1086,7 +1086,7 @@ Kobo removes everything.</p>
 
     // plugins
     (info.plugins || []).forEach(function (p) {
-      var have = sc.plugins[p.folder], name = (p.fullname || p.name) + (p.beta ? " (test version)" : "");
+      var have = sc.plugins[p.folder], name = p.fullname || p.name;
       if (!have) {
         if (PUBLIC) add({ id: "pl:" + p.folder, plugin: p, title: "Add " + name + " " + p.version, detail: p.description, on: true });
         else if (p.essential) add({ id: "pl:" + p.folder, plugin: p, title: "Add " + name + " " + p.version, detail: p.description, on: true, locked: true });

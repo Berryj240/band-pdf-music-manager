@@ -385,8 +385,8 @@ Getting started guide), buttons for making setlists and for chat and games, and 
 for Wi-Fi, the light, syncing, the battery and the time (its ⋯ menu → **Icons along the bottom** can add the
 space free or the Kobo's code; **Storage and the whole library…** there gets every piece or empties the cache). The band logo at the top of KOReader's menu (a treble clef until a logo is
 chosen as the Home button on the Logos page) opens it again; **Start on this screen** in its ⋯ menu
-turns the start-up screen off. Band plugins update themselves at each sync (beta test versions only on Kobos
-that ask for them, in Band Updater). For an Android phone or tablet that already has KOReader, choose
+turns the start-up screen off. Band plugins update themselves at each sync, to the versions that come with
+the site's own version. For an Android phone or tablet that already has KOReader, choose
 **An Android device with an existing KOReader setup** and pick its `koreader` folder (it works the same
 way for a Kindle or a Kobo that already has KOReader). If the device doesn't show up as a drive, the
 page offers a zip to copy in by hand.

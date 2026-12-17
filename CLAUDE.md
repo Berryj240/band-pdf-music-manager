@@ -16,7 +16,7 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 - **Website** (Flask, `app.py` + `bmm/`), one per band, on a free host (Render), configured only by environment
   variables. Music and settings live in the band's own Dropbox (one Dropbox app for the site; each ensemble a folder
   in its lead's Dropbox; the website hands devices temporary links, devices never hold a Dropbox login).
-- **KOReader plugins** for Kobos, Kindles and Android (`kobo-plugins/` released, `kobo-plugins-beta/` test versions):
+- **KOReader plugins** for Kobos, Kindles and Android (`kobo-plugins/`; no separate test versions):
   Band Sync Tool (downloads music, builds each setlist part on the device), Band Home (the band's home screen), Band
   PDF Annotator, Online/Offline Setlist Builders, Band Updater, Band Chat & Games and its games, Band Raw PDF Merger.
 - **Web Reader** (`static/reader/`, `/reader/`): an installed web app for iPads and anything with a browser, doing the
@@ -33,9 +33,12 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
   when the admin presses **Update now** on Site admin → Setup, which also lists what's waiting.
 - **The first line of every commit message is what band admins read** in that list: plain English, what changed for
   them ("Web Reader 1.18.0: bigger page-turn zones"). Notes-only commits carry `[skip render]` and aren't listed.
-- Test versions of plugins exist only on a site running `main` (`plugins.betas_on()`; `BETA_PLUGINS=on|off`
-  overrides; a branch Render doesn't say counts as `stable`). If Render ever stops saying the branch, John's site sets
-  `UPDATE_BRANCH=main`.
+- **No test versions of plugins** (17 Dec, John): devices get the plugins on their site's branch, so John's band
+  (`main`) are the testers and `stable` is the tested version. Older Band Updaters still ask for "beta"; the website
+  answers them the same as everyone. If Render ever stops saying the branch, John's site sets `UPDATE_BRANCH=main`.
+- **When a plugin change looks risky** (sync, building parts, updating, anything that could leave a Kobo without its
+  music), recommend to John trying it first on his test Kobo from a side branch (he copies the plugin on by USB)
+  before it goes on `main`. A recommendation, not a rule: he decides.
 - **Only push when John says.** A reminder for John, not a rule: merge into `main` or `stable` outside working hours.
 
 ## Website essentials
@@ -61,9 +64,10 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 - Folder `band<name>.koplugin`, its own module prefix (they share one KOReader namespace), menu key `band_<name>`,
   settings `koreader/settings/band<name>.lua`. `_meta.lua` flags: `band_public`, `band_hidden`, `band_essential`,
-  `band_requires`, `band_kind = "game"`, `band_beta_only`.
-- Change the beta copy, bump its version (1.0.1 fix, 1.1.0 feature); release = copy the tested folder into
-  `kobo-plugins/`. Each band chooses on Site admin → Plugins which plugins every device gets.
+  `band_requires`, `band_kind = "game"`.
+- Change the plugin in `kobo-plugins/` and bump its version with every change (1.0.1 fix, 1.1.0 feature): devices only
+  install a higher version, so undoing a change also needs a higher number. Each band chooses on Site admin → Plugins
+  which plugins every device gets.
 - Devices and KOReader versions vary (Kobo, Kindle, Android; 2026.03, 2026.07, nightlies): check a module/function
   exists before using it and fall back; say which versions something was tested on. Kobos are used in landscape:
   design and test there first.
@@ -97,6 +101,10 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **17 Dec 2026:** **no more test versions** (John): `kobo-plugins-beta/` deleted (it was identical to `kobo-plugins/`),
+  `plugins.py` builds one manifest (`channel` accepted and ignored; entries say "stable" so old Updaters show no
+  "(beta)"), `betas_on`, `band_beta_only`, `BETA_PLUGINS` and the Devices page's "beta" tag gone. **Band Updater
+  1.5.0**: Beta switch removed; a Kobo that had it on forgets it once (`update_channel` deleted, `back_to_released`).
 - **17 Dec 2026:** Update now greys out ("Updating…") for 5 minutes after it's pressed or the nightly check deploys
   (`selfupdate.updating`, `UPDATING_SECONDS`); a second press meanwhile doesn't call the hook. The new version's restart
   clears it; a failed deploy frees the button after 5 minutes; meanwhile the list says "on its way" and never "up to date" ("Getting the newest version"). Tested with the test client.

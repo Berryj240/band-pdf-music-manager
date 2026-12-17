@@ -19,9 +19,7 @@ Until then every plugin follows its own default.</div>
       <td><b>{{ r.name }}</b>
         {% if r.description %}<div class="muted small">{{ r.description }}</div>{% endif %}</td>
       <td class="small">
-        {% if r.released %}{{ r.released }}{% else %}<span class="muted">not released</span>{% endif %}
-        {% if r.beta %}<div class="muted">test version {{ r.beta }}</div>{% endif %}
-        {% if r.beta_only %}<div><span class="tag warn">beta Kobos only</span></div>{% endif %}
+        {{ r.released }}
       </td>
       <td>
         {% if r.locked %}
@@ -51,9 +49,8 @@ Until then every plugin follows its own default.</div>
 <strong>Not offered:</strong> it isn't listed anywhere, and Kobos that have it remove it at their next update.</p>
 <p class="muted small">A plugin that needs one that's not offered isn't offered either (the games need Band Chat &amp; Games),
 and one that every Kobo gets brings what it needs with it. Band Home's buttons follow what's on each Kobo by themselves.</p>
-<p class="muted small">Which versions exist comes from the band's copy of the program, and whether a Kobo gets test
-versions is each player's own choice (Band Updater → Beta test versions). Test-only plugins reach only Kobos with test
-versions on, whatever is chosen here.</p>
+<p class="muted small">Which versions there are comes with the version of this site: when the site updates, Kobos
+get any newer plugins at their next sync.</p>
 
 <script>
 document.getElementById("plugins-form").addEventListener("submit", function (ev) {

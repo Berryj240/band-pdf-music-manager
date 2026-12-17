@@ -18,9 +18,7 @@ Optional:
                                   address doesn't match)
   DEPLOY_HOOK_URL                 this site's Render deploy hook (secret): the site checks for a newer
                                   version of its branch each night (02:00-05:00) and redeploys itself
-                                  (bmm/selfupdate.py). Not set on John's own site, which Render deploys.
-  BETA_PLUGINS                    on / off: offer test versions of the Kobo plugins. Default: on Render, only
-                                  a site running `main` (John's band); off the internet (tests), on.
+                                  (bmm/selfupdate.py), and the admin can press Update now on Setup.
   UPDATE_BRANCH, UPDATE_REPO      the branch / repo the site updates from, if Render doesn't say (it
                                   normally does). Unknown branch = `stable`.
 For testing only:

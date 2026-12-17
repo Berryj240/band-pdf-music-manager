@@ -6,20 +6,19 @@ Band Sync Tool's "Sync music now" calls checkAndInstall() (after annotations,
 before music); Tools → More tools → Band Updater → "Check for plugin updates now" does the same.
 
 - The website serves the plugins and a manifest: each plugin's version and every file's
-  size and SHA-1 (kobo-plugins/ in the repo, plus plugins not released yet from
-  kobo-plugins-beta/; bmm/plugins.py kobo_manifest).
+  size and SHA-1 (kobo-plugins/ on the branch the band's site runs; bmm/plugins.py).
 - Only plugins already on this Kobo are updated, and only to a newer version, so a
-  beta copied on by USB is never replaced by an older release.
+  newer copy put on by USB is never replaced by an older one.
 - "Add or remove band plugins" (1.1.0) lists the band's plugins from the website: a
   player can add one this Kobo hasn't got, or remove one (moved aside as .removed).
   Band Sync Tool and this updater are always installed.
 - Essential plugins (1.3.0, `band_essential = true` in a plugin's _meta.lua, `essential` in
   the manifest) are added to this Kobo at a check if it hasn't got them, and can't be
   removed by the player. The remove list still wins.
-- "Beta test versions" (1.1.0) switches this Kobo to the beta channel: the website then
-  also offers kobo-plugins-beta/ (whichever is newer, beta or release). Switching back
-  puts the released version of every plugin back, older or not; until that has worked
-  (back_to_released in the state file) each check tries again.
+- No test versions (1.5.0, 17 Dec 2026): every Kobo gets the plugins on the branch the band's
+  site runs (John's band, on `main`, gets each version first). The old "Beta test versions"
+  switch is gone; a Kobo that had it on forgets it once and puts the site's versions back,
+  older or not (back_to_released), until that has worked.
 - Each update is downloaded into <plugin>.koplugin.new and every file checked. Only
   then is the current folder renamed to <plugin>.koplugin.old (the rollback copy) and
   the new one moved into place. A failed download changes nothing. Files whose size and
@@ -29,7 +28,7 @@ before music); Tools → More tools → Band Updater → "Check for plugin updat
 - The manifest's remove list moves plugins aside as <plugin>.koplugin.removed.
   Band Sync Tool and this updater can never be removed that way.
 - Settings and annotations live in koreader/settings and are never touched.
-  This plugin's own state, the channel (update_channel) included: koreader/settings/bandupdater.lua.
+  This plugin's own state: koreader/settings/bandupdater.lua.
 
 Folders ending .new/.old/.bad/.removed don't end in .koplugin, so KOReader ignores them.
 ]]
@@ -110,6 +109,12 @@ end
 function Updater:init()
     placeInMoreTools()
     self.state = LuaSettings:open(DataStorage:getSettingsDir() .. "/bandupdater.lua")
+    if self.state:readSetting("update_channel") then
+        -- (1.5.0) no more test versions: forget the old Beta switch and match the site's versions
+        self.state:delSetting("update_channel")
+        self.state:saveSetting("back_to_released", true)
+        self.state:flush()
+    end
     self.ui.menu:registerToMainMenu(self)
     if not load_check_done then
         load_check_done = true
@@ -161,9 +166,9 @@ function Updater:installDir()
     return self:pluginDirs()[1] or (DataStorage:getDataDir() .. "/plugins")
 end
 
---- "beta" or "stable".
+--- Always "stable" since 1.5.0 (there are no test versions); kept for the website's old question.
 function Updater:channel()
-    return self.state:readSetting("update_channel") == "beta" and "beta" or "stable"
+    return "stable"
 end
 
 --- Where a folder (or its .old copy) is, for a rollback.
@@ -339,8 +344,7 @@ function Updater:_checkAndInstall(notify)
         if #lines > 0 then
             return { line = table.concat(lines, "\n"), restart = false, up_to_date = true }
         end
-        return { line = channel == "beta" and _("Plugins: all up to date (beta test versions).")
-            or _("Plugins: all up to date."), restart = false, up_to_date = true }
+        return { line = _("Plugins: all up to date."), restart = false, up_to_date = true }
     end
 
     local pending = self.state:readSetting("pending_check") or {}
@@ -549,9 +553,6 @@ function Updater:installedText()
     end
     local last = self.state:readSetting("last_check")
     table.insert(lines, "")
-    if self:channel() == "beta" then
-        table.insert(lines, _("Beta test versions: on"))
-    end
     if last then
         table.insert(lines, T(_("Last checked: %1"), os.date("%d %b %Y %H:%M", last)))
     end
@@ -562,10 +563,8 @@ end
 -- Add or remove band plugins
 ---------------------------------------------------------------------------
 
-local function version_text(v, channel)
-    if not v then return "" end
-    if channel == "beta" then return T(_("%1 (beta)"), v) end
-    return v
+local function version_text(v)
+    return v or ""
 end
 
 --- The right-hand text of a row on the list.
@@ -578,7 +577,6 @@ local function row_status(row)
     elseif row.state == "update" then return T(_("%1 (update waiting)"), row.have or "?")
     elseif row.state == "local" then return T(_("%1 (this Kobo only)"), row.have or "?")
     end
-    if row.channel == "beta" and row.have == row.version then return version_text(row.have, "beta") end
     return row.have or "?"
 end
 
@@ -622,7 +620,6 @@ function Updater:openManageMenu(cfg, manifest, opts)
     local menu
     menu = Menu:new{
         title = games and _("Add or remove games") or _("Add or remove band plugins"),
-        subtitle = manifest.channel == "beta" and _("Beta test versions are on") or nil,
         item_table = items,
         is_borderless = true,
         is_popout = false,
@@ -643,7 +640,7 @@ function Updater:showRow(cfg, manifest, row, menu)
     local text = { row.name }
     if row.have then table.insert(text, T(_("On this Kobo: %1"), row.have)) end
     if row.version then
-        table.insert(text, T(_("On the band website: %1"), version_text(row.version, row.channel)))
+        table.insert(text, T(_("On the band website: %1"), version_text(row.version)))
     end
     if row.description then
         table.insert(text, "")
@@ -736,7 +733,7 @@ function Updater:addPlugin(cfg, manifest, row, menu)
             self.state:saveSetting("last_result", T(_("Added %1 %2"), row.name, row.version))
             self.state:flush()
             if menu then UIManager:close(menu) end
-            self:showResult(T(_("Added %1 %2."), row.name, version_text(row.version, row.channel)), true)
+            self:showResult(T(_("Added %1 %2."), row.name, version_text(row.version)), true)
         end)
     end)
 end
@@ -779,42 +776,6 @@ function Updater:confirmRemove(manifest, row, menu)
 end
 
 ---------------------------------------------------------------------------
--- Beta test versions
----------------------------------------------------------------------------
-
-function Updater:setBeta(on, touchmenu_instance)
-    if on then
-        self.state:saveSetting("update_channel", "beta")
-    else
-        self.state:delSetting("update_channel")
-    end
-    if on then
-        self.state:delSetting("back_to_released")
-    else
-        self.state:saveSetting("back_to_released", true)
-    end
-    self.state:flush()
-    if touchmenu_instance then touchmenu_instance:updateItems() end
-    self:checkNow()
-end
-
-function Updater:toggleBeta(touchmenu_instance)
-    if self:channel() == "beta" then
-        UIManager:show(ConfirmBox:new{
-            text = _("Go back to the released versions of the band plugins?\n\nAny beta test versions on this Kobo will be swapped for the released ones. This needs Wi-Fi; if it can't be done now, it happens at the next check."),
-            ok_text = _("Go back"),
-            ok_callback = function() self:setBeta(false, touchmenu_instance) end,
-        })
-    else
-        UIManager:show(ConfirmBox:new{
-            text = _("Beta test versions are new versions of the band plugins being tried out before the whole band gets them. They may have problems.\n\nOnly turn this on if you've been asked to help test.\n\nTurn on beta test versions?"),
-            ok_text = _("Turn on"),
-            ok_callback = function() self:setBeta(true, touchmenu_instance) end,
-        })
-    end
-end
-
----------------------------------------------------------------------------
 -- Menu
 ---------------------------------------------------------------------------
 
@@ -837,13 +798,6 @@ function Updater:addToMainMenu(menu_items)
                 separator = true,
             },
             {
-                text = _("Beta test versions"),
-                checked_func = function() return self:channel() == "beta" end,
-                keep_menu_open = true,
-                callback = function(touchmenu_instance) self:toggleBeta(touchmenu_instance) end,
-                separator = true,
-            },
-            {
                 text = _("Installed band plugins"),
                 keep_menu_open = true,
                 callback = function()
@@ -855,8 +809,8 @@ function Updater:addToMainMenu(menu_items)
                 keep_menu_open = true,
                 callback = function()
                     UIManager:show(InfoMessage:new{
-                        text = T(_("Band Updater %1\n\nKeeps the band plugins up to date. It checks every time you sync your music.\n\nAdd or remove band plugins: choose which of the band's plugins are on this Kobo.\n\nRestore band taps, gestures, sleep and view settings: puts back the settings for playing music that the band's setup page offers, if they were turned down or changed.\n\nBeta test versions: %2\n\n%3"),
-                            self.version or "?", self:channel() == "beta" and _("on") or _("off"),
+                        text = T(_("Band Updater %1\n\nKeeps the band plugins up to date. It checks every time you sync your music.\n\nAdd or remove band plugins: choose which of the band's plugins are on this Kobo.\n\nRestore band taps, gestures, sleep and view settings: puts back the settings for playing music that the band's setup page offers, if they were turned down or changed.\n\n%2"),
+                            self.version or "?",
                             "Band Music Manager · created by John Berry"),
                     })
                 end,

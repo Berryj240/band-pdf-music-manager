@@ -10,8 +10,8 @@ Only choices that differ from a plugin's own default are stored, so a site with 
 the file doesn't mention, e.g. one added to the repo later) follows the plugin's _meta.lua:
 band_essential = true → everyone, otherwise players choose.
 
-What stays as it was: which versions exist (the repo: kobo-plugins/ and kobo-plugins-beta/), beta-only
-plugins only reaching Kobos with Beta test versions on, and each player's own beta switch.
+Which versions exist is the repo's kobo-plugins/ on the branch the site runs (no test versions since
+17 Dec: John's band on `main` tries each version first).
 
 Rules applied on top of the choices (`effective`):
 - Band Sync Tool and Band Updater are always "everyone" (without them nothing else updates).
@@ -88,8 +88,8 @@ def save(choices, by=""):
 
 
 def catalogue_entries():
-    """Every plugin in the repo once (the newer of beta and release), as the beta manifest lists them."""
-    return Plugins.manifest("beta")["plugins"]
+    """Every plugin in the repo once."""
+    return Plugins.manifest()["plugins"]
 
 
 def effective(entries, choices=None):
@@ -133,44 +133,40 @@ def apply_to_manifest(manifest, choices=None):
                 remove.append(p["folder"])
             continue
         plugins.append(dict(p, essential=(choice == "everyone")))
-    # not offered but not in this manifest (e.g. a beta-only plugin on a stable Kobo): still removed
+    # not offered and not in this manifest: still removed
     for folder, (choice, _r) in eff.items():
         if choice == "none" and folder not in remove:
             remove.append(folder)
     return dict(manifest, plugins=plugins, remove=remove)
 
 
-def kobo_manifest(channel="stable"):
-    return apply_to_manifest(Plugins.kobo_manifest(channel))
+def kobo_manifest(channel=None):
+    """`channel` is ignored (older Band Updaters still send "beta")."""
+    return apply_to_manifest(Plugins.kobo_manifest())
 
 
-def kobo_file_path(folder, rel, channel="stable"):
+def kobo_file_path(folder, rel, channel=None):
     """A file of a plugin this band offers (refused for plugins that aren't offered)."""
-    for p in kobo_manifest(channel)["plugins"]:
+    for p in kobo_manifest()["plugins"]:
         if p["folder"] == folder:
-            return Plugins.kobo_file_path(folder, rel, channel)
+            return Plugins.kobo_file_path(folder, rel)
     return None
 
 
 def page_rows():
     """The Plugins page: one row per plugin in the repo."""
-    stable = {p["folder"]: p for p in Plugins.manifest("stable")["plugins"]}
     entries = catalogue_entries()
     stored = load(fresh=True)
     eff = effective(entries, stored)
     rows = []
     for e in entries:
         folder = e["folder"]
-        rel = stable.get(folder)
-        beta_v = e["version"] if e["channel"] == "beta" else None
         choice, reason = eff[folder]
         rows.append({
             "folder": folder,
             "name": e.get("fullname") or e["name"],
             "description": e.get("description") or "",
-            "released": rel["version"] if rel else None,
-            "beta": beta_v,
-            "beta_only": bool(e.get("beta_only")) and not rel,
+            "released": e["version"],
             "default": default_for(e),
             "chosen": stored.get(folder, default_for(e)),
             "effective": choice,

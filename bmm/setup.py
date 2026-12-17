@@ -13,8 +13,7 @@ writes the files. This module only hands it the pieces:
 - The menu: NickelMenu (GitHub, "nickelmenu": "latest" or a tag such as "v0.6.0") and KFMon
   (the zip in kobo-setup/, "kfmon_zip"), as one .kobo/KoboRoot.tgz that the Kobo installs
   when it's ejected.
-- The plugins in kobo-plugins/ (released) and any plugin only in kobo-plugins-beta/ (not
-  released yet, shown as a test version): bmm/plugins.py.
+- The plugins in kobo-plugins/: bmm/plugins.py.
 - KOReader settings for band music: kobo-setup/koreader/, laid out like KOReader's own
   folder (settings/gestures.lua, settings.reader.lua). Each is copied only if the device
   hasn't got it.
@@ -528,33 +527,24 @@ def kfmon_files_zip():
 # ---------------------------------------------------------------- plugins
 
 def plugins():
-    """Released plugins, plus any plugin that's only in kobo-plugins-beta/ so far (a test
-    version, marked beta), as the page shows them."""
+    """The plugins on this site's branch, as the page shows them."""
     from . import bandplugins
-    stable = {p["folder"]: p for p in Plugins.manifest("stable")["plugins"]}
-    # a `stable` site (other bands) offers no test versions (plugins.betas_on)
-    beta = Plugins.manifest("beta" if Plugins.betas_on() else "stable")
+    every = Plugins.manifest()
     # the band's choices (Site admin → Plugins): every Kobo / players choose / not offered
     eff = bandplugins.effective(bandplugins.catalogue_entries())
-    remove = list(Plugins.manifest("stable").get("remove", []))
+    remove = list(every.get("remove", []))
     out = []
-    for p in beta["plugins"]:
+    for p in every["plugins"]:
         choice = eff.get(p["folder"], (None, ""))[0]
         if choice == "none":
             if p["folder"] not in remove:
                 remove.append(p["folder"])
             continue
-        if p["folder"] in stable:
-            p = stable[p["folder"]]
         e = {k: p.get(k) for k in ("folder", "name", "version", "fullname", "description", "requires", "channel")}
         for k in ("hidden", "essential", "public"):
             e[k] = bool(p.get(k))
         if choice:
             e["essential"] = choice == "everyone"
-        if p.get("beta_only"):
-            # a beta-only plugin is offered as a test version, unticked, even if it'll be essential once released
-            e["essential"] = False
-        e["beta"] = p["channel"] == "beta"
         e["files"] = [{"path": f["path"], "size": f["size"], "sha1": f["sha1"]} for f in p["files"]]
         out.append(e)
     return out, remove
@@ -562,7 +552,7 @@ def plugins():
 
 def public_plugins():
     """Released plugins marked band_public = true (they work on their own), for the public page."""
-    return [p for p in plugins()[0] if p["public"] and not p["hidden"] and not p["beta"]]
+    return [p for p in plugins()[0] if p["public"] and not p["hidden"]]
 
 
 def plugin_zip(folder, public=False):
