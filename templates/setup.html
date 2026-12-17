@@ -67,14 +67,15 @@ Add them in the host's environment settings, then redeploy.</div>
 {% if upd.on %}
 {% if waiting and waiting.known %}
   {% if waiting.count %}
-  <p><b>{{ waiting.count }} change{{ "s" if waiting.count != 1 }} waiting:</b></p>
+  <p><b>{% if waiting.beyond %}More than {% endif %}{{ waiting.count }} change{{ "s" if waiting.count != 1 }} waiting:</b></p>
   <ul>{% for line in waiting["items"] %}<li>{{ line }}</li>{% endfor %}
-  {% if waiting.more %}<li>… and {{ waiting.more }} more</li>{% endif %}</ul>
+  {% if waiting.more or waiting.beyond %}<li>… and {% if waiting.more %}{{ waiting.more }} {% endif %}more</li>{% endif %}</ul>
   {% else %}
   <p>This site is up to date.</p>
   {% endif %}
 {% else %}
-  <p>This site can't see what's waiting right now, but Update now still gets the newest version.</p>
+  <p>This site can't see what's waiting right now{% if waiting and waiting.why %} ({{ waiting.why }}){% endif %},
+  but Update now still gets the newest version.</p>
 {% endif %}
 <form method="post" action="{{ url_for('setup_update_now') }}"
       onsubmit="return confirm('The site will be away for a minute or two while it updates. Update now?')">

@@ -10,10 +10,18 @@ On only when DEPLOY_HOOK_URL is set (Render -> the service -> Settings -> Deploy
 shown or logged). The nightly check needs a request in the window, which UptimeRobot's pings to /health
 give a kept-awake site. GitHub is asked without signing in, so the checks (nightly, what's waiting) need
 the repo to be public; until then Update now still works, it just can't say what's waiting.
+
+GitHub is read through the branch's public **commits feed** (github.com/<repo>/commits/<branch>.atom, the
+newest 20 commits), not its API (17 Dec, John's site: the API allows 60 questions an hour per address
+without signing in, and Render's free sites share their outgoing addresses, so it was often used up). The
+API is the fallback. When neither answers, the Setup page says why.
 """
 
+import html
 import os
+import re
 import threading
+import xml.etree.ElementTree as ET
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -24,6 +32,7 @@ from .config import config
 
 DEFAULT_REPO = "Berryj240/band-pdf-music-manager"   # the public repo, when Render doesn't say
 WINDOW = (2, 5)          # local hours: from 02:00 up to 05:00
+FEED = "https://github.com/{repo}/commits/{branch}.atom"
 GITHUB = "https://api.github.com/repos/{repo}/commits/{branch}"
 COMPARE = "https://api.github.com/repos/{repo}/compare/{base}...{branch}"
 TIMEOUT = 20
@@ -86,8 +95,47 @@ def _get(url, accept):
     return requests.get(url, timeout=TIMEOUT, headers={"Accept": accept, "User-Agent": "band-pdf-music-manager"})
 
 
+_ATOM = "{http://www.w3.org/2005/Atom}"
+
+
+def feed(repo, branch):
+    """The branch's newest commits, newest first: [(sha, message)], from GitHub's public commits feed."""
+    r = _get(FEED.format(repo=repo, branch=branch), "application/atom+xml")
+    r.raise_for_status()
+    root = ET.fromstring(r.content)
+    out = []
+    for e in root.findall(_ATOM + "entry"):
+        sha = (e.findtext(_ATOM + "id") or "").rsplit("/", 1)[-1].strip().lower()
+        if len(sha) < 7 or not all(c in "0123456789abcdef" for c in sha):
+            continue
+        body = e.findtext(_ATOM + "content") or e.findtext(_ATOM + "title") or ""
+        message = html.unescape(re.sub(r"<[^>]+>", "", body)).strip()   # the content is the message in a <pre>
+        out.append((sha, message))
+    if not out:
+        raise ValueError("GitHub's feed had no commits")
+    return out
+
+
+def why(e):
+    """A short reason GitHub couldn't be asked, for the Setup page."""
+    if isinstance(e, requests.HTTPError) and e.response is not None:
+        code = e.response.status_code
+        if code == 404:
+            return "GitHub says there's no such repository or branch, or it isn't public"
+        if code in (403, 429):
+            return f"GitHub is refusing questions from this site's address for now ({code})"
+        return f"GitHub answered {code}"
+    if isinstance(e, (requests.Timeout, requests.ConnectionError)):
+        return "GitHub didn't answer"
+    return f"GitHub's answer couldn't be read ({type(e).__name__})"
+
+
 def latest(repo, branch):
     """The newest commit on that branch, from GitHub (no sign-in: the repo is public)."""
+    try:
+        return feed(repo, branch)[0][0]
+    except Exception:
+        pass                                   # try the API before giving up
     r = _get(GITHUB.format(repo=repo, branch=branch), "application/vnd.github.sha")
     r.raise_for_status()
     sha = r.text.strip()
@@ -120,7 +168,7 @@ def check():
                 _state["asked_for"] = sha
                 result = f"Updating to {sha[:7]} (the site restarts in a few minutes)."
     except Exception as e:  # GitHub or Render not answering: try again tomorrow night
-        result = f"Couldn't check ({type(e).__name__})."
+        result = f"Couldn't check: {why(e)}."
     with _lock:
         _state.update(when=_now().strftime("%d %b %Y %H:%M"), result=result, latest=sha)
     print(f"--- self-update: {result} ---", flush=True)
@@ -144,18 +192,31 @@ def waiting(force=False):
     with _lock:
         if not force and _waiting["key"] == key and time.time() - _waiting["at"] < WAITING_SECONDS:
             return _waiting["value"]
-    value = {"known": False, "count": 0, "items": [], "more": 0}
-    if commit:
+    value = {"known": False, "count": 0, "items": [], "more": 0, "beyond": False, "why": ""}
+    if not commit:
+        value["why"] = "Render didn't say which version this site runs"
+    else:
         try:
-            r = _get(COMPARE.format(repo=repo, base=commit, branch=br), "application/vnd.github+json")
-            r.raise_for_status()
-            data = r.json()
-            lines = [_line((c.get("commit") or {}).get("message")) for c in data.get("commits") or []]
-            lines = [x for x in lines if x]
-            lines.reverse()                                       # newest first
-            value = {"known": True, "count": len(lines), "items": lines[:SHOW], "more": max(0, len(lines) - SHOW)}
-        except Exception:
-            pass
+            commits = feed(repo, br)
+            shas = [sha for sha, _ in commits]
+            here = next((i for i, sha in enumerate(shas) if commit.lower().startswith(sha) or sha.startswith(commit.lower())), None)
+            newer = commits if here is None else commits[:here]  # not in the newest 20: more is waiting than shown
+            lines = [x for x in (_line(m) for _, m in newer) if x]  # already newest first
+            value = {"known": True, "count": len(lines), "items": lines[:SHOW], "more": max(0, len(lines) - SHOW),
+                     "beyond": here is None, "why": ""}
+        except Exception as e:
+            value["why"] = why(e)
+            try:                                                  # the API, in case only the feed is down
+                r = _get(COMPARE.format(repo=repo, base=commit, branch=br), "application/vnd.github+json")
+                r.raise_for_status()
+                data = r.json()
+                lines = [_line((c.get("commit") or {}).get("message")) for c in data.get("commits") or []]
+                lines = [x for x in lines if x]
+                lines.reverse()                                   # newest first
+                value = {"known": True, "count": len(lines), "items": lines[:SHOW],
+                         "more": max(0, len(lines) - SHOW), "beyond": False, "why": ""}
+            except Exception:
+                pass
     with _lock:
         _waiting.update(at=time.time(), key=key, value=value)
     return value

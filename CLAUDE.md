@@ -97,6 +97,10 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **17 Dec 2026:** updates read GitHub's public commits feed (`selfupdate.feed`, `…/commits/<branch>.atom`, newest 20)
+  before the API (John's site on Render couldn't see what was waiting: the API's 60 questions an hour per address are
+  shared by Render's free sites); Setup says why when neither answers (`why`), "More than N" when the running commit
+  isn't in the feed. Tested against the real feed and with GitHub failing (18 checks); not yet on Render.
 - **16 Dec 2026:** security tidy after an outside review: website logins last 24 hours from login
   (`LOGIN_SECONDS`, `session["at"]`; older sessions without a time log in again); POSTs whose Origin/Referer is another
   site are refused (`same_site_only`; devices send neither); `nosniff`, `X-Frame-Options: SAMEORIGIN`,
