@@ -5,7 +5,8 @@ the like). The Web Reader runs those same files in the browser (wasmoon, static/
 a Kobo player and a Web Reader player share one game state worked out by the same code, and draws
 each game's screen itself in HTML. This file says which games the Web Reader has and which Lua
 files each needs, and follows the band's choices on Site admin → Plugins: a game (or Band Tools &
-Games itself) set to Not offered isn't in the Web Reader either. (Metronome and Speech Timer are Kobo only.)
+Games itself) set to Not offered isn't in the Web Reader either. Metronome is here too (17 Dec 2026,
+Web Reader 1.19.0: its timing rules are the Kobo's bmetcore.lua); Speech Timer is Kobo only.
 
 To add a game to the Web Reader: its screen in static/reader/games.js (WR_GAMES), any glue it needs
 in static/reader/wrglue.lua, and a line here listing its pure Lua files (they're served to signed-in
@@ -20,6 +21,8 @@ HUB = "bandchat.koplugin"   # Band Tools & Games (its folder keeps the old name)
 
 # folder -> the game's id (as its band_game table and the website's lobby call it), name, Lua files
 GAMES = {
+    # tools first (as Band Tools & Games lists them on a Kobo)
+    "bandmetronome.koplugin": {"id": "metronome", "name": "Metronome", "files": ["bmetcore.lua"], "tool": True},
     "bandttt.koplugin": {"id": "ttt", "name": "Noughts and crosses", "files": ["btttcore.lua"]},
     "bandchess.koplugin": {"id": "chess", "name": "Chess", "files": ["bchesscore.lua", "bchessai.lua"]},
     "banddraughts.koplugin": {"id": "draughts", "name": "Draughts", "files": ["bdrcore.lua"]},
@@ -46,7 +49,7 @@ def offered():
         if not all(f in have for f in g["files"]):
             continue
         games.append({"id": g["id"], "folder": folder, "name": g["name"], "version": p.get("version", ""),
-                      "files": list(g["files"])})
+                      "files": list(g["files"]), "tool": bool(g.get("tool"))})
     return {"on": True, "chat": True, "games": games}
 
 

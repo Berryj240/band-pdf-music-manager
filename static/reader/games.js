@@ -1,5 +1,5 @@
-/* Games in the Web Reader (9 Dec 2026, John): the games of the Kobos' Band Tools & Games, in a browser
-   (its Metronome and Speech Timer are Kobo only; the band chat was removed 17 Dec, Web Reader 1.18.0).
+/* Tools & Games in the Web Reader (9 Dec 2026, John): the Kobos' Band Tools & Games, in a browser. The Metronome
+   (1.19.0) runs the Kobo's bmetcore.lua; Speech Timer is Kobo only; the band chat was removed 17 Dec (1.18.0).
 
    - The website says which games the band offers (GET /api/kobo/web-games: Site admin → Plugins' "Not offered"
      games, or Band Tools & Games itself, aren't here either) and sends each game's rule files.
@@ -23,6 +23,11 @@
 
   // What the Web Reader knows about each game it can show (the rules come from the Kobo plugin's Lua).
   var WR_GAMES = {
+    metronome: {
+      blurb: "The beat on the screen, to set the tempo or count in.",
+      modes: ["computer"], module: true, tool: true,
+      open: function (game) { return Metronome.open(game); },
+    },
     ttt: {
       blurb: "Three in a row, against the computer, two players on this device, or another band member.",
       modes: ["computer", "two", "online"], module: true,
@@ -228,7 +233,7 @@
   function tile() {
     if (!shown()) return "";
     if (!G.list.games.length) return "";
-    return '<button class="wr-tile" id="h-games"><strong>Games</strong><span>' +
+    return '<button class="wr-tile" id="h-games"><strong>Tools &amp; Games</strong><span>' +
       esc(G.list.games.map(function (g) { return g.name; }).join(", ")) + "</span></button>";
   }
   function bindTile() { var b = $("h-games"); if (b) b.onclick = function () { showGamesHome(); }; }
@@ -251,13 +256,15 @@
       if (!w) return;
       tiles += '<button class="gm-tile" data-g="' + i + '"><strong>' + esc(g.name) + "</strong><span>" + esc(w.blurb) + "</span></button>";
     });
-    K.screen('<div class="wr-screen">' + bar("Games") + '<div class="wr-body gm-home">' + K.msgHtml() +
+    K.screen('<div class="wr-screen">' + bar("Tools &amp; Games") + '<div class="wr-body gm-home">' + K.msgHtml() +
       '<div class="gm-tiles">' + tiles + "</div></div></div>");
     K.setMsg("");
     $("gm-back").onclick = function () { K.showHome(); };
     Array.prototype.forEach.call(document.querySelectorAll(".gm-tile"), function (b) {
       b.onclick = function () {
-        chooseMode(list.games[+b.getAttribute("data-g")]);
+        var game = list.games[+b.getAttribute("data-g")], w = WR_GAMES[game.id];
+        if (w.tool) { w.open(game); return; }        // a tool opens straight away
+        chooseMode(game);
       };
     });
   }
@@ -766,6 +773,129 @@
       b.onclick = function () { fns[+b.getAttribute("data-f")](); };
     });
   }
+
+  // ------------------------------------------------------------------ Metronome (bmetcore.lua, as the Kobos')
+  // Beat boxes, the tempo set with buttons (or typed), beats in a bar 1-12; saved as wr.g_metronome {bpm, beats}.
+  // The timing is the Kobo's: beat n is at start + n × interval (bmetcore.beatAt / waitAfter), so it never drifts,
+  // and a tempo change keeps the bar's place (rebase). No light (a page can't flash one) and, as on Kobos, no sound.
+  // It stops when its screen closes or the app goes to the background, and keeps the screen on while it runs.
+  var Metronome = (function () {
+    var C = null, s = null, on = false, start = 0, iv = 0.6, n = -1, timer = null, off = null, lock = null;
+    function now() { return performance.now() / 1000; }
+    function save() { K.put("g_metronome", s); }
+    function light(k) {
+      Array.prototype.forEach.call(document.querySelectorAll(".mt-box"), function (b) {
+        b.classList.toggle("on", +b.getAttribute("data-b") === k);
+      });
+    }
+    function tick() {
+      if (!on) return;
+      var b = C.beatAt(start, iv, now());
+      if (b > n) {
+        n = b;
+        light(C.inBar(n, s.beats));
+        if (s.beats === 1) { clearTimeout(off); off = setTimeout(function () { light(0); }, iv * 500); }
+      }
+      timer = setTimeout(tick, Math.max(1, C.waitAfter(start, iv, n, now()) * 1000));
+    }
+    async function keepAwake(want) {
+      try {
+        if (want && navigator.wakeLock && !lock) lock = await navigator.wakeLock.request("screen");
+        if (!want && lock) { var l = lock; lock = null; await l.release(); }
+      } catch (e) { lock = null; }
+    }
+    function go() {
+      if (on) return;
+      on = true; iv = C.interval(s.bpm); start = now(); n = -1;
+      tick(); keepAwake(true); showButton();
+    }
+    function stop() {
+      if (!on) return;
+      on = false; clearTimeout(timer); clearTimeout(off);
+      light(0); keepAwake(false); showButton();
+    }
+    function showButton() {
+      var b = $("mt-go");
+      if (b) { b.textContent = on ? "STOP" : "START"; b.classList.toggle("go", !on); }
+    }
+    function setBpm(x) {
+      var old = iv;
+      s.bpm = C.clampBpm(x); save();
+      if (on) {
+        iv = C.interval(s.bpm);
+        if (n >= 0) start = C.rebase(C.timeOf(start, old, n), n, iv);   // keeps the place in the bar
+        clearTimeout(timer);
+        timer = setTimeout(tick, Math.max(1, C.waitAfter(start, iv, n, now()) * 1000));
+      }
+      var t = $("mt-bpm"), nm = $("mt-name");
+      if (t) t.textContent = s.bpm;
+      if (nm) nm.textContent = "beats a minute · " + C.tempoName(s.bpm);
+    }
+    function typeTempo() {
+      var d = K.dialog('<p><label for="mt-type">Beats a minute (' + C.MIN_BPM + "–" + C.MAX_BPM + ')</label></p>' +
+        '<input class="wr-input" id="mt-type" type="number" inputmode="numeric" min="' + C.MIN_BPM + '" max="' + C.MAX_BPM +
+        '" value="' + s.bpm + '"><button class="wr-btn wide go" data-ok>Set the tempo</button>' +
+        '<button class="wr-btn wide" data-close>Cancel</button>');
+      var inp = d.querySelector("#mt-type");
+      inp.focus(); inp.select();
+      function ok() { var v = parseInt(inp.value, 10); d.remove(); if (!isNaN(v)) setBpm(v); }
+      d.querySelector("[data-ok]").onclick = ok;
+      inp.onkeydown = function (ev) { if (ev.key === "Enter") ok(); };
+      d.querySelector("[data-close]").onclick = function () { d.remove(); };
+    }
+    function chooseBeats() {
+      var items = [];
+      for (var i = C.MIN_BEATS; i <= C.MAX_BEATS; i++) (function (k) {
+        items.push({text: k + (k === 1 ? " beat" : " beats") + (k === s.beats ? "  ✓" : ""), fn: function () {
+          s.beats = C.clampBeats(k); save(); n = on ? n : -1; draw();
+        }});
+      })(i);
+      menu(items);
+    }
+    function draw() {
+      K.S.view = "game";
+      var boxes = "";
+      for (var i = 1; i <= s.beats; i++) {
+        boxes += '<div class="mt-box' + (i === 1 && s.beats > 1 ? " first" : "") + '" data-b="' + i + '"><span>' + i + "</span></div>";
+      }
+      K.screen('<div class="wr-screen">' + bar("Metronome", true) + '<div class="mt" style="--beats:' + s.beats + '">' +
+        '<div class="mt-boxes" aria-hidden="true">' + boxes + "</div>" +
+        '<div class="mt-controls"><div class="mt-tempo">' +
+          '<button class="mt-bpm" id="mt-bpm" aria-label="Tempo: tap to type it">' + s.bpm + "</button>" +
+          '<div class="mt-name muted" id="mt-name">beats a minute · ' + esc(C.tempoName(s.bpm)) + "</div>" +
+          '<div class="mt-steps"><button class="wr-btn" data-d="-5">–5</button><button class="wr-btn" data-d="-1">–1</button>' +
+          '<button class="wr-btn" data-d="1">+1</button><button class="wr-btn" data-d="5">+5</button></div></div>' +
+        '<div class="mt-side"><button class="wr-btn mt-go" id="mt-go"></button>' +
+          '<button class="wr-btn" id="mt-beats">Beats in a bar: ' + s.beats + "</button></div></div></div></div>");
+      $("gm-back").onclick = function () { stop(); showGamesHome(); };
+      $("gm-more").onclick = function () {
+        menu([{text: "Beats in a bar: " + s.beats + "…", fn: chooseBeats},
+              {text: "How it works", fn: function () {
+                tell("Tap START: the boxes light up in turn, one a beat, with the first beat of the bar marked by its thicker box. " +
+                  "Change the tempo with the buttons (or tap the number to type it), even while it's going.\n\n" +
+                  "It's a guide for setting the tempo or counting in. It stops when you leave this screen or the app.");
+              }}]);
+      };
+      $("mt-go").onclick = function () { if (on) stop(); else go(); };
+      $("mt-bpm").onclick = typeTempo;
+      $("mt-beats").onclick = chooseBeats;
+      Array.prototype.forEach.call(document.querySelectorAll(".mt-steps [data-d]"), function (b) {
+        b.onclick = function () { setBpm(s.bpm + (+b.getAttribute("data-d"))); };
+      });
+      showButton();
+      if (on && n >= 0) light(C.inBar(n, s.beats));
+    }
+    function open(game) {
+      withRules(game, function (rules) {
+        C = rules;
+        s = K.get("g_metronome", null) || {};
+        s.bpm = C.clampBpm(s.bpm); s.beats = C.clampBeats(s.beats);
+        save(); draw();
+      });
+    }
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState !== "visible") stop(); });
+    return {open: open, stop: stop, _state: function () { return {on: on, n: n, start: start, iv: iv, s: s}; }};
+  })();
 
   // ------------------------------------------------------------------ Noughts and crosses (btttcore.lua)
   var Ttt = (function () {
@@ -1919,5 +2049,5 @@
   };
 
   window.WRGames = {init: init, afterSync: afterSync, tile: tile, bindTile: bindTile, shown: shown, open: showGamesHome,
-    stop: function () { stopThinking(); stopNet(); }, _rules: rules, _lc: function () { return lc.apply(null, arguments); }};
+    stop: function () { stopThinking(); stopNet(); Metronome.stop(); }, _rules: rules, _lc: function () { return lc.apply(null, arguments); }};
 })();

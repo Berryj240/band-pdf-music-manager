@@ -103,6 +103,12 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **17 Dec 2026:** **Web Reader 1.19.0: the Metronome**, and its Home tile is **Tools & Games** (as the Kobos). `games.js`
+  `Metronome` runs the Kobo's `bmetcore.lua` (`webgames.GAMES` lists it first with `tool: True`; a tool opens straight
+  from the home screen, no modes menu): beat boxes, –5 –1 +1 +5, tap the number to type it, Beats in a bar, saved as
+  `wr.g_metronome`; Wake Lock while running; stops on leaving the screen or the app going to the background. No light
+  mode or sound. Tested with Playwright (iPad both ways, phone): beats 598–602 ms apart at 100 bpm, a tempo change while
+  running, 3 beats, typed 400 → 250, back stops it, reopened with its settings. Not yet on a real iPad.
 - **17 Dec 2026:** **the band chat removed; Band Chat & Games is now Band Tools & Games** (John). Website: `bmm/chat.py`
   gone (its day helpers moved into `games.py`), `/api/kobo/chat` answers 410 "removed", old chat files left in
   Dropbox on purpose; `webgames.offered()` says `on` (and `chat`, for Web Readers before 1.18.0). Kobo: Tools & Games

@@ -13,13 +13,13 @@
      the device is held; tap the left / right third or swipe to turn, the middle for the bars; Bluetooth page-turn
      pedals (arrow / page keys) turn too.
    Since then: annotations (9 Dec) and device setlists made from the music on the device (9 Dec, the offline builder).
-   Games (9 Dec): games.js (the games with the Kobo plugins' own Lua rules; the band chat was removed in 1.18.0).
+   Tools & Games (9 Dec): games.js (the Metronome and games with the Kobo plugins' own Lua rules; no chat since 1.18.0).
    Not yet (later): the online setlist builder. */
 (function () {
   "use strict";
   // The Web Reader's version, shown in About. Change it with every change to the Web Reader (reader.js, reader.css,
   // reader.html, sw.js): 1.0.1 a fix, 1.1.0 something new.
-  var VERSION = "1.18.0", VERSION_DATE = "17 Dec 2026";
+  var VERSION = "1.19.0", VERSION_DATE = "17 Dec 2026";
   var W = window.WR || {};
   var app = document.getElementById("app");
   var DATA = "wr-data", MUSIC = "wr-music", SYNC_KEY = "/reader/_data/sync.json";
@@ -2680,7 +2680,7 @@
         function (on) { put("show_ann", on); if (S.reader) { S.reader.renders = {}; show(); } })];
     if (tab === "tools") {
       var list = [{text: "Draw on the music", hint: "Annotations: pen, line, arrow, text, rub out.", fn: function () { drawMode(true); }, sep: true}];
-      if (window.WRGames && WRGames.tile()) list.push({text: "Games", fn: fromReader(function () { WRGames.open(); })});
+      if (window.WRGames && WRGames.tile()) list.push({text: "Tools & Games", fn: fromReader(function () { WRGames.open(); })});
       list.push({text: "New cloud setlist", hint: "Shared with the band (needs a signal).", fn: fromReader(function () { showBuilder(null, true); })});
       list.push({text: "New device setlist", hint: "Just for you, from the music on this device.", fn: fromReader(function () { showBuilder(); }), sep: true});
       list.push({text: "Sync now", fn: fromReader(function () { syncNow(); })});
