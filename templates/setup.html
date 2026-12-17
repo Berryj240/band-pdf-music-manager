@@ -67,7 +67,7 @@ Add them in the host's environment settings, then redeploy.</div>
 {% if upd.on %}
 {% if waiting and waiting.known %}
   {% if waiting.count %}
-  <p><b>{% if waiting.beyond %}More than {% endif %}{{ waiting.count }} change{{ "s" if waiting.count != 1 }} waiting:</b></p>
+  <p><b>{% if waiting.beyond %}More than {% endif %}{{ waiting.count }} change{{ "s" if waiting.count != 1 }} {{ "on {} way".format("its" if waiting.count == 1 and not waiting.beyond else "their") if upd.updating else "waiting" }}:</b></p>
   <ul>{% for line in waiting["items"] %}<li>{{ line }}</li>{% endfor %}
   {% if waiting.more or waiting.beyond %}<li>… and {% if waiting.more %}{{ waiting.more }} {% endif %}more</li>{% endif %}</ul>
   {% else %}
