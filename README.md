@@ -79,7 +79,7 @@ nothing to copy.
    | `FLASK_SECRET_KEY` | choose **Generate** |
    | `TOKEN_KEY` | choose **Generate** (it locks the stored Dropbox connections: never change it) |
    | `BAND_NAME` | optional: shown at the top of every page |
-   | `TIME_ZONE` | optional: the band's time zone, e.g. `Europe/London` (the default). Band chat's days and the time Kobo clocks are set to follow it |
+   | `TIME_ZONE` | optional: the band's time zone, e.g. `Europe/London` (the default). Hangman's band-word days and the time Kobo clocks are set to follow it |
 
 4. Choose **Deploy Web Service** and wait for "Live". Open the address: the login page should
    appear. Note the address; Dropbox needs it next.
@@ -289,8 +289,8 @@ clef** undoes it. Kobos pick up either change at their next sync, and show it on
 
 **Site admin → Plugins** lists the band's Kobo plugins. For each, choose **Every Kobo gets it**,
 **Players choose** (in Band Updater's Add or remove) or **Not offered** (taken off Kobos at their next
-sync). Band Sync Tool and Band Updater are always on every Kobo, and the games follow Band Chat &
-Games. Until you save the page, each plugin keeps its own default (marked on the page).
+sync). Band Sync Tool and Band Updater are always on every Kobo, and the tools and games follow Band
+Tools & Games. Until you save the page, each plugin keeps its own default (marked on the page).
 
 ## Naming and filing the music
 
@@ -360,8 +360,8 @@ For a Kobo (Chrome or Edge on a computer, or Chrome on an Android phone), plug t
 it, and choose its drive on the page. The page:
 
 - installs or updates KOReader and the menu that opens it;
-- adds the band's plugins (Band Home, Band Sync Tool, Band PDF Annotator, the setlist builders, Band Chat &
-  Games, Band Updater) and any optional ones you tick (games, Band Raw PDF Merger);
+- adds the band's plugins (Band Home, Band Sync Tool, Band PDF Annotator, the setlist builders, Band Tools &
+  Games, Band Updater) and any optional ones you tick (the metronome, speech timer, games, Band Raw PDF Merger);
 - adds the band's KOReader settings for playing music: the gestures, landscape, one whole page at a time,
   the status bar, Wi-Fi on for a sync and off after, sleep after 30 minutes and power off after a week
   asleep, with long-press and double taps switched off. A Kobo that already has its own settings is shown
@@ -381,7 +381,7 @@ settings down at setup can put them back later from the Kobo: Tools → More too
 
 **On the Kobo**, KOReader opens on **Band Home**, the band's home screen: the site logo and band name,
 the player's name and part, that part's setlists A to Z (then their own setlists and the
-Getting started guide), buttons for making setlists and for chat and games, and a row along the bottom
+Getting started guide), buttons for making setlists and for tools and games, and a row along the bottom
 for Wi-Fi, the light, syncing, the battery and the time (its ⋯ menu → **Icons along the bottom** can add the
 space free or the Kobo's code; **Storage and the whole library…** there gets every piece or empties the cache). The band logo at the top of KOReader's menu (a treble clef until a logo is
 chosen as the Home button on the Logos page) opens it again; **Start on this screen** in its ⋯ menu
@@ -401,7 +401,7 @@ installed and opened, the app signs itself in with nothing typed; that code can 
 like Band Home, and keeps every setlist of the parts used on it on the device, so it works with no signal.
 The music fills the screen whichever way the device is held; tap the right or left third or swipe to turn
 the page, the middle for the contents and the way back; a Bluetooth page-turn pedal works too. Each Web
-Reader shows on **Site admin → Devices** (with the Kobos), where the admin can sign one out. A player's annotations show over the music; tap the bottom-right corner (or ✎ Annotate in the top bar) to draw, and Done sends them to the band website (at the next sync if there's no signal). **New cloud setlist** (a tile on Home, needs a signal) makes a setlist for the whole band, as the Kobos' Band Online Setlist Builder does: every piece of the ensemble, a title page with a logo if wanted; it's saved on the band website and reaches every band device at its next sync. **New device setlist** makes a setlist just for that player from the music already on the device (search, the ensemble's filters, dividers, title and index pages); it's kept only on that device, under My own setlists. ⋯ → **Download the whole library of my parts** puts every piece of the kept parts on the device, so any of them can go in one. Tapping the middle of the music shows menus laid out like KOReader's, with its icons: the contents, view settings (whole page, page width or height, half page turns, two pages side by side, keeping the screen one way round) and the taps and gestures (corners, tap zones, swipes, dragging a big page, pinch to zoom), all kept on that device. A swipe along the top edge locks touch so a stray hand can't turn the page (pedals still work); tap the padlock or swipe again to unlock. As on the Kobos, tapping the top-left corner shows the contents, the top-right corner opens the setlist you had open before, and pressing and holding a setlist on Home offers another part, an editable copy, or deleting it from the device. **Chat & Games** (a tile on Home) has Band chat, Noughts and crosses, Chess and Draughts (against the computer, two players on one device, or another band member, Kobo or Web Reader) Hangman (on your own, or the band words everyone plays, with the same leaderboards as the Kobos) and Mouthpiece Showdown (against the computer or another band member); games the band sets to Not offered on **Site admin → Plugins** aren't shown there either, and games against the computer work with no signal. Not in it yet: Kingdoms, 80s Games, Metronome, Speech Timer.
+Reader shows on **Site admin → Devices** (with the Kobos), where the admin can sign one out. A player's annotations show over the music; tap the bottom-right corner (or ✎ Annotate in the top bar) to draw, and Done sends them to the band website (at the next sync if there's no signal). **New cloud setlist** (a tile on Home, needs a signal) makes a setlist for the whole band, as the Kobos' Band Online Setlist Builder does: every piece of the ensemble, a title page with a logo if wanted; it's saved on the band website and reaches every band device at its next sync. **New device setlist** makes a setlist just for that player from the music already on the device (search, the ensemble's filters, dividers, title and index pages); it's kept only on that device, under My own setlists. ⋯ → **Download the whole library of my parts** puts every piece of the kept parts on the device, so any of them can go in one. Tapping the middle of the music shows menus laid out like KOReader's, with its icons: the contents, view settings (whole page, page width or height, half page turns, two pages side by side, keeping the screen one way round) and the taps and gestures (corners, tap zones, swipes, dragging a big page, pinch to zoom), all kept on that device. A swipe along the top edge locks touch so a stray hand can't turn the page (pedals still work); tap the padlock or swipe again to unlock. As on the Kobos, tapping the top-left corner shows the contents, the top-right corner opens the setlist you had open before, and pressing and holding a setlist on Home offers another part, an editable copy, or deleting it from the device. **Games** (a tile on Home) has Noughts and crosses, Chess and Draughts (against the computer, two players on one device, or another band member, Kobo or Web Reader) Hangman (on your own, or the band words everyone plays, with the same leaderboards as the Kobos) and Mouthpiece Showdown (against the computer or another band member); games the band sets to Not offered on **Site admin → Plugins** aren't shown there either, and games against the computer work with no signal. Not in it yet: Kingdoms, 80s Games, Metronome, Speech Timer.
 
 **For other people** (no login), `/koreader-setup` installs KOReader, the menu, the sheet-music
 settings and the plugins that work on their own (Band Raw PDF Merger and Band PDF Annotator). It's limited to 20 KOReader

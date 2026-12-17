@@ -1,5 +1,8 @@
 # Band Mouthpiece Showdown
 
+## 1.0.2 (17 Dec 2026)
+- Says Band Tools & Games (was Band Chat & Games).
+
 ## 1.0.1 (9 Dec 2026, released)
 
 - Card titles, the maker line and row labels get smaller to fit instead of being cut off ("MB4.5-MW “Mark Wilkinson”").

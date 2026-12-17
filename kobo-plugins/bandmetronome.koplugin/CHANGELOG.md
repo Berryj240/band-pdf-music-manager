@@ -1,5 +1,8 @@
 # Band Metronome
 
+## 1.0.1 (17 Dec 2026)
+- Listed as a tool in Band Tools & Games (was Band Chat & Games), before the games.
+
 ## 1.0.0 (7 Dec 2026, released)
 
 - Released to every Kobo as an optional game (added from More games); the same as 0.2.0.

@@ -12,7 +12,7 @@ Set after the first visit to /setup:
 Optional:
   BAND_NAME                       shown at the top of every page (default "Band Music Manager")
   TIME_ZONE                       the band's time zone, e.g. Europe/London (the default): when a
-                                  chat day starts, and the time Kobo clocks are set to
+                                  band-words day starts (Hangman online), and the time Kobo clocks are set to
   PUBLIC_URL                      this site's address, e.g. https://my-band.onrender.com (worked out
                                   from each request when not set; set it if Dropbox says the return
                                   address doesn't match)

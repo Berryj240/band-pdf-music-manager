@@ -251,8 +251,8 @@ The rows of the "Add or remove band plugins" screen, sorted by name:
 - available: on the website, not on this Kobo, not hidden, not on the remove list
 - local: a band plugin on this Kobo the website doesn't have (a USB copy)
 ]]
---- Is this manifest entry a game for Band Chat & Games? (1.4.0) The plugin says so itself
---- (`band_kind = "game"`); one that doesn't say, but needs Band Chat & Games, counts too.
+--- Is this manifest entry a game for Band Tools & Games? (1.4.0) The plugin says so itself
+--- (`band_kind = "game"`); one that doesn't say, but needs Band Tools & Games, counts too.
 function M.is_game(entry)
     if type(entry) ~= "table" then return false end
     if entry.kind == "game" then return true end

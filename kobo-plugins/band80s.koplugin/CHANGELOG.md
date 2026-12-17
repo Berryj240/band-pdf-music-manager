@@ -3,6 +3,9 @@
 Band Music Manager · created by John Berry
 
 
+## 1.0.1 (17 Dec 2026)
+- Says Band Tools & Games (was Band Chat & Games).
+
 ## 1.0.0 (15 Dec 2026)
 - First full version: "Beta" taken off its description.
 

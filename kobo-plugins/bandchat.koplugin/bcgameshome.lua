@@ -1,11 +1,11 @@
 --[[--
-Band Chat & Games' home screen (1.1.0): a tile for Band chat, one for each game installed, and
+Band Tools & Games' home screen (1.1.0): a tile for each tool and game installed, and
 "More games" last, which opens Band Updater's games-only Add or remove list.
 
     ┌────────────────────────────────────────────────────────┐
-    │ [𝄞]            Band Chat & Games     [◀ Back to music] ✕│
+    │ [𝄞]            Band Tools & Games     [◀ Back to music] ✕│
     ├────────────────────────────────────────────────────────┤
-    │  [ Band chat ]   [ Hangman ]   [ Chess ]                │
+    │  [ Metronome ]   [ Hangman ]   [ Chess ]                │
     │  [ Draughts  ]   [ + More games ]                       │
     │                              ◀  1 / 2  ▶                │
     └────────────────────────────────────────────────────────┘
@@ -60,7 +60,7 @@ function Home:topBar()
     local home = ui and ui.bandhome
     local has_home = type(home) == "table" and type(home.show) == "function"
     return require("bcbar"):new{
-        width = self.dimen.w, title = _("Band Chat & Games"),
+        width = self.dimen.w, title = _("Band Tools & Games"),
         on_back = function() self:close(self.on_back) end,
         on_home = has_home and function() self:close(function() pcall(function() home:show() end) end) end or nil,
         home_icon = has_home and type(home.barIcon) == "function" and home:barIcon() or nil,
@@ -203,7 +203,7 @@ function Home:onTapAny(_arg, ges)
                     if self.closing then return end
                     -- the action opens something on top (a game closes this screen itself)
                     local ok, err = xpcall(function() cb(self) end, debug.traceback)
-                    if not ok then logger.warn("Band Chat & Games: a tile failed:", err) end
+                    if not ok then logger.warn("Band Tools & Games: a tile failed:", err) end
                 end)
             end
             return true

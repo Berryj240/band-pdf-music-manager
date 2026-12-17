@@ -1,5 +1,5 @@
 --[[--
-Band Noughts and Crosses: a game for Band Chat & Games (which lists it in its menu and opens it
+Band Noughts and Crosses: a game for Band Tools & Games (which lists it in its menu and opens it
 in its game screen). This file only says what the game is; the game is btttgame.lua.
 ]]
 

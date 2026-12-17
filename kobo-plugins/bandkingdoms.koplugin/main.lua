@@ -1,5 +1,5 @@
 --[[--
-Band Kingdoms: a small turn-based empire game for Band Chat & Games (Tools → Band Chat & Games →
+Band Kingdoms: a small turn-based empire game for Band Tools & Games (Tools → Band Tools & Games →
 Kingdoms), which opens it in its game screen (bcframe.lua: Back to music, ⋯ menu).
 Ported from JBs Kingdoms 0.3.0 (13 Nov 2026); this file only says what the game is.
 

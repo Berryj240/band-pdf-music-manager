@@ -5,6 +5,9 @@ Band Music Manager · created by John Berry
 The version number lives in `_meta.lua`. Ported from JBs Kingdoms 0.3.0 (its history is in the old project).
 
 
+## 1.0.1 (17 Dec 2026)
+- Says Band Tools & Games (was Band Chat & Games).
+
 ## 1.0.0 (15 Dec 2026)
 - First full version: "(beta)" taken off its name and welcome message. Two players online tried between real devices by John.
 

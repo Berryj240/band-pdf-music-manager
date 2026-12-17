@@ -2,6 +2,9 @@
 
 Band Music Manager · created by John Berry
 
+## 1.8.1 (17 Dec 2026)
+- The tile is Band Tools & Games (was Band Chat & Games: the chat was removed).
+
 ## 1.8.0
 - ⋯ menu: "Long press a page button to zoom: On / Off" (Band Sync Tool 1.8.0's setting).
 

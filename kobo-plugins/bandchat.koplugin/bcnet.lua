@@ -1,5 +1,5 @@
 --[[--
-Band Chat & Games: talking to the band website without ever freezing the Kobo (from JBs Games'
+Band Tools & Games: talking to the band website without ever freezing the Kobo (from JBs Games'
 jbgchatnet.lua).
 
 Every request runs in a background process (KOReader's ffiutil.runInSubProcess), and the
@@ -70,7 +70,7 @@ function M.run(task, on_done, max_seconds)
         ffiutil.writeToFD(write_fd, out, true)
     end, true)
     if not pid then
-        logger.warn("Band Chat & Games: no background process (", fd, "), running here")
+        logger.warn("Band Tools & Games: no background process (", fd, "), running here")
         local ok, res = pcall(task)
         UIManager:nextTick(function() if ok then finish(res) else finish(nil, tostring(res)) end end)
         function job.cancel() job.done = true end

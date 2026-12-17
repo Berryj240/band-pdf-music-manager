@@ -231,7 +231,7 @@ def build_guide(band_name, site_url, logo=None):
                                 "this <b>Getting started</b> guide. Tap one to open it; the arrows at the bottom "
                                 "turn the page when they don't all fit. <b>Press and hold</b> one to open it, <b>open another part</b> of it, "
                                 "<b>edit a copy</b> of it, or <b>delete it from this Kobo</b> (the band's setlists come back at the next sync)."),
-              ("The buttons", "<b>New cloud setlist</b> (shared with the band, needs Wi-Fi), <b>New device setlist</b> (just for you) and <b>Band Chat &amp; Games</b>."),
+              ("The buttons", "<b>New cloud setlist</b> (shared with the band, needs Wi-Fi), <b>New device setlist</b> (just for you) and <b>Band Tools &amp; Games</b>."),
               ("The row along the bottom", "<b>Wi-Fi</b>, <b>Light</b> and <b>Sync</b> (with when you last synced): tap one to "
                                            "use it; a line through means it's off. Then the battery and the time."),
               ("The three dots", "<b>Start on this screen</b> (turn it off to start in the file browser instead), "
@@ -331,9 +331,9 @@ def build_guide(band_name, site_url, logo=None):
               ("Make a setlist just for you", f"Tools{GT}<b>Band Offline Setlist Builder</b>, from the music already "
                                               "on this Kobo, no Wi-Fi needed. It stays on this Kobo, in "
                                               "<i>My Offline Setlists</i>."),
-              ("Chat and games", f"Tools{GT}<b>Band Chat &amp; Games</b>: messages to the whole band, and games "
-                                 "against the computer or another band member. <b>Add more games…</b> at "
-                                 "the end of the games list adds others."),
+              ("Tools and games", f"Tools{GT}<b>Band Tools &amp; Games</b>: a metronome, a speech timer, and games "
+                                  "against the computer or another band member. <b>More tools &amp; games</b> at "
+                                  "the end of the list adds others."),
               ("Updates", "The band's tools update themselves when you sync. KOReader may restart once afterwards."),
               ("The band's settings back", f"Turned the band's taps, gestures or page settings down, or changed them? "
                                            f"Tools{GT}More tools{GT}Band Updater{GT}<b>Restore band taps, gestures, "

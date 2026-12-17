@@ -1,5 +1,5 @@
 --[[--
-Mouthpiece Showdown online: two band members on their own devices, through Band Chat & Games' lobby
+Mouthpiece Showdown online: two band members on their own devices, through Band Tools & Games' lobby
 (bconline.lua: challenges, whose turn it is, moves to and from the band website).
 
 The lobby's game state is a bmpscore game (ids only, a few hundred characters):

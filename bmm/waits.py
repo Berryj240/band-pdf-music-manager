@@ -1,9 +1,9 @@
 """Holding a Kobo's request until something changes (from JBsKoboLibrary's waits.py).
 
-Band Chat & Games could ask "anything new?" every few seconds. Now a Kobo can say
+Band Tools & Games' online lobby could ask "anything new?" every few seconds. Now a Kobo can say
 "this is what I last saw (since), and I'll wait up to N seconds (wait)"; the website keeps
-the request open until a game or the chat changes, or the time is up, then answers.
-So a move or message reaches the other Kobo at once, and a Kobo waiting makes 2-3
+the request open until a game changes, or the time is up, then answers.
+So a move reaches the other Kobo at once, and a Kobo waiting makes 2-3
 requests a minute instead of 12-20.
 
 Only works because the website is ONE process (gunicorn --workers 1) with several
@@ -16,10 +16,10 @@ import time
 from contextlib import contextmanager
 
 MAX_WAIT = 25          # seconds a request may be held (the Kobo allows longer)
-MAX_HELD = 10          # held requests at once, games and chat together
+MAX_HELD = 10          # held requests at once
 
 _cond = threading.Condition()
-_seq = {}              # topic ("games", "chat:<room>") -> change counter
+_seq = {}              # topic ("games") -> change counter
 _held = [0]
 
 

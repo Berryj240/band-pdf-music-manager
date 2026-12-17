@@ -2,6 +2,9 @@
 
 Band Music Manager · created by John Berry
 
+## 1.5.1 (17 Dec 2026)
+- The games-only list is "Add or remove tools & games" (Band Tools & Games, was Band Chat & Games).
+
 ## 1.5.0 (17 Dec 2026)
 - **No more test versions.** Every Kobo gets the plugins on the branch the band's website runs (John's band gets
   each new version first, then other bands). The "Beta test versions" switch is gone from the menu and About; a

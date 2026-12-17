@@ -20,12 +20,12 @@ Setlist Builder's), then "Help" with Getting started (<music folder>/Getting sta
 instrument). Pages with ◀ ▶ when they don't fit. A tap opens it.
 Tiles, each only when it can work (its plugin installed):
   New cloud setlist / New device setlist   Band Online / Offline Setlist Builders
-  Band Chat & Games     its list of chat and games
+  Band Tools & Games    its list of tools and games
   Switches              big On / Off switches (always last): Start on this screen (open it when KOReader
                         starts), Wi-Fi and Light (where the device has them; 1.0.2)
 
 Any other plugin can add a tile with a `band_home` table on its WidgetContainer (found by looking
-through self.ui, as Band Chat & Games finds games):
+through self.ui, as Band Tools & Games finds games):
     band_home = { title = "…", sub = "…", order = 50, callback = function(plugin, ui) … end }
 Tiles are in order of `order` (built-in 10–60; the switch is always last). The screen is
 closed before a tile's action runs.
@@ -886,7 +886,7 @@ function BandHome:items(screen)
     end
     local chat = ui.bandchat
     if type(chat) == "table" and type(chat.showGameList) == "function" then
-        add(40, { title = _("Band Chat & Games"), sub = _("Chat with the band and play games"),
+        add(40, { title = _("Band Tools & Games"), sub = _("Metronome, speech timer and games"),
                   callback = closeThen(function() chat:showGameList() end) })
     end
     -- Tiles from other plugins (a `band_home` table), each plugin once.

@@ -1,5 +1,5 @@
 --[[--
-Band Chat & Games: games between band members on different Kobos, through the band website
+Band Tools & Games: games between band members on different Kobos, through the band website
 (bmm/games.py). Ported from JBs Games' jbgonline.lua; here it knows no game's rules: each game
 plugin supplies them (see main.lua, "A game plugin"). Opened from a game's submenu ("Against a
 band member"), so each lobby shows one kind of game (self.type = the game's id), with a
@@ -148,7 +148,7 @@ function Online:gameById(id)
 end
 
 ---------------------------------------------------------------------------
--- Starting, stopping, going online (as Band chat)
+-- Starting, stopping, going online
 ---------------------------------------------------------------------------
 
 function Online:start(frame)
@@ -200,7 +200,7 @@ function Online:checkInternet()
         elseif status == "none" then
             self.phase = "nointernet"
         else
-            if err then logger.warn("Band Chat & Games online: internet check failed:", err) end
+            if err then logger.warn("Band Tools & Games online: internet check failed:", err) end
             self.phase = "online"
             self.link = "connecting"
             if not self:me() then
@@ -401,7 +401,7 @@ function Online:onReply(res, err, action, waited)
         self:refresh()
         return
     else
-        logger.warn("Band Chat & Games online:", message)
+        logger.warn("Band Tools & Games online:", message)
         self.link = (kind == "network") and "lost" or "error"
         self.link_message = message
         -- An action other than a waiting move isn't retried by itself: say so.
@@ -425,7 +425,7 @@ function Online:onReply(res, err, action, waited)
 end
 
 ---------------------------------------------------------------------------
--- Your name (as Band chat)
+-- Your name
 ---------------------------------------------------------------------------
 
 function Online:choosePlayer(done)
@@ -1322,7 +1322,7 @@ function Online:build(w, h, frame)
         local v = self:viewObject(g)
         local ok, content = xpcall(function() return v:build(w, h, frame) end, debug.traceback)
         if ok then return content end
-        logger.warn("Band Chat & Games online: couldn't draw the word:", content)
+        logger.warn("Band Tools & Games online: couldn't draw the word:", content)
         self.vobj, self.view = nil, nil
         return self:buildLobby(w, h)
     end
@@ -1330,7 +1330,7 @@ function Online:build(w, h, frame)
         local v = self:viewObject(g)
         local ok, content = xpcall(function() return v:build(w, h, frame) end, debug.traceback)
         if ok then return content end
-        logger.warn("Band Chat & Games online: couldn't draw the game:", content)
+        logger.warn("Band Tools & Games online: couldn't draw the game:", content)
         self.vobj = nil
         self.view = nil
     end

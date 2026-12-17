@@ -1,5 +1,5 @@
 --[[--
-Mouthpiece Showdown's game screen, shown in Band Chat & Games' game screen (bcframe.lua: the band top bar
+Mouthpiece Showdown's game screen, shown in Band Tools & Games' game screen (bcframe.lua: the band top bar
 with Home, Back to music and ⋯ is the frame's; this draws everything under it).
 
 Landscape:
@@ -14,7 +14,7 @@ Landscape:
 Portrait: the two cards side by side, the panel under them.
 
 The rules are bmpscore.lua; the cards bmpscards.lua; the drawings bmpsdraw.lua. Black and white only.
-Saved after every change in the plugin's settings (settings/bandshowdown.lua, given by Band Chat & Games),
+Saved after every change in the plugin's settings (settings/bandshowdown.lua, given by Band Tools & Games),
 key "showdown": { g = the game (bmpscore), level = "clever" | "easy", short = bool,
                   deck = deck id for new games and challenges (bmpscards DECKS), stats = { won, lost, drawn } }.
 ]]

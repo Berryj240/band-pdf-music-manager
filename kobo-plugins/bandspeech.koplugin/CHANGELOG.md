@@ -1,6 +1,9 @@
 # Band Speech Timer
 
 
+## 1.0.1 (17 Dec 2026)
+- Listed as a tool in Band Tools & Games (was Band Chat & Games), before the games.
+
 ## 1.0.0 (22 Nov 2026)
 - Released to the whole band. No change to how it plays.
 

@@ -15,7 +15,7 @@ Which versions exist is the repo's kobo-plugins/ on the branch the site runs (no
 
 Rules applied on top of the choices (`effective`):
 - Band Sync Tool and Band Updater are always "everyone" (without them nothing else updates).
-- A plugin needing one that's "none" is "none" too (the games follow Band Chat & Games).
+- A plugin needing one that's "none" is "none" too (the games follow Band Tools & Games).
 - A plugin that's "everyone" makes what it needs "everyone" too (else Kobos would wait for it forever).
 """
 

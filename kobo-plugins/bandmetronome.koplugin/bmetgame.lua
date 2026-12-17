@@ -1,5 +1,5 @@
 --[[--
-Band Metronome's game module, shown in Band Chat & Games' game screen (bcframe.lua: the band top bar
+Band Metronome's game module, shown in Band Tools & Games' game screen (bcframe.lua: the band top bar
 with Home, Back to music and ⋯ is the frame's; this draws everything under it).
 
 Landscape:
@@ -22,7 +22,7 @@ E-ink can't show beats exactly on time (a quick refresh takes roughly 0.1–0.25
 
 It stops when the game screen closes (game:stop), the Kobo goes to sleep (onSuspend on the content
 widget) or KOReader quits, and keeps the Kobo awake while it runs. The tempo, beats in a bar and the
-light setting are kept in the plugin's settings (settings/bandmetronome.lua, given by Band Chat & Games).
+light setting are kept in the plugin's settings (settings/bandmetronome.lua, given by Band Tools & Games).
 ]]
 
 local Blitbuffer = require("ffi/blitbuffer")

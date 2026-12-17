@@ -1,6 +1,6 @@
 --[[--
 Band Noughts and Crosses: against the computer, two players taking turns on this device, or
-another band member online (Band Chat & Games' lobby, bconline.lua). Ported from JBs Games.
+another band member online (Band Tools & Games' lobby, bconline.lua). Ported from JBs Games.
 
 Saved after every move in koreader/settings/bandttt.lua, key "ttt":
     { b = board (btttcore.lua), you = "X" | "O", strength = "easy" | "medium" | "best",
@@ -141,7 +141,7 @@ Tap an empty square to play there.
 
 ⋯ menu: New game, Computer strength (Easy, Medium, Unbeatable), Your scores.
 
-To play another band member, choose Tools → Band Chat & Games → Noughts and crosses → Against a band member (online).]])
+To play another band member, choose Tools → Band Tools & Games → Noughts and crosses → Against a band member (online).]])
 
 --- opts.mode = "two" (1.3.0): two players taking turns on this device.
 function Ttt.new(settings, opts)
@@ -367,7 +367,7 @@ function Ttt.layout(w, h, frame, board_widget_args, texts, buttons)
 end
 
 ---------------------------------------------------------------------------
--- Online (Band Chat & Games' lobby, bconline.lua): the game's state is { b = board };
+-- Online (Band Tools & Games' lobby, bconline.lua): the game's state is { b = board };
 -- the first player (decided by luck) is X.
 ---------------------------------------------------------------------------
 

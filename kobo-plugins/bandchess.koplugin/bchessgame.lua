@@ -261,11 +261,11 @@ end
 
 --[[--
 The same screen for a game against another band member: `host` is the online screen
-(Band Chat & Games' bconline.lua), `g` the game as the band website sent it (g.state = the record {start, moves};
+(Band Tools & Games' bconline.lua), `g` the game as the band website sent it (g.state = the record {start, moves};
 the first player is White). No computer, nothing saved here: a move goes to host:sendMove().
 A new object is made whenever the website's version of the game changes.
 ]]
---- A new online game's starting state (Band Chat & Games' lobby).
+--- A new online game's starting state (Band Tools & Games' lobby).
 function Chess.onlineState()
     return { moves = {} }
 end

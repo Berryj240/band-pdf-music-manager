@@ -1,6 +1,6 @@
 --[[--
 Band Draughts: Draughts against the computer, two players taking turns on this device, or
-against another band member through the band website (Band Chat & Games' bconline.lua).
+against another band member through the band website (Band Tools & Games' bconline.lua).
 Rules and the computer: bdrcore.lua. Taken from the kids' Games plugin
 (Kids Plugins/kidsgames.koplugin, kgdraughts.lua) on 2 Nov 2026, without its parent limits
 and home Wi-Fi mode.
@@ -220,11 +220,11 @@ end
 
 --[[--
 The same screen for a game against another band member: `host` is the online
-screen (Band Chat & Games' bconline.lua), `g` the game as the band website sent it (g.state = { moves, must }; the
+screen (Band Tools & Games' bconline.lua), `g` the game as the band website sent it (g.state = { moves, must }; the
 first player is Black). No computer, nothing saved here: a move goes to host:sendMove().
 A new object is made whenever the website's version of the game changes.
 ]]
---- A new online game's starting state (Band Chat & Games' lobby): your "Must take" setting, or
+--- A new online game's starting state (Band Tools & Games' lobby): your "Must take" setting, or
 -- for a rematch the last game's.
 function Draughts.onlineState(settings, prev)
     if type(prev) == "table" then return { moves = {}, must = prev.must ~= false } end

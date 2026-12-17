@@ -26,7 +26,7 @@ from bmm import CREDIT, accounts, kobo, lockout, site, workbook, youtube
 from bmm import setup as kobosetup
 from bmm import setlist as Setlist
 from bmm import issues as Issues
-from bmm import chat as Chat, games as Games, webgames as WebGames
+from bmm import games as Games, webgames as WebGames
 from bmm import library as Library
 from bmm import logos as Logos
 from bmm import settings_editor as SettingsEditor
@@ -1705,7 +1705,7 @@ def kobo_api(what):
         except (NotFound, StoreError):
             abort(404)
     if what == "web-games" and request.method == "GET":
-        # (9 Dec) the Web Reader's Chat & Games: which games the band offers and their Lua rule files
+        # (9 Dec) the Web Reader's games: which games the band offers and their Lua rule files
         return jsonify(status="success", **WebGames.offered())
     if what == "web-lua" and request.method == "GET":
         path = WebGames.lua_path(request.args.get("folder", ""), request.args.get("file", ""))
@@ -1715,14 +1715,15 @@ def kobo_api(what):
     if what == "signout" and request.method == "POST":
         kobo.remove(rec["id"])
         return jsonify(status="success")
-    if what in ("chat", "games") and request.method == "POST":
-        # Band Chat & Games: may hold the request until something changes (threaded server only).
+    if what == "chat":
+        # (17 Dec) the band chat was removed; a device still on an older version is told so
+        return jsonify(status="error", message="Band chat has been removed. Sync your music (or close and reopen the Web Reader) to update."), 410
+    if what == "games" and request.method == "POST":
+        # Band Tools & Games' online lobby: may hold the request until something changes (threaded server only).
         can_wait = bool(request.environ.get("wsgi.multithread"))
         try:
-            if what == "chat":
-                return jsonify(status="success", **Chat.exchange(d, can_wait=can_wait))
             return jsonify(status="success", **Games.exchange(d, can_wait=can_wait))
-        except (Chat.ChatError, Games.GamesError) as e:
+        except Games.GamesError as e:
             return jsonify(status="error", message=str(e)), e.status
         except StoreError as e:
             return jsonify(status="error", message=f"The band website couldn't reach its storage: {e}"), 502

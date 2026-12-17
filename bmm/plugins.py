@@ -13,7 +13,7 @@ Fields read from _meta.lua:
     band_public = true             also offered on the public setup page (no login)
     band_requires = "bandsync 0.2.0, bandannotator 0.1.0"
                                    plugins (and minimum versions) it needs
-    band_kind = "game"             what sort of plugin it is; "game" = a game for Band Chat & Games
+    band_kind = "game"             what sort of plugin it is; "game" = a tool or game for Band Tools & Games
                                    (Band Updater's games-only list); no line = an ordinary plugin
 
 kobo-plugins/remove.txt (optional) lists plugin folders devices should remove, one per

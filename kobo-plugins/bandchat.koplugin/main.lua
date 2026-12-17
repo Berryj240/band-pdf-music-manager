@@ -1,11 +1,14 @@
 --[[--
-Band Chat & Games: the band's chat, and the home of the band's games (ported from JBs Games).
+Band Tools & Games: the home of the band's tools (Metronome, Speech Timer) and games (ported from JBs
+Games). Was Band Tools & Games until 1.2.0 (17 Dec 2026), when the band chat was removed (nobody used it).
+The folder, plugin name, menu key and settings file keep their old names (bandchat), so updates, the
+games' links to it and saved scores carry on.
 
-Tools → Band Chat & Games:
-    Band chat                     messages to the whole band (needs the internet)
-    <each game plugin installed>  e.g. Noughts and crosses → Against the computer /
+Tools → Band Tools & Games:
+    <each tool, then each game>   tools first (band_game.tool = true), then games, each by `order`;
+                                  e.g. Noughts and crosses → Against the computer /
                                   Two players on this device / Against a band member (online)
-    Add more games…               Band Updater → Add or remove band plugins
+    Add more tools & games…       Band Updater → Add or remove (its tools-and-games list)
     Your name                     Band Sync Tool's "Who are you?"
     About
 
@@ -24,7 +27,8 @@ Its main.lua is a WidgetContainer with a `band_game` table, which is all this pl
         id = "ttt",               -- the game's short name on the band website (letters, digits, _)
         name = _("Noughts and crosses"),
         blurb = _("Three in a row..."),
-        order = 40,               -- place in the menu (smaller first)
+        order = 40,               -- place in the menu (smaller first; tools come before games)
+        tool = true,              -- optional (1.2.0): a tool (Metronome, Speech Timer), listed first
         module = "btttgame",      -- the game module (required when a game opens: KOReader only
                                   -- puts plugin folders on the module path after loading them all)
         computer = true,          -- "Against the computer" (the game's new(settings) with no mode)
@@ -62,8 +66,6 @@ local MENU_KEY = "band_chat"
 local AGAINST_COMPUTER = _("Against the computer")
 local TWO_PLAYERS = _("Two players on this device")
 local AGAINST_BAND = _("Against a band member (online)")
-local CHAT = { id = "chat", module = "bcchat", name = _("Band chat"),
-               blurb = _("Messages to the whole band (needs the internet).") }
 
 local BandChat = WidgetContainer:extend{
     name = "bandchat",
@@ -120,7 +122,8 @@ function BandChat:init()
     self.ui.menu:registerToMainMenu(self)
 end
 
---- The game plugins installed: { {info = band_game, plugin = the plugin}, ... } in menu order.
+--- The tool and game plugins installed: { {info = band_game, plugin = the plugin}, ... } in menu order
+--- (tools first, then games; each by order, then name).
 function BandChat:games()
     local list, seen = {}, {}
     for _k, p in pairs(self.ui or {}) do
@@ -135,6 +138,8 @@ function BandChat:games()
         end
     end
     table.sort(list, function(a, b)
+        local ta, tb = a.info.tool and 0 or 1, b.info.tool and 0 or 1
+        if ta ~= tb then return ta < tb end
         local oa, ob = tonumber(a.info.order) or 100, tonumber(b.info.order) or 100
         if oa ~= ob then return oa < ob end
         return tostring(a.info.name) < tostring(b.info.name)
@@ -185,7 +190,7 @@ function BandChat:onlineGames()
                     first = g.info.first, second = g.info.second, draws = g.info.draws, words = g.info.words,
                 }
             else
-                logger.warn("Band Chat & Games: couldn't load", g.info.module, mod)
+                logger.warn("Band Tools & Games: couldn't load", g.info.module, mod)
             end
         end
     end
@@ -201,22 +206,19 @@ function BandChat:reopenMusic()
     end
 end
 
---- Open a game (or Band chat). mode: nil (against the computer, or the game itself), "two"
+--- Open a tool or game. mode: nil (against the computer, or the tool/game itself), "two"
 -- (two players on this device) or "online" (against a band member: that game's lobby).
 function BandChat:launch(entry, mode)
-    local info = entry and entry.info or CHAT
+    local info = entry.info
     local ok, game = pcall(function()
         if mode == "online" then
             return require("bconline").new(self.settings, { games = self:onlineGames(), type = info.id })
-        end
-        if info == CHAT then
-            return require("bcchat").new(self.settings)
         end
         return require(info.module).new(self:settingsFor(entry.plugin.name),
             { dir = entry.plugin.path, mode = mode })
     end)
     if not ok then
-        logger.warn("Band Chat & Games: couldn't start", info.id, game)
+        logger.warn("Band Tools & Games: couldn't start", info.id, game)
         UIManager:show(InfoMessage:new{ text = T(_("%1 couldn't start (details in crash.log)."), info.name) })
         return
     end
@@ -230,7 +232,7 @@ function BandChat:launch(entry, mode)
         on_other_games = function() self:showGameList() end,
     }
     -- ⋯ → the game's other ways to play
-    if entry then
+    do
         local switches = {}
         local function offer(label, other, allowed)
             if allowed and other ~= mode then
@@ -255,11 +257,10 @@ local function modes(info)
     return out
 end
 
---- The games home (1.1.0): a tile for Band chat, one per installed game, "More games" last.
+--- The home screen (1.1.0): a tile per installed tool, then per game, "More tools & games" last.
 function BandChat:showGameList()
     if self.home_open and not self.home_open.closing then return end   -- already showing
     local tiles = {}
-    table.insert(tiles, { title = CHAT.name, sub = CHAT.blurb, callback = function(home) home:close(function() self:launch(nil) end) end })
     for _i, g in ipairs(self:games()) do
         local ms = modes(g.info)
         if #ms == 1 then
@@ -270,7 +271,7 @@ function BandChat:showGameList()
                 callback = function() self:showModes(g, ms) end })
         end
     end
-    table.insert(tiles, { title = "+  " .. _("More games"), sub = _("Add or remove games"),
+    table.insert(tiles, { title = "+  " .. _("More tools & games"), sub = _("Add or remove tools and games"),
         callback = function(home) home:close(function() self:showMoreGames() end) end })
     local from_music = self.ui and self.ui.document ~= nil
     local ok, home = pcall(function()
@@ -283,7 +284,7 @@ function BandChat:showGameList()
         self.home_open = home
         UIManager:show(home, "full")
     else
-        logger.warn("Band Chat & Games: couldn't draw the games home:", home)
+        logger.warn("Band Tools & Games: couldn't draw the games home:", home)
         self:showGameDialog()
     end
 end
@@ -296,7 +297,6 @@ function BandChat:showGameDialog()
     local function row(text, cb)
         table.insert(rows, { { text = text, callback = function() UIManager:close(dialog); cb() end } })
     end
-    row(CHAT.name, function() self:launch(nil) end)
     for _i, g in ipairs(self:games()) do
         local ms = modes(g.info)
         if #ms == 1 then
@@ -305,9 +305,9 @@ function BandChat:showGameDialog()
             row(g.info.name .. " …", function() self:showModes(g, ms) end)
         end
     end
-    row("+  " .. _("More games"), function() self:showMoreGames() end)
+    row("+  " .. _("More tools & games"), function() self:showMoreGames() end)
     table.insert(rows, { { text = _("Close"), callback = function() UIManager:close(dialog) end } })
-    dialog = ButtonDialog:new{ title = _("Band Chat & Games"), title_align = "center", buttons = rows, width_factor = 0.5 }
+    dialog = ButtonDialog:new{ title = _("Band Tools & Games"), title_align = "center", buttons = rows, width_factor = 0.5 }
     UIManager:show(dialog)
 end
 
@@ -322,28 +322,28 @@ function BandChat:showModes(g, ms)
             if self.home_open and not self.home_open.closing then self.home_open:close(function() self:launch(g, m[2]) end) else self:launch(g, m[2]) end
         end } })
     end
-    table.insert(rows, { { text = "◀  " .. _("Back to the games"), callback = function() UIManager:close(dialog); self:showGameList() end } })
+    table.insert(rows, { { text = "◀  " .. _("Back to Tools & Games"), callback = function() UIManager:close(dialog); self:showGameList() end } })
     dialog = ButtonDialog:new{ title = g.info.name, title_align = "center", buttons = rows, width_factor = 0.5 }
     UIManager:show(dialog)
 end
 
---- "Add more games…" (1.0.4: straight to Band Updater's Add or remove, where games are added: each
--- game is its own plugin). Without Band Updater, a note saying where games come from.
+--- "Add more tools & games…" (1.0.4: straight to Band Updater's Add or remove, where they're added: each
+-- tool and game is its own plugin). Without Band Updater, a note saying where they come from.
 function BandChat:showMoreGames()
     local updater = self.ui and self.ui.bandupdater
     if updater and type(updater.showManage) == "function" then
-        -- (1.1.0) only the games; an older Band Updater ignores the option and shows everything
+        -- (1.1.0) only the tools and games; an older Band Updater ignores the option and shows everything
         updater:showManage({ games = true })
         return
     end
     UIManager:show(InfoMessage:new{
-        text = _("Each game is its own plugin. Add games in Band Updater → Add or remove band plugins."),
+        text = _("Each tool and game is its own plugin. Add them in Band Updater → Add or remove band plugins."),
     })
 end
 
 function BandChat:addToMainMenu(menu_items)
     menu_items[MENU_KEY] = {
-        text = _("Band Chat & Games"),
+        text = _("Band Tools & Games"),
         sorting_hint = "tools",
         -- built each time it opens, so a game added by Band Updater shows after the restart
         sub_item_table_func = function() return self:menuItems() end,
@@ -351,9 +351,7 @@ function BandChat:addToMainMenu(menu_items)
 end
 
 function BandChat:menuItems()
-    local items = {
-        { text = CHAT.name, callback = function() self:launch(nil) end, separator = true },
-    }
+    local items = {}
     local games = self:games()
     for _i, g in ipairs(games) do
         local ms = modes(g.info)
@@ -368,10 +366,10 @@ function BandChat:menuItems()
         end
     end
     if #games == 0 then
-        table.insert(items, { text = _("No games yet: add some with Add more games…"), enabled = false })
+        table.insert(items, { text = _("No tools or games yet: add some with Add more tools & games…"), enabled = false })
     end
     items[#items].separator = true
-    table.insert(items, { text = _("Add more games…"), callback = function() self:showMoreGames() end })
+    table.insert(items, { text = _("Add more tools & games…"), callback = function() self:showMoreGames() end })
     table.insert(items, {
         text_func = function() return T(_("Your name: %1"), Player.me() or _("not chosen")) end,
         keep_menu_open = true,
@@ -381,12 +379,12 @@ function BandChat:menuItems()
         text = _("About"),
         keep_menu_open = true,
         callback = function()
-            local lines = { CHAT.name .. ": " .. CHAT.blurb }
+            local lines = {}
             for _i, g in ipairs(games) do
                 table.insert(lines, g.info.name .. ": " .. (g.info.blurb or ""))
             end
             UIManager:show(InfoMessage:new{
-                text = T(_("Band Chat & Games %1\n\nThe band's chat, and small games for quiet moments. Tap \"Back to music\" at any time: your game is saved and the music is back straight away.\n\n%2\n\nBand Music Manager · created by John Berry"),
+                text = T(_("Band Tools & Games %1\n\nThe band's tools (a metronome, a speech timer) and small games for quiet moments. Tap \"Back to music\" at any time: your game is saved and the music is back straight away.\n\n%2\n\nBand Music Manager · created by John Berry"),
                     self.version or "?", table.concat(lines, "\n")),
             })
         end,

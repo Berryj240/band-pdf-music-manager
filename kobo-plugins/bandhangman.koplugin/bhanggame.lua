@@ -1,6 +1,6 @@
 --[[--
 Band Hangman: Hangman against the computer (a band-themed word from bhangwords.lua), or band
-words online (Band Chat & Games' lobby): guessed one letter at a time on an on-screen keyboard;
+words online (Band Tools & Games' lobby): guessed one letter at a time on an on-screen keyboard;
 six wrong letters and it's lost. Ported from JBs Games.
 
 Progress is saved after every letter (koreader/settings/bandhangman.lua, key "hangman"),
@@ -114,7 +114,7 @@ function Hangman.new(settings)
 end
 
 --[[--
-A Hangman band word: `host` is Band Chat & Games' online screen (bconline.lua), `w` the word as the
+A Hangman band word: `host` is Band Tools & Games' online screen (bconline.lua), `w` the word as the
 band website sent it (w.word, w.hint, w.mine = your progress or nil). You play your own copy;
 each letter goes to host:sendProgress(), which keeps it until the website has it. Nothing is
 saved here. The setter never gets this screen (they see the word's leaderboard instead).

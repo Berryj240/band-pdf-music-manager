@@ -2,6 +2,11 @@
 
 Band Music Manager · created by John Berry
 
+## 1.2.0 (17 Dec 2026)
+- **Band Tools & Games** (was Band Chat & Games): the band chat is gone (nobody used it); tools (Metronome,
+  Speech Timer) are listed first, then the games; "More tools & games". The folder and settings keep their old
+  name, so nothing is lost.
+
 ## 1.1.1 (released 8 Dec 2026)
 - Games home: on a last page with fewer tiles, the ◀ ▶ arrows moved up the screen and stopped working (empty tile slots had no height). They now stay at the bottom, where taps are looked for.
 

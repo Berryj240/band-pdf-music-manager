@@ -1,5 +1,5 @@
 """
-Two-player games and Hangman band words for Band Chat & Games (ported from JBsKoboLibrary's
+Two-player games and Hangman band words for Band Tools & Games (ported from JBsKoboLibrary's
 games.py). The website doesn't know any two-player game's rules: it only knows who is
 playing, whose turn it is and a version number; the game's "state" is whatever the game
 plugin on the Kobo sends (it checks the rules). A move from an out-of-date board is refused
@@ -37,6 +37,7 @@ were set): solved = 6 - wrong points, hanged 0, +1 to a setter for each of their
 someone finished.
 """
 
+import datetime
 import hashlib
 import json
 import random
@@ -44,7 +45,10 @@ import re
 import threading
 import time
 
-from . import chat as Chat, site, waits as Waits
+from zoneinfo import ZoneInfo
+
+from . import site, waits as Waits
+from .config import config
 from .ensemble import site_names
 from .storage import NotFound
 
@@ -58,6 +62,29 @@ WORD_MAX_WRONG = 6
 WORD_RE = re.compile(r"[A-Z][A-Z \-]*[A-Z]")
 KEEP_FINISHED = 2 * 24 * 3600  # finished / ended games stay visible this long
 MAX_STATE = 60000             # characters of JSON per game state (Kingdoms sends its whole world)
+DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+# The band's days (band words and their leaderboards), in the band's TIME_ZONE.
+def _zone():
+    try:
+        return ZoneInfo(config.time_zone)
+    except Exception:
+        return ZoneInfo("Europe/London")
+
+
+def local_day(ts):
+    return datetime.datetime.fromtimestamp(int(ts), _zone()).date().isoformat()
+
+
+def day_label(day):
+    d = datetime.date.fromisoformat(day)
+    return f"{DAY_NAMES[d.weekday()]} {d.day} {MONTH_NAMES[d.month - 1]}"
+
+
+def shift_day(day, n):
+    return (datetime.date.fromisoformat(day) + datetime.timedelta(days=n)).isoformat()
 MAX_GAMES = 300               # safety limit for the lobby file
 READ_CACHE_SECONDS = 20       # saves here update the copy at once (one process); this only
                               # catches a save made elsewhere (e.g. during a deploy)
@@ -250,14 +277,14 @@ def day_board(data, day):
     rows = sorted(people.values(), key=lambda r: (-r["points"], -r["solved"], r["wrong"], r["name"]))
     for i, r in enumerate(rows):
         r["place"] = i + 1
-    return {"day": day, "label": Chat.day_label(day), "rows": rows}
+    return {"day": day, "label": day_label(day), "rows": rows}
 
 
 def present_word(g, me, now):
     entries = g.get("entries") or {}
     mine = entries.get(me)
     out = {k: g.get(k) for k in ("id", "type", "kind", "status", "from", "word", "hint", "day")}
-    out["day_label"] = Chat.day_label(g["day"]) if g.get("day") else ""
+    out["day_label"] = day_label(g["day"]) if g.get("day") else ""
     out["closes_in"] = max(0, int((g.get("closes_at") or now) - now)) if g.get("status") == "open" else 0
     out["played"] = len(entries)
     out["finished"] = sum(1 for e in entries.values() if e.get("done"))
@@ -325,7 +352,7 @@ def act(me, action, names, now=None):
             word = clean_word(action.get("word"))
             hint = re.sub(r"\s+", " ", str(action.get("hint") or "")).strip()[:60]
             g = {"id": gid, "type": "hangman", "kind": "word", "status": "open", "from": me,
-                 "word": word, "hint": hint or f"a word from {me}", "day": Chat.local_day(now_t),
+                 "word": word, "hint": hint or f"a word from {me}", "day": local_day(now_t),
                  "created": now_t, "closes_at": now_t + WORD_OPEN, "updated": now_t, "entries": {}}
             data["games"][gid] = g
             return g
@@ -541,8 +568,8 @@ def _reply(me, names, result, now):
             data = read_lobby()
     shown = json.loads(json.dumps(data))
     tidy(shown, now)
-    today = Chat.local_day(now)
+    today = local_day(now)
     players = [n for n in names if n != me]
-    days = {"today": day_board(shown, today), "yesterday": day_board(shown, Chat.shift_day(today, -1))}
+    days = {"today": day_board(shown, today), "yesterday": day_board(shown, shift_day(today, -1))}
     return {"games": lobby_for(shown, me, now), "players": players,
             "result": result, "now": int(now), "days": days, "tag": tag_for(shown, me, players, days)}

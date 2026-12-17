@@ -1,5 +1,5 @@
 --[[--
-Band Chat & Games: the screen every game sits in, so they all look and behave the same.
+Band Tools & Games: the screen every game sits in, so they all look and behave the same.
 
     ┌──────────────────────────────────────────────────────────┐
     │ [◀ Back to music]           Hangman                  [⋯] │  top bar
@@ -28,7 +28,7 @@ A game module provides:
     game:start(frame)                → called once the screen is showing (optional; e.g. go online)
     game:stop()                      → called when the screen closes, however it closes (optional;
                                        must be instant: cancel network work, never wait for it)
-    game:beforeBack(frame, go)       → optional: return true to hold Back to music briefly (Band chat:
+    game:beforeBack(frame, go)       → optional: return true to hold Back to music briefly (e.g.
                                        up to 5 s to finish sending); call go() to close. A second tap
                                        on Back to music always closes at once.
 and calls frame:refresh() after a move.
@@ -126,7 +126,7 @@ function Frame:rebuild()
     local content_h = h - bar:getHeight()
     local ok, content = xpcall(function() return self.game:build(w, content_h, self) end, debug.traceback)
     if not ok then
-        logger.warn("Band Chat & Games: couldn't draw the game:", content)
+        logger.warn("Band Tools & Games: couldn't draw the game:", content)
         content = CenterContainer:new{
             dimen = Geom:new{ w = w, h = content_h },
             TextWidget:new{ text = _("Something went wrong drawing this game."), face = Font:getFace("cfont", 22) },
@@ -152,7 +152,7 @@ end
 
 function Frame:saveGame()
     local ok, err = pcall(function() self.game:save() end)
-    if not ok then logger.warn("Band Chat & Games: couldn't save:", err) end
+    if not ok then logger.warn("Band Tools & Games: couldn't save:", err) end
 end
 
 --- Called by main.lua once the screen is showing.
@@ -161,7 +161,7 @@ function Frame:start()
         UIManager:nextTick(function()
             if self.closing then return end
             local ok, err = xpcall(function() self.game:start(self) end, debug.traceback)
-            if not ok then logger.warn("Band Chat & Games: couldn't start the game:", err) end
+            if not ok then logger.warn("Band Tools & Games: couldn't start the game:", err) end
         end)
     end
 end
@@ -171,7 +171,7 @@ function Frame:stopGame()
     self.stopped = true
     if self.game.stop then
         local ok, err = pcall(function() self.game:stop() end)
-        if not ok then logger.warn("Band Chat & Games: couldn't stop the game:", err) end
+        if not ok then logger.warn("Band Tools & Games: couldn't stop the game:", err) end
     end
 end
 
@@ -187,7 +187,7 @@ end
 
 function Frame:backToMusic(after)
     after = after or self.on_back
-    -- A game may hold the screen a moment (Band chat finishing a send); a second tap goes at once.
+    -- A game may hold the screen a moment (finishing a send); a second tap goes at once.
     if not self.holding_back and self.game.beforeBack then
         local went = false
         local function go()
@@ -200,7 +200,7 @@ function Frame:backToMusic(after)
             self.holding_back = true
             return
         end
-        if not ok then logger.warn("Band Chat & Games: beforeBack failed:", held) end
+        if not ok then logger.warn("Band Tools & Games: beforeBack failed:", held) end
     end
     self:close(after)
 end
@@ -277,7 +277,7 @@ function Frame:showMore()
     end
     if self.on_other_games then
         table.insert(rows, { {
-            text = _("Other games"),
+            text = _("Tools & Games"),
             callback = function()
                 UIManager:close(dialog)
                 self:close(self.on_other_games)

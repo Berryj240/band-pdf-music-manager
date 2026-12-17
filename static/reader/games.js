@@ -1,13 +1,14 @@
-/* Band Chat & Games in the Web Reader (9 Dec 2026, John): the Kobos' Band Chat & Games, in a browser.
+/* Games in the Web Reader (9 Dec 2026, John): the games of the Kobos' Band Tools & Games, in a browser
+   (its Metronome and Speech Timer are Kobo only; the band chat was removed 17 Dec, Web Reader 1.18.0).
 
    - The website says which games the band offers (GET /api/kobo/web-games: Site admin → Plugins' "Not offered"
-     games, or Band Chat & Games itself, aren't here either) and sends each game's rule files.
+     games, or Band Tools & Games itself, aren't here either) and sends each game's rule files.
    - Each game's RULES are the Kobo plugin's own pure Lua file (btttcore.lua and the like), run here unchanged in a
      Lua engine (wasmoon, Lua 5.4 in WebAssembly, static/reader/vendor/). So a Kobo player and a Web Reader player
      share one game state worked out by the same code. Each game's SCREEN is drawn here in HTML (WR_GAMES below).
-   - Playing a band member goes through the same lobby as the Kobos (POST /api/kobo/games, bmm/games.py), Band chat
-     through POST /api/kobo/chat (bmm/chat.py). Both only talk to the website while their screen is open; the
-     website may hold a question until something changes ("hold"), so a move or message shows within a second.
+   - Playing a band member goes through the same lobby as the Kobos (POST /api/kobo/games, bmm/games.py). It only
+     talks to the website while its screen is open; the website may hold a question until something changes
+     ("hold"), so a move shows within a second.
    - Rule files and the engine are kept on the device at each sync, so games against the computer or two players on
      one device work with no signal.
    reader.js hands over its helpers as window.WRKit and calls WRGames.init / afterSync / tile / open. */
@@ -96,7 +97,7 @@
     K = kit;
     G.list = await cacheGet(LIST_KEY);
     if (G.list && K.S.view === "home") K.showHome();
-    // a device that hasn't synced since Chat & Games came: ask once now, so the tile shows without waiting
+    // a device that hasn't synced since the games came: ask once now, so the tile shows without waiting
     if (!G.list && K.get("key", "") && navigator.onLine) {
       afterSync().then(function () { if (K.S.view === "home") K.showHome(); }).catch(function () {});
     }
@@ -105,7 +106,7 @@
   // After each sync: the band's list, and every game's rule files and the engine kept for playing with no signal.
   async function afterSync() {
     var d = await K.api("kobo/web-games");
-    var list = {chat: !!d.chat, games: d.games || []};
+    var list = {on: !!(d.on || d.chat), games: d.games || []};
     G.list = list;
     await cachePut(LIST_KEY, JSON.stringify(list), "application/json");
     var want = {};
@@ -223,18 +224,18 @@
   function stopThinking() { thinkRun++; if (LUA.stop) try { LUA.stop(); } catch (e) {} }
 
   // ------------------------------------------------------------------ Home's tile and the games home
-  function shown() { return !!(G.list && G.list.chat); }
+  function shown() { return !!(G.list && (G.list.on || G.list.chat)); }   // .chat: a list kept before 1.18.0
   function tile() {
     if (!shown()) return "";
-    return '<button class="wr-tile" id="h-games"><strong>Chat &amp; Games</strong><span>Band chat' +
-      (G.list.games.length ? ", " + G.list.games.map(function (g) { return g.name.toLowerCase(); }).join(", ") : "") +
-      "</span></button>";
+    if (!G.list.games.length) return "";
+    return '<button class="wr-tile" id="h-games"><strong>Games</strong><span>' +
+      esc(G.list.games.map(function (g) { return g.name; }).join(", ")) + "</span></button>";
   }
   function bindTile() { var b = $("h-games"); if (b) b.onclick = function () { showGamesHome(); }; }
 
   function needName(then) {
     if (K.player()) return true;
-    K.setMsg("Choose your name first, so band members know who's chatting or playing.", "warn");
+    K.setMsg("Choose your name first, so band members know who's playing.", "warn");
     K.showWho();
     return false;
   }
@@ -242,22 +243,20 @@
   function showGamesHome() {
     stopThinking();
     stopNet();
-    Chat.stop();
     K.S.view = "games";
-    var list = G.list || {chat: false, games: []};
-    var tiles = '<button class="gm-tile" data-chat><strong>Band chat</strong><span>Messages to the whole band</span></button>';
+    var list = G.list || {on: false, games: []};
+    var tiles = "";
     list.games.forEach(function (g, i) {
       var w = WR_GAMES[g.id];
       if (!w) return;
       tiles += '<button class="gm-tile" data-g="' + i + '"><strong>' + esc(g.name) + "</strong><span>" + esc(w.blurb) + "</span></button>";
     });
-    K.screen('<div class="wr-screen">' + bar("Chat &amp; Games") + '<div class="wr-body gm-home">' + K.msgHtml() +
+    K.screen('<div class="wr-screen">' + bar("Games") + '<div class="wr-body gm-home">' + K.msgHtml() +
       '<div class="gm-tiles">' + tiles + "</div></div></div>");
     K.setMsg("");
     $("gm-back").onclick = function () { K.showHome(); };
     Array.prototype.forEach.call(document.querySelectorAll(".gm-tile"), function (b) {
       b.onclick = function () {
-        if (b.hasAttribute("data-chat")) { if (needName()) Chat.open(); return; }
         chooseMode(list.games[+b.getAttribute("data-g")]);
       };
     });
@@ -279,8 +278,8 @@
     catch (e) { K.setMsg(e.message || String(e), "warn"); showGamesHome(); }
   }
 
-  // ------------------------------------------------------------------ talking to the website (chat and games)
-  // A loop while a chat or lobby screen is open: asks "anything new since <tag>?" and may be held by the website
+  // ------------------------------------------------------------------ talking to the website (the games lobby)
+  // A loop while a lobby screen is open: asks "anything new since <tag>?" and may be held by the website
   // until something changes. An action (a move, a message) aborts the held question so it goes straight away.
   function Net(path, buildBody, onReply, onTrouble) {
     this.path = path; this.build = buildBody; this.onReply = onReply; this.onTrouble = onTrouble;
@@ -313,149 +312,6 @@
       } finally { if (me.ctl === ctl) me.ctl = null; }
     }
   };
-
-  // ------------------------------------------------------------------ Band chat (bcchat / bcchatcore on the Kobos)
-  // Saved (localStorage wr.chat): {cursor, messages [the website's messages, oldest first, at most 150],
-  // outbox [{id, from, text, written, held}], failed [{…, error}]}. Messages left waiting when Band chat was closed
-  // are "held": never sent by surprise, the player is asked next time.
-  var Chat = (function () {
-    var MAX_KEEP = 150, MAX_TEXT = 500, MAX_SEND = 20;
-    var s = null, net = null, link = "", scrolled = false;
-    function load() {
-      s = K.get("chat", null) || {};
-      ["messages", "outbox", "failed"].forEach(function (k) { if (!Array.isArray(s[k])) s[k] = []; });
-      if (typeof s.cursor !== "string") s.cursor = "";
-    }
-    function save() { K.put("chat", s); }
-    function clean(text) {
-      text = String(text || "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "")
-        .replace(/\n{3,}/g, "\n\n").trim();
-      var chars = Array.from(text);
-      return chars.length > MAX_TEXT ? chars.slice(0, MAX_TEXT).join("").trim() : text;
-    }
-    function outgoing() {
-      var now = Math.floor(Date.now() / 1000);
-      return s.outbox.filter(function (m) { return !m.held; }).slice(0, MAX_SEND).map(function (m) {
-        return {id: m.id, from: m.from, text: m.text, age: Math.max(0, now - (m.written || now))};
-      });
-    }
-    function merge(reply) {
-      var known = {};
-      if (reply.reset) s.messages = [];
-      s.messages.forEach(function (m) { known[m.id] = 1; });
-      (reply.messages || []).forEach(function (m) { if (m && m.id && !known[m.id]) { known[m.id] = 1; s.messages.push(m); } });
-      var done = {}, refused = {};
-      (reply.results || []).forEach(function (r) {
-        if (!r || !r.id) return;
-        if (r.ok) { done[r.id] = 1; if (r.message && !known[r.id]) { known[r.id] = 1; s.messages.push(r.message); } }
-        else refused[r.id] = r.error || "Not sent.";
-      });
-      s.messages.sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
-      while (s.messages.length > MAX_KEEP) s.messages.shift();
-      s.outbox = s.outbox.filter(function (m) {
-        if (done[m.id] || known[m.id]) return false;
-        if (refused[m.id]) { m.error = refused[m.id]; delete m.held; s.failed.push(m); return false; }
-        return true;
-      });
-      if (typeof reply.cursor === "string") s.cursor = reply.cursor;
-      save();
-    }
-    function open() {
-      load();
-      K.S.view = "chat";
-      scrolled = false; link = "Connecting…";
-      K.screen('<div class="wr-screen">' + bar("Band chat", true) +
-        '<div class="ch-list" id="ch-list" aria-live="polite"></div><div class="ch-link muted" id="ch-link"></div>' +
-        '<form class="ch-compose" id="ch-form"><textarea class="wr-input text" id="ch-text" rows="2" maxlength="600" ' +
-        'placeholder="Write a message to the band" aria-label="Message"></textarea>' +
-        '<button class="wr-btn go" id="ch-send" type="submit">Send</button></form></div>');
-      $("gm-back").onclick = function () { stop(); showGamesHome(); };
-      $("gm-more").onclick = function () {
-        menu([{text: "Check now", fn: function () { if (net) net.now(); }},
-              {text: "How Band chat works", fn: function () {
-                tell("Messages go to the whole band, under your name (" + K.player() + "). With no signal they wait " +
-                  "(\"waiting to send\") and go as soon as the signal is back, while Band chat is open. Band chat only " +
-                  "uses the internet while it's open.");
-              }}]);
-      };
-      $("ch-form").onsubmit = function (ev) { ev.preventDefault(); send(); };
-      $("ch-text").onkeydown = function (ev) {
-        if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); send(); }
-      };
-      draw();
-      var held = s.outbox.filter(function (m) { return m.held; });
-      if (held.length) askHeld(held.length);
-      net = new Net("kobo/chat", function (hold) {
-        var out = outgoing(), body = {cursor: s.cursor, send: out};
-        if (!out.length && hold && s.cursor) body.wait = WAIT;
-        return body;
-      }, function (d) { link = ""; merge(d); draw(); }, function (e) {
-        link = e.offline ? "No signal right now. Still trying…" : e.message; drawLink();
-      });
-      net.start();
-    }
-    function askHeld(n) {
-      var d = K.dialog("<p>" + n + (n === 1 ? " message was" : " messages were") + " written here last time but not sent. " +
-        "Send them now?</p><div class=\"actions\"><button class=\"wr-btn go\" data-a=\"send\">Send them</button>" +
-        '<button class="wr-btn" data-a="drop">Delete them</button><button class="wr-btn" data-a="later">Decide later</button></div>');
-      d.onclick = function (ev) {
-        var b = ev.target.closest && ev.target.closest("[data-a]");
-        if (!b) return;
-        d.remove();
-        var a = b.getAttribute("data-a");
-        if (a === "send") s.outbox.forEach(function (m) { delete m.held; });
-        if (a === "drop") s.outbox = s.outbox.filter(function (m) { return !m.held; });
-        save(); draw();
-        if (a === "send" && net) net.now();
-      };
-    }
-    function send() {
-      var t = $("ch-text"), text = clean(t.value);
-      if (!text) return;
-      s.outbox.push({id: newId("web-"), from: K.player(), text: text, written: Math.floor(Date.now() / 1000)});
-      save();
-      t.value = "";
-      scrolled = false;
-      draw();
-      if (net) net.now();
-    }
-    function stop() {
-      if (net) net.stop();
-      net = null;
-      if (s && s.outbox.length) { s.outbox.forEach(function (m) { m.held = true; }); save(); }
-    }
-    function drawLink() {
-      var el = $("ch-link");
-      if (el) el.textContent = link || (s.outbox.some(function (m) { return !m.held; }) ? "Sending…" : "");
-    }
-    function draw() {
-      var el = $("ch-list");
-      if (!el) return;
-      var atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 40, me = K.player(), day = "", html = "";
-      s.messages.forEach(function (m) {
-        if (m.day !== day) { day = m.day; html += '<div class="ch-day">' + esc(m.day_label || m.day) + "</div>"; }
-        html += '<div class="ch-msg' + (m.from === me ? " me" : "") + '"><div class="ch-who"><strong>' + esc(m.from) +
-          "</strong> " + esc(m.at || "") + (m.wrote ? ' <span class="muted">(written ' + esc(m.wrote) + ")</span>" : "") +
-          '</div><div class="ch-text">' + esc(m.text) + "</div></div>";
-      });
-      s.failed.forEach(function (m, i) {
-        html += '<div class="ch-msg me failed"><div class="ch-who"><strong>' + esc(m.from) + '</strong> <span class="chip bad">not sent: ' +
-          esc(m.error || "") + '</span> <button class="wr-btn" data-drop="' + i + '">Delete</button></div><div class="ch-text">' +
-          esc(m.text) + "</div></div>";
-      });
-      s.outbox.forEach(function (m) {
-        html += '<div class="ch-msg me waiting"><div class="ch-who"><strong>' + esc(m.from) + '</strong> <span class="muted">' +
-          (m.held ? "not sent yet" : "waiting to send") + '</span></div><div class="ch-text">' + esc(m.text) + "</div></div>";
-      });
-      el.innerHTML = html || '<div class="wr-empty">No messages yet. Say hello to the band.</div>';
-      Array.prototype.forEach.call(el.querySelectorAll("[data-drop]"), function (b) {
-        b.onclick = function () { s.failed.splice(+b.getAttribute("data-drop"), 1); save(); draw(); };
-      });
-      if (!scrolled || atEnd) { el.scrollTop = el.scrollHeight; scrolled = true; }
-      drawLink();
-    }
-    return {open: open, stop: stop};
-  })();
 
   // ------------------------------------------------------------------ the online lobby (bconline on the Kobos)
   // Any game: the website only knows players, turns and versions; each game's state is made by its rules.
@@ -2063,5 +1919,5 @@
   };
 
   window.WRGames = {init: init, afterSync: afterSync, tile: tile, bindTile: bindTile, shown: shown, open: showGamesHome,
-    stop: function () { stopThinking(); stopNet(); Chat.stop(); }, _rules: rules, _lc: function () { return lc.apply(null, arguments); }};
+    stop: function () { stopThinking(); stopNet(); }, _rules: rules, _lc: function () { return lc.apply(null, arguments); }};
 })();

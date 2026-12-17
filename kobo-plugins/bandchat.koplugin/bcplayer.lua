@@ -1,5 +1,5 @@
 --[[--
-Band Chat & Games: who's playing / writing. The name is Band Sync Tool's "Who are you?"
+Band Tools & Games: who's playing / writing. The name is Band Sync Tool's "Who are you?"
 (its `player` setting), so the music, marks, chat and games all agree on one name.
 ]]
 

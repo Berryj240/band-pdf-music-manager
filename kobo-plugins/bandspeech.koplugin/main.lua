@@ -1,5 +1,5 @@
 --[[--
-Band Speech Timer: a game for Band Chat & Games (it lists it in its menu and opens it in its game
+Band Speech Timer: a game for Band Tools & Games (it lists it in its menu and opens it in its game
 screen, btmgame.lua). A plain on-screen stopwatch with cheesy messages: nothing is recorded or sent.
 ]]
 
@@ -13,7 +13,8 @@ local Plugin = WidgetContainer:extend{
         id = "speech",
         name = _("Speech Timer"),
         blurb = _("A stopwatch for the speeches, with something to read while you wait."),
-        order = 15,
+        order = 2,
+        tool = true,      -- (1.0.1) a tool: Band Tools & Games lists tools before games
         module = "btmgame",
         computer = true,
     },

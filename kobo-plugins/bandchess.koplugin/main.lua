@@ -1,5 +1,5 @@
 --[[--
-Band Chess: a game for Band Chat & Games (which lists it in its menu and opens it in its game
+Band Chess: a game for Band Tools & Games (which lists it in its menu and opens it in its game
 screen). This file only says what the game is; the game is bchessgame.lua.
 ]]
 

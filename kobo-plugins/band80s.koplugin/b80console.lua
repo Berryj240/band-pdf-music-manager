@@ -1,5 +1,5 @@
 --[[--
-Band 80s Games: the console screen (inside Band Chat & Games' frame, bcframe.lua) that every
+Band 80s Games: the console screen (inside Band Tools & Games' frame, bcframe.lua) that every
 80s game plays on, and the "80s Games" dropdown that picks the game.
 
     landscape
@@ -534,7 +534,7 @@ end
 
 function Console.new(settings, opts)
     local self = setmetatable({ settings = settings }, Console)
-    -- the plugin's folder (for the clef pictures): Band Chat & Games passes it; else where this file is
+    -- the plugin's folder (for the clef pictures): Band Tools & Games passes it; else where this file is
     self.dir = type(opts) == "table" and opts.dir
     if not self.dir then
         local src = debug.getinfo(1, "S").source or ""

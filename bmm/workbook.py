@@ -31,7 +31,7 @@ TEST_NOTE = "For trying things out (a Kobo, annotating music). Delete this row w
 TWO_KINDS_OF_NAMES = (
     "There are two kinds of names. The site names list (Site Settings.xlsx, kept by the site's "
     "admin) says who people are: it's the name a player picks on their Kobo, and it's who their "
-    "annotations, games and chat belong to. The names along the top of this workbook's Parts sheet only "
+    "annotations and games belong to. The names along the top of this workbook's Parts sheet only "
     "say who may have which part of this ensemble's music. Use exactly the same spelling as the "
     "site names list (capital letters don't matter). A name that isn't on the site list gets "
     "nothing, and the website lists it as \"not on the site list\" so it can be fixed."
@@ -80,7 +80,7 @@ def site_template(names=(TEST_NAME,)):
         "Site Settings: the site names list",
         "",
         "Names sheet: one person per row in column A. This is who people are on this site: the name a "
-        "player picks on their Kobo (\"Who are you?\"), and who their annotations, games and chat belong to.",
+        "player picks on their Kobo (\"Who are you?\"), and who their annotations and games belong to.",
         "Column B is for your own notes and is ignored.",
         "",
         TWO_KINDS_OF_NAMES,

@@ -7,7 +7,7 @@ Apps/<app name>/, and pays for what's in it.
 The admin's app folder (linked by DBX_REFRESH_TOKEN):
   /ensembles.json        every ensemble: id, label, folder, lead (account key), encrypted Dropbox token
   /Site Settings.xlsx    the site names list (who people are)
-  /Site data/            games, chat ... later (no ensemble may use this folder name)
+  /Site data/            the games lobby, KOReader's copy … (no ensemble may use this folder name)
 Each ensemble = a subfolder named after it in its lead's app folder, /<folder>/ (so the
 admin's own ensembles sit beside the settings files, and one lead can run several).
 More storage: an admin can add further Dropbox accounts to an ensemble (ens["extra"]); each

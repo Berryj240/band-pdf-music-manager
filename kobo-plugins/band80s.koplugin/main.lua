@@ -1,5 +1,5 @@
 --[[--
-Band 80s Games (was Band Snake, 0.1.0): a game for Band Chat & Games, which lists it in its menu
+Band 80s Games (was Band Snake, 0.1.0): a game for Band Tools & Games, which lists it in its menu
 and opens it in its game screen. Inside, a games-console layout (b80console.lua: arrows on the
 left, the field in the middle, A, B and Start on the right) and an "80s Games" dropdown to pick
 the game: Snake (b80snake.lua), Sky Raiders (b80invaders.lua), Blocks (b80blocks.lua). More games: add a module and

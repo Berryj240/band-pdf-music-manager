@@ -1,11 +1,11 @@
-"""Band Chat & Games in the Web Reader (9 Dec 2026, John).
+"""Band Tools & Games' games in the Web Reader (9 Dec 2026, John; the band chat removed 17 Dec).
 
 The Kobo game plugins keep their rules in plain Lua files with no KOReader parts (btttcore.lua and
 the like). The Web Reader runs those same files in the browser (wasmoon, static/reader/vendor/), so
 a Kobo player and a Web Reader player share one game state worked out by the same code, and draws
 each game's screen itself in HTML. This file says which games the Web Reader has and which Lua
-files each needs, and follows the band's choices on Site admin → Plugins: a game (or Band Chat &
-Games itself) set to Not offered isn't in the Web Reader either.
+files each needs, and follows the band's choices on Site admin → Plugins: a game (or Band Tools &
+Games itself) set to Not offered isn't in the Web Reader either. (Metronome and Speech Timer are Kobo only.)
 
 To add a game to the Web Reader: its screen in static/reader/games.js (WR_GAMES), any glue it needs
 in static/reader/wrglue.lua, and a line here listing its pure Lua files (they're served to signed-in
@@ -16,7 +16,7 @@ import re
 
 from . import bandplugins
 
-CHAT = "bandchat.koplugin"
+HUB = "bandchat.koplugin"   # Band Tools & Games (its folder keeps the old name)
 
 # folder -> the game's id (as its band_game table and the website's lobby call it), name, Lua files
 GAMES = {
@@ -32,10 +32,11 @@ FILE_RE = re.compile(r"[a-z0-9_]+\.lua")
 
 
 def offered():
-    """{chat: bool, games: [{id, folder, name, version, files}]} for the Web Reader."""
-    plugins = {p["folder"]: p for p in bandplugins.kobo_manifest("stable")["plugins"]}
-    if CHAT not in plugins:
-        return {"chat": False, "games": []}
+    """{on: bool, games: [{id, folder, name, version, files}]} for the Web Reader. `chat` repeats `on`
+    for Web Readers older than 1.18.0, which showed the games tile only with it."""
+    plugins = {p["folder"]: p for p in bandplugins.kobo_manifest()["plugins"]}
+    if HUB not in plugins:
+        return {"on": False, "chat": False, "games": []}
     games = []
     for folder, g in GAMES.items():
         p = plugins.get(folder)
@@ -46,7 +47,7 @@ def offered():
             continue
         games.append({"id": g["id"], "folder": folder, "name": g["name"], "version": p.get("version", ""),
                       "files": list(g["files"])})
-    return {"chat": True, "games": games}
+    return {"on": True, "chat": True, "games": games}
 
 
 def lua_path(folder, name):

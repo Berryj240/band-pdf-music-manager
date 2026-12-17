@@ -18,7 +18,9 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
   in its lead's Dropbox; the website hands devices temporary links, devices never hold a Dropbox login).
 - **KOReader plugins** for Kobos, Kindles and Android (`kobo-plugins/`; no separate test versions):
   Band Sync Tool (downloads music, builds each setlist part on the device), Band Home (the band's home screen), Band
-  PDF Annotator, Online/Offline Setlist Builders, Band Updater, Band Chat & Games and its games, Band Raw PDF Merger.
+  PDF Annotator, Online/Offline Setlist Builders, Band Updater, Band Tools & Games (folder `bandchat`) with its tools
+  (Metronome, Speech Timer) and games, Band Raw PDF Merger. No band chat (removed 17 Dec: unused, and a needless
+  "impersonation" flag for every reviewer).
 - **Web Reader** (`static/reader/`, `/reader/`): an installed web app for iPads and anything with a browser, doing the
   plugins' main job; it runs the games' own Lua rule files in the browser (wasmoon).
 - **Set up a device** pages (`/kobo-setup`, public `/koreader-setup`): KOReader, the menu, plugins and settings onto a
@@ -101,6 +103,15 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **17 Dec 2026:** **the band chat removed; Band Chat & Games is now Band Tools & Games** (John). Website: `bmm/chat.py`
+  gone (its day helpers moved into `games.py`), `/api/kobo/chat` answers 410 "removed", old chat files left in
+  Dropbox on purpose; `webgames.offered()` says `on` (and `chat`, for Web Readers before 1.18.0). Kobo: Tools & Games
+  1.2.0 (folder, plugin name, menu key and settings keep `bandchat`; `band_game.tool = true` lists tools first),
+  Metronome 1.0.1 and Speech Timer 1.0.1 are tools, every game's wording 1.0.x bumped, Band Home 1.8.1's tile,
+  Band Updater 1.5.1's "Add or remove tools & games". Its Tools line keeps its place first in the band block.
+  Web Reader 1.18.0: no chat, the Home tile is **Games** (it has no tools). Tested: test client (lobby, band words,
+  410, guide), KOReader 2026.03 (menu, the home screen, Metronome and a game opened, back to Tools & Games, Band
+  Home), Playwright (the Web Reader's Games tile and screen).
 - **17 Dec 2026:** **no more test versions** (John): `kobo-plugins-beta/` deleted (it was identical to `kobo-plugins/`),
   `plugins.py` builds one manifest (`channel` accepted and ignored; entries say "stable" so old Updaters show no
   "(beta)"), `betas_on`, `band_beta_only`, `BETA_PLUGINS` and the Devices page's "beta" tag gone. **Band Updater

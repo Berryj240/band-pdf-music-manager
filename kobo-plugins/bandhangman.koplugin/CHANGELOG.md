@@ -3,6 +3,9 @@
 Band Music Manager · created by John Berry
 
 
+## 1.0.2 (17 Dec 2026)
+- Says Band Tools & Games (was Band Chat & Games).
+
 ## 1.0.1 (beta, for release, 21 Nov 2026)
 - Tagged `band_kind = "game"` in `_meta.lua`, so Band Updater's games-only list can find it. No change to how it plays.
 

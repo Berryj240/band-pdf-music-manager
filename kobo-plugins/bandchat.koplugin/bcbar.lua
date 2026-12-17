@@ -1,5 +1,5 @@
 --[[--
-The top bar of the band's setlist builder screens (1.5.0), the same as Band Chat & Games':
+The top bar of the band's setlist builder screens (1.5.0), the same as Band Tools & Games':
 
     ┌──────────────────────────────────────────────────────────────┐
     │ [𝄞]                          Add pieces    [◀ Back to music] [⋯] ✕ │

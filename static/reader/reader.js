@@ -13,13 +13,13 @@
      the device is held; tap the left / right third or swipe to turn, the middle for the bars; Bluetooth page-turn
      pedals (arrow / page keys) turn too.
    Since then: annotations (9 Dec) and device setlists made from the music on the device (9 Dec, the offline builder).
-   Band Chat & Games (9 Dec): games.js (Band chat, and the games with the Kobo plugins' own Lua rules).
+   Games (9 Dec): games.js (the games with the Kobo plugins' own Lua rules; the band chat was removed in 1.18.0).
    Not yet (later): the online setlist builder. */
 (function () {
   "use strict";
   // The Web Reader's version, shown in About. Change it with every change to the Web Reader (reader.js, reader.css,
   // reader.html, sw.js): 1.0.1 a fix, 1.1.0 something new.
-  var VERSION = "1.17.2", VERSION_DATE = "14 Dec 2026";
+  var VERSION = "1.18.0", VERSION_DATE = "17 Dec 2026";
   var W = window.WR || {};
   var app = document.getElementById("app");
   var DATA = "wr-data", MUSIC = "wr-music", SYNC_KEY = "/reader/_data/sync.json";
@@ -57,7 +57,7 @@
   async function api(path, body, signal) {
     var opts = {method: body ? "POST" : "GET", headers: {"X-Kobo-Key": get("key", "")}, cache: "no-store"};
     if (body) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
-    if (signal) opts.signal = signal;      // Chat & Games stop waiting for a held question
+    if (signal) opts.signal = signal;      // the games lobby stops waiting for a held question
     var r;
     try { r = await fetch(W.api + path, opts); }
     catch (e) { if (e && e.name === "AbortError") throw e; var off = new Error("No signal: the band website can't be reached just now."); off.offline = true; throw off; }
@@ -426,7 +426,7 @@
       } catch (e) { if (e.code === "signed_out") throw e; annNote = " Annotations didn't sync this time."; }
       try { await syncFilters(); } catch (e) { if (e.code === "signed_out") throw e; }
       try { await syncLogos(); } catch (e) { if (e.code === "signed_out") throw e; }
-      // (9 Dec) Chat & Games: which games the band offers, and their rule files kept for playing with no signal
+      // (9 Dec) Games: which games the band offers, and their rule files kept for playing with no signal
       if (window.WRGames) { try { await WRGames.afterSync(); } catch (e) { if (e.code === "signed_out") throw e; } }
       settlePart();
       // (8 Dec, John) nothing downloads for parts not yet chosen: ask first, as Kobos do; the answer syncs again.
@@ -948,7 +948,7 @@
   }
 
   function showHome() {
-    if (window.WRGames) WRGames.stop();      // chat and the games lobby only talk to the website while they're open
+    if (window.WRGames) WRGames.stop();      // the games lobby only talks to the website while it's open
     S.view = "home";
     var p = current();
     var list = p ? setlistsFor(p) : [];
@@ -2680,7 +2680,7 @@
         function (on) { put("show_ann", on); if (S.reader) { S.reader.renders = {}; show(); } })];
     if (tab === "tools") {
       var list = [{text: "Draw on the music", hint: "Annotations: pen, line, arrow, text, rub out.", fn: function () { drawMode(true); }, sep: true}];
-      if (window.WRGames && WRGames.tile()) list.push({text: "Chat & Games", fn: fromReader(function () { WRGames.open(); })});
+      if (window.WRGames && WRGames.tile()) list.push({text: "Games", fn: fromReader(function () { WRGames.open(); })});
       list.push({text: "New cloud setlist", hint: "Shared with the band (needs a signal).", fn: fromReader(function () { showBuilder(null, true); })});
       list.push({text: "New device setlist", hint: "Just for you, from the music on this device.", fn: fromReader(function () { showBuilder(); }), sep: true});
       list.push({text: "Sync now", fn: fromReader(function () { syncNow(); })});
@@ -3132,7 +3132,7 @@
     try { var d = await api("kobo/hello"); put("names", d.names || []); if (S.pop === "who") showWho(); } catch (e) {}
   }
 
-  // Band Chat & Games (games.js) uses these
+  // the games (games.js) use these
   window.WRKit = {S: S, api: api, esc: esc, get: get, put: put, player: player, screen: screen, dialog: dialog,
     showHome: showHome, showWho: showWho, msgHtml: msgHtml,
     setMsg: function (text, kind) { S.msg = text || ""; S.msgKind = kind || ""; }};

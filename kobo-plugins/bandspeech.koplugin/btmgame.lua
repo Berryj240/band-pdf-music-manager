@@ -1,5 +1,5 @@
 --[[--
-Band Speech Timer's screen (in Band Chat & Games' game frame): a plain stopwatch.
+Band Speech Timer's screen (in Band Tools & Games' game frame): a plain stopwatch.
 
 Landscape:                                  Portrait:
     ┌────────────────┬───────────────────┐      ( stopwatch )

@@ -1,5 +1,5 @@
 --[[--
-Band Kingdoms: the game screen, inside Band Chat & Games' frame (bcframe.lua: Back to music, ⋯ menu).
+Band Kingdoms: the game screen, inside Band Tools & Games' frame (bcframe.lua: Back to music, ⋯ menu).
 
 Landscape: the map on the left, a panel on the right. Portrait: the panel under the map.
 Tap one of your units to choose it (its reachable hexes get dotted corners), then tap where
@@ -52,7 +52,7 @@ Game.rules = _([[Build the greatest kingdom in 100 turns. Up to three kingdoms s
 • A black shape is a unit that's fortified or working; a second outline means a veteran. Grey cities are your rivals'. Hold a hex to read about it; swipe to scroll; ⋯ → Whole map, Scores.
 • End turn when you're done. You win by taking every rival city, or by having the highest score after the last turn (5 a city, its size, 2 a tech). When the turns run out you see charts of how it went and can Keep playing with no turn limit (⋯ → Finish the game when you've had enough). ⋯ → New game sets who plays each side, the difficulty and the length (Short 40, Normal 70 or Long 100 turns). ⋯ → Cities… jumps to any of your cities.
 
-Online: Tools → Band Chat & Games → Kingdoms → Against a band member. Two kingdoms, one go each; End turn sends your go, and you can look round the map while you wait.]])
+Online: Tools → Band Tools & Games → Kingdoms → Against a band member. Two kingdoms, one go each; End turn sends your go, and you can look round the map while you wait.]])
 
 function Game.new(settings)
     local self = setmetatable({ settings = settings }, Game)
@@ -1188,7 +1188,7 @@ function Game:finishDialog()
     })
 end
 
---- Online play (Band Chat & Games' lobby): see bkingonline.lua (loaded when needed, as it builds on this file).
+--- Online play (Band Tools & Games' lobby): see bkingonline.lua (loaded when needed, as it builds on this file).
 function Game.onlineState(settings, prev)
     return require("bkingonline").onlineState(settings, prev)
 end

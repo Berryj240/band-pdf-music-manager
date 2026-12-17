@@ -581,7 +581,7 @@ local function row_status(row)
 end
 
 --- Fetch the list from the website (needs Wi-Fi), then show it.
---- opts.games (1.4.0): only the games for Band Chat & Games (Band Chat & Games' More games).
+--- opts.games (1.4.0): only the games for Band Tools & Games (Band Tools & Games' More games).
 function Updater:showManage(opts)
     NetworkMgr:runWhenOnline(function()
         Trapper:wrap(function()
@@ -614,12 +614,12 @@ function Updater:openManageMenu(cfg, manifest, opts)
         end
     end
     if #items == 0 then
-        table.insert(items, { text = games and _("No games found on the band website.")
+        table.insert(items, { text = games and _("No tools or games found on the band website.")
             or _("No band plugins found on the band website."), select_enabled = false })
     end
     local menu
     menu = Menu:new{
-        title = games and _("Add or remove games") or _("Add or remove band plugins"),
+        title = games and _("Add or remove tools & games") or _("Add or remove band plugins"),
         item_table = items,
         is_borderless = true,
         is_popout = false,

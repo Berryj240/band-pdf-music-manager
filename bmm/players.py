@@ -3,7 +3,7 @@
 One button changes the name on the site names list, in every ensemble's Parts sheet (and as its lead, where
 it's theirs) and moves their annotations to the new name. The rename log (renames.py) tells Kobos, which
 follow it before anything else at their next sync; the website accepts the old name meanwhile (30 days at
-most). Chat messages and game scores keep the name they were made under. A name already on the list (or
+most). Game scores keep the name they were made under. A name already on the list (or
 an old name still being passed to Kobos) is refused: two people can't be merged this way.
 """
 
