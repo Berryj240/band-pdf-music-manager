@@ -20,6 +20,76 @@ Free to use for any non-commercial purpose under the [PolyForm Strict licence](L
 it for your band, but not change it or hand out copies. Found a problem or have an idea? Open an
 **issue** on this repository.
 
+## For band librarians
+
+If you look after your band's music, start here. This section says what Band Music Manager changes
+about the job, in a librarian's terms. The setup steps further down can be done by you or by anyone
+in the band who is happy making online accounts; after that, the day-to-day work is yours.
+
+### What it replaces
+
+Instead of pads of paper parts that you sort, copy and hand out before every job, the music is kept
+as PDFs in the band's own Dropbox: **one folder per part**, like one pad per part. You tick once, on a
+**Parts sheet**, which parts each player has. From then on:
+
+- **A setlist is just a list of pieces**, made on the website (or on a device) by anyone in the band.
+  Nobody makes up a pad: each player's Kobo, iPad or phone builds **their own part** of it (title page,
+  one-page index, the pieces in order) and keeps it to play from with no signal.
+- **Changing a setlist** (a piece added, the order swapped) reaches every device at its next sync.
+- **Moving a player to another part** (a dep, a seat change, someone covering 2nd baritone) is a tick on
+  the Parts sheet; their device offers them the new part at its next sync.
+- **Players' markings** (annotations) are saved with the music, follow them from device to device, and
+  stay put when you replace a part with a corrected copy.
+- **Anyone still on paper**, or a dep without a device: download any part of any setlist from the
+  website as one PDF and print it, clean or with a player's markings on.
+- **Several ensembles** (a youth band, a training band) each get their own music, setlists and
+  **ensemble lead** with their own login, so you don't have to run everything yourself.
+
+### Your regular jobs
+
+- **Adding a piece:** **Manage music → Pieces → Add a piece**, from one PDF of the whole set, one per
+  section or one per part; the site helps you put each part's pages in its folder. Or copy files
+  straight into Dropbox, named `Piece - NN - Part.pdf` (see [Naming and filing the
+  music](#naming-and-filing-the-music)).
+- **Replacing a part** (a better scan, a corrected copy): open the piece with **Edit…** and choose
+  **Replace…**. Players' markings stay; devices get the new copy at their next sync.
+- **Who plays what:** **Manage music → Parts & players**, a grid of parts and players to tick.
+- **Tidying up:** **Manage music → Things to fix** lists files that are misnamed, pieces spelled two
+  ways, duplicate copies and players missing from the names list, with a button to fix most of them.
+- **Setlists:** archive old ones on the **Setlists** page (archived ones stop going to devices but are kept on
+  the website, and can be made active again for next year's concert). **Filters** are your packs (Christmas,
+  contest, marches): lists of pieces that make choosing a setlist's music quicker.
+- **A new player:** the admin adds their name (**Setup → Edit the names list…**), you tick their parts,
+  and they set up their device (**Set up a device**, or the Web Reader poster on the practice-room
+  wall).
+
+### Good to know before you start
+
+- **It works from PDFs.** Scanning paper parts happens outside it; a phone scanning app or a photocopier
+  that scans to PDF is enough. Each player needs a Kobo, a tablet or a phone, or prints their parts.
+- **Check the band may keep its music this way.** The site doesn't check licences: make sure the copies
+  you put on players' devices are ones the band is allowed to have. Publishers' terms differ, so take
+  particular care with **hired music**, which usually has to go back.
+- **Players' markings aren't private.** Everyone with the band password can see and change any
+  player's annotations (see [Who can see and change what](#who-can-see-and-change-what)).
+- **The website runs on free services.** The first page after a quiet spell can take up to a minute
+  to open, unless it's kept awake (step 2). Devices already have their music, so this never holds up
+  playing.
+- **When you hand over**, the music and settings stay in the band's shared accounts. [Handing over to the next
+  librarian](#handing-over-to-the-next-librarian) lists what to pass on.
+
+### Words used below
+
+| Word | Means |
+|---|---|
+| **Admin** | Whoever runs the whole site (often the librarian): names, devices, ensemble leads |
+| **Ensemble** | A group with its own music library, such as the full band or a youth band |
+| **Ensemble lead** | Whoever looks after one ensemble's music (for the full band, usually the librarian) |
+| **Part folder** | One part's music, numbered in score order (`00` Full Score, `01` Soprano Cornet, `02` Solo Cornet…; see [Suggested folder numbers](#suggested-folder-numbers)) |
+| **Parts sheet** | The table of which players have which parts (`Ensemble Settings.xlsx`, also edited on the website) |
+| **Names list** | Everyone in the band, spelled one way, used for parts, devices and annotations |
+| **Sync** | A device asking the website what's new and downloading it |
+
 ## What a band will need
 
 - A **library email address** that belongs to the band, not a person (a free Gmail or Outlook
@@ -297,13 +367,13 @@ Tools & Games. Until you save the page, each plugin keeps its own default (marke
 **Every music file must be named `Piece - NN - Part.pdf`**, with a space, a dash and a space on
 both sides of the number:
 
-- `Slaidburn - 05 - Solo Cornet.pdf`
+- `Slaidburn - 02 - Solo Cornet.pdf`
 - `Glorious Victory - Kingston - 01 - Soprano.pdf` (the piece is `Glorious Victory - Kingston`:
   everything before ` - NN - `, so a piece's own name may contain dashes)
 
 The piece name is everything before ` - NN - `. Spell it the same way in every folder: that's
 how the site knows the files belong to one piece. A file named any other way
-(`Slaidburn.pdf`, `Slaidburn - 05 Solo Cornet.pdf`) **isn't used at all**. **Manage music → Things to fix**
+(`Slaidburn.pdf`, `Slaidburn - 02 Solo Cornet.pdf`) **isn't used at all**. **Manage music → Things to fix**
 lists it, with a Rename button when the right name is clear. Pieces whose
 names are nearly the same but never share a folder are listed there too, in case they're one
 piece spelled two ways.
@@ -331,9 +401,71 @@ in it:
   suggests the next free number when it makes a new part folder, so give anything else in
   Music a name with letters in it (`Videos`, not `14`). A numbered folder can still be left
   out of builds by keeping it off the Parts sheet.
-- **A score is just another part:** give it a row on the Parts sheet (e.g. `13 Full Score`)
-  and name its files like any part (`Slaidburn - 13 - Full Score.pdf`). Leave its row's
+- **A score is just another part:** give it a row on the Parts sheet (e.g. `00 Full Score`)
+  and name its files like any part (`Slaidburn - 00 - Full Score.pdf`). Leave its row's
   names empty (and no Allow all) if players shouldn't get it on their Kobos.
+
+### Suggested folder numbers
+
+Any numbers work, but using the same ones every time makes the music easier to find and to pass on.
+These keep the parts in **score order**, put the **score at `00`** so it sorts first, and end with
+**snare drum, then all percussion**: a split that suits marching, where the snare part is often
+played on its own and everyone else on percussion reads one combined part.
+
+**Brass band**
+
+| Folder | Part | | Folder | Part |
+|---|---|---|---|---|
+| `00` | Full Score | | `10` | 1st Baritone |
+| `01` | Soprano Cornet | | `11` | 2nd Baritone |
+| `02` | Solo Cornet | | `12` | 1st Trombone |
+| `03` | Repiano Cornet | | `13` | 2nd Trombone |
+| `04` | 2nd Cornet | | `14` | Bass Trombone |
+| `05` | 3rd Cornet | | `15` | Euphonium |
+| `06` | Flugelhorn | | `16` | Eb Bass |
+| `07` | Solo Horn | | `17` | Bb Bass |
+| `08` | 1st Horn | | `18` | Snare Drum |
+| `09` | 2nd Horn | | `19` | All Percussion (**Also include** `18`) |
+
+**Marching wind band**
+
+| Folder | Part | | Folder | Part |
+|---|---|---|---|---|
+| `00` | Full Score | | `14` | 2nd Horn in F |
+| `01` | Flute & Piccolo | | `15` | 3rd Horn in F |
+| `02` | Oboe | | `16` | 4th Horn in F |
+| `03` | Eb Clarinet | | `17` | Bassoon |
+| `04` | Solo Clarinet | | `18` | 1st Trumpet / Cornet |
+| `05` | 1st Clarinet | | `19` | 2nd Trumpet / Cornet |
+| `06` | 2nd Clarinet | | `20` | 3rd Trumpet / Cornet |
+| `07` | 3rd Clarinet | | `21` | 1st Trombone |
+| `08` | Bass Clarinet | | `22` | 2nd Trombone |
+| `09` | 1st Alto Saxophone | | `23` | Bass Trombone |
+| `10` | 2nd Alto Saxophone | | `24` | Euphonium |
+| `11` | Tenor Saxophone | | `25` | Tuba |
+| `12` | Baritone Saxophone | | `26` | Snare Drum |
+| `13` | 1st Horn in F | | `27` | All Percussion (**Also include** `26`) |
+
+- **A folder doesn't need every piece.** Plenty of pieces have no bassoon or 4th horn part, and
+  that's fine: set up the folders your band uses and put in whatever music you have. When a
+  setlist includes a piece a part has no music for, that player's setlist still builds, with a
+  page saying "Not in the Bassoon music yet" (or whichever part) in its place, so the order and the index stay right.
+  Add the music later and devices pick it up at their next sync. If a piece has fewer parts than
+  your folders, **put a copy of a part in more than one folder** so nobody is left without music
+  mid-set: with only one horn part, put a copy in all four horn folders, each named with its own
+  folder's number (`Slaidburn - 13 - Horn in F.pdf` in `13`, `Slaidburn - 14 - Horn in F.pdf` in
+  `14`…).
+- **Flute and piccolo share folder `01`**, as a piccolo is usually only played on the march. Put
+  whichever a piece has in it (`Slaidburn - 01 - Flute.pdf`, `Slaidburn - 01 - Piccolo.pdf`); when
+  a piece has both, both go into the setlist, one after the other.
+- **One folder per version a player reads.** Everything else in a folder goes into that part's
+  setlists too, so different versions of the same part need their own folders: Euphonium in treble
+  clef beside bass clef, Eb and Bb tuba parts, horn parts in Eb. Give them the next free numbers
+  (`28`, `29`…) and tick each player for the one they read.
+- **Instruments you only sometimes have** (string bass, contrabassoon) can take the next free numbers in
+  the same way, rather than moving every part after them.
+- **Not enough parts for everyone?** Tick a player for the part they cover (a dep on 2nd Cornet;
+  someone who covers two parts can be ticked for both). Nothing needs renumbering.
 
 **Manage music → Pieces** (its lead and the admin) can add a piece from PDFs of its parts (one PDF
 of the whole band, one per section or one per part, in any mix), and rename or delete pieces. A rename keeps each piece's setlists, filters,
