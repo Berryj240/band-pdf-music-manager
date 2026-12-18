@@ -103,6 +103,8 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **18 Dec 2026:** the nightly self-update **worked on Render** (John's site went to `ce2a859` by itself overnight).
+  `stable` moved up to `ce2a859` the same morning.
 - **17 Dec 2026:** **Web Reader 1.19.0: the Metronome**, and its Home tile is **Tools & Games** (as the Kobos). `games.js`
   `Metronome` runs the Kobo's `bmetcore.lua` (`webgames.GAMES` lists it first with `tool: True`; a tool opens straight
   from the home screen, no modes menu): beat boxes, –5 –1 +1 +5, tap the number to type it, Beats in a bar, saved as
@@ -128,7 +130,7 @@ Add a line here for each change (newest first), and keep the list short: move ol
 - **17 Dec 2026:** updates read GitHub's public commits feed (`selfupdate.feed`, `…/commits/<branch>.atom`, newest 20)
   before the API (John's site on Render couldn't see what was waiting: the API's 60 questions an hour per address are
   shared by Render's free sites); Setup says why when neither answers (`why`), "More than N" when the running commit
-  isn't in the feed. Tested against the real feed and with GitHub failing (18 checks); not yet on Render.
+  isn't in the feed. Tested against the real feed and with GitHub failing (18 checks); works on Render (18 Dec).
 - **16 Dec 2026:** security tidy after an outside review: website logins last 24 hours from login
   (`LOGIN_SECONDS`, `session["at"]`; older sessions without a time log in again); POSTs whose Origin/Referer is another
   site are refused (`same_site_only`; devices send neither); `nosniff`, `X-Frame-Options: SAMEORIGIN`,
