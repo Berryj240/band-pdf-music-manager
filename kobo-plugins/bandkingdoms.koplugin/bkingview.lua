@@ -3,8 +3,8 @@ Band Kingdoms: the hex map on screen.
 
 Draws the part of the map that fits, in greys only (it must read on e-ink and never rely on
 colour): each terrain has a shade and a symbol, cities are framed hexes with their size,
-units carry a letter in a shape that says whose they are: your discs, Tidworth's squares,
-Winchester's diamonds (black = fortified, exploring or working). Rival cities are grey with their side's
+units carry a letter in a shape that says whose they are: your discs, Eastmere's squares,
+Westford's diamonds (black = fortified, exploring or working). Rival cities are grey with their side's
 shape under the size. The selected unit's hex has a thick frame, with dots round the hexes it
 can reach and a thick dark frame round enemies it can attack. Rival units show only where you can see now.
 

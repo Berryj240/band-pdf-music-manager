@@ -5,6 +5,9 @@ Band Music Manager · created by John Berry
 The version number lives in `_meta.lua`. Ported from JBs Kingdoms 0.3.0 (its history is in the old project).
 
 
+## 1.0.2 (19 Dec 2026)
+- New names for the three kingdoms: Northvale (yours), Eastmere and Westford.
+
 ## 1.0.1 (17 Dec 2026)
 - Says Band Tools & Games (was Band Chat & Games).
 
@@ -17,7 +20,7 @@ The version number lives in `_meta.lua`. Ported from JBs Kingdoms 0.3.0 (its his
   Nothing changes on screen.
 
 ## 0.11.0 (beta, 22 Nov 2026)
-- **Online play** (`bkingonline.lua`): Kingdoms → Play a band member instead → ✚ New challenge. Two kingdoms, Catterick (whoever goes first) and Tidworth, through Band Chat & Games' lobby, like Chess. A whole go is one move: **End turn** sends the world as it then is (cities grow and build after the second go), and the other Kobo shows it. While it's the other player's go you see your own map, the scores and ⋯ → Whole map, but can't act. No turn limit extension online (no Keep playing); the end screen and charts show for both. ⋯ also has Resign and the lobby. Nothing is kept on the Kobo mid-go: close the game and the go starts again from the last one sent. The whole world (fog of war included) travels to the website, so it's an honour game.
+- **Online play** (`bkingonline.lua`): Kingdoms → Play a band member instead → ✚ New challenge. Two kingdoms, Northvale (whoever goes first) and Eastmere, through Band Chat & Games' lobby, like Chess. A whole go is one move: **End turn** sends the world as it then is (cities grow and build after the second go), and the other Kobo shows it. While it's the other player's go you see your own map, the scores and ⋯ → Whole map, but can't act. No turn limit extension online (no Keep playing); the end screen and charts show for both. ⋯ also has Resign and the lobby. Nothing is kept on the Kobo mid-go: close the game and the go starts again from the last one sent. The whole world (fog of war included) travels to the website, so it's an honour game.
 - Website: a game's state may now be up to 60,000 characters (was 4,000), for Kingdoms.
 
 ## 0.10.0 (beta, 21 Nov 2026)
@@ -73,7 +76,7 @@ The version number lives in `_meta.lua`. Ported from JBs Kingdoms 0.3.0 (its his
 ## 0.4.0 (beta, 13 Nov 2026)
 - Now a game in Band Chat & Games (Tools → Band Chat & Games → Kingdoms (beta)), in its screen with
   the big "Back to music" button.
-- The three kingdoms are **Catterick** (yours, discs), **Tidworth** (squares) and **Winchester**
+- The three kingdoms are **Northvale** (yours, discs), **Eastmere** (squares) and **Westford**
   (diamonds). People sharing the device can still type their own names in ⋯ → New game.
 - Your own city with units in it: the first tap chooses a unit, each tap after goes on to the next,
   and the tap after the last opens the city. Before, a city with two or more units in it couldn't be

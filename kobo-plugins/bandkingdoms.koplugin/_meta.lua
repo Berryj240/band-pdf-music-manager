@@ -2,8 +2,8 @@ local _ = require("gettext")
 return {
     name = "bandkingdoms",
     fullname = _("Band Kingdoms"),
-    version = "1.0.1", -- also add a line to CHANGELOG.md when this changes
-    description = _([[A small turn-based empire game in Band Tools & Games: found cities, explore land and sea, research, and build the greatest kingdom (Catterick, against Tidworth and Winchester played by the computer or by friends sharing the device).]]),
+    version = "1.0.2", -- also add a line to CHANGELOG.md when this changes
+    description = _([[A small turn-based empire game in Band Tools & Games: found cities, explore land and sea, research, and build the greatest kingdom (Northvale, against Eastmere and Westford played by the computer or by friends sharing the device).]]),
     band_requires = "bandchat 1.0.0",
     band_kind = "game", -- a game or tool for Band Tools & Games: its Add or remove list shows these
 }

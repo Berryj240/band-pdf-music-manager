@@ -109,7 +109,7 @@ end
 local Chart = Widget:extend{
     kind = "lines",   -- "lines" | "bars"
     width = 100, height = 100,
-    names = nil,      -- { [side] = "Catterick" }
+    names = nil,      -- { [side] = "Northvale" }
     lines = nil,      -- { [side] = { values by turn } }
     groups = nil,     -- bars: { { name = "Units made", values = { [side] = n } }, ... }
     sides = nil,      -- the sides drawn (list of numbers)

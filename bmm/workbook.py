@@ -1,7 +1,7 @@
 """The Excel workbooks: Site Settings.xlsx (settings folder) and Ensemble Settings.xlsx (each
 ensemble's folder). Templates to download, and reading what people typed.
 
-Excel quirks handled (both found in the BABC system):
+Excel quirks handled (both found in the older system):
   - a part folder typed as 01 may be stored as the number 1 -> "01";
   - a length typed as 3:12 is stored as 3 h 12 min -> read as 3 min 12 s.
 """

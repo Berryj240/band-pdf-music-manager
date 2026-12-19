@@ -1,5 +1,5 @@
 --[[--
-Band Kingdoms online: two band members, each a kingdom (Catterick and Tidworth), through Band Chat &
+Band Kingdoms online: two band members, each a kingdom (Northvale and Eastmere), through Band Chat &
 Games' lobby (bconline.lua). A "move" is a whole turn: the state sent to the website is the whole
 world after you press End turn, so the other player's Kobo shows it as it is, and a refused move
 ("the board changed") just shows the world as the website has it. Nothing is saved on the Kobo until
@@ -37,7 +37,7 @@ local Turn = require("bkingturn")
 M.pack = Pack.pack
 M.unpack = Pack.unpack
 
---- A new online game's starting world: two people, the first player is Catterick.
+--- A new online game's starting world: two people, the first player is Northvale.
 function M.onlineState(settings)
     local o = settings and settings:readSetting("new_game") or {}
     local seed = ((os.time() + math.floor((os.clock() * 1e6) % 1e6)) % 2147483000) + 1

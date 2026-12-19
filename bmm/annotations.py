@@ -4,7 +4,7 @@
   /Annotations/<player>/<Folder>/<file name without .pdf>.cleared.json  the last "clear all" (to restore)
 
 <player> is the name as spelled on the site names list; <Folder> is the part's folder.
-A record is the same format JBs PDF Annotator uses (so BABC annotations can be copied in):
+A record is the same format JBs PDF Annotator uses (so annotations from the older system can be copied in):
 
   {format: 2, player, ensemble, num: <Folder>, file, size, hash, updated,
    pages: {"1": [ops]}, removed: {op id: time}}

@@ -5,7 +5,7 @@ settle at the start of someone's go). The screens only show what these say.
 
 sidesFor(opts)            → the sides Core.new wants, from the New game choices
 newWorld(opts, seed)      → a new game on this device
-newOnlineWorld(max, seed) → a new online game: two people, the first is Catterick
+newOnlineWorld(max, seed) → a new online game: two people, the first is Northvale
 passGo(s, Ai, warn)       → this person's go is over: the sides after them take theirs (the computer's at once, with
                             Ai = bkingai or nil), and after the last side every city grows and builds, until it's a
                             person's go again or the game is over. warn(...) is told if a computer turn fails.

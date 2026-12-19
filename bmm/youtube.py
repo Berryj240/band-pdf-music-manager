@@ -1,4 +1,4 @@
-"""YouTube playlists for setlists, and video lengths (admin only). Adapted from BABC's
+"""YouTube playlists for setlists, and video lengths (admin only). Adapted from an older
 youtube_playlists.py.
 
 Setting up (Setup page, admin): a Google Cloud project with the YouTube Data API v3 and a

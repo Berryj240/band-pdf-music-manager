@@ -4,11 +4,11 @@ builder plugin: dividers and filters. Kept in one place so they all agree.
 Dividers
     A setlist entry "@divider:<name>" is a section divider: a plain page with the name on it, a
     bookmark with the name and a bold row in the index. It isn't a piece: no music file, no
-    length, no annotations. (The same "@divider:" form as BABC's ensemble builder.)
+    length, no annotations. (The same "@divider:" form as the older ensemble builder.)
 
 Filters ("packs")
     Plain text files in the ensemble's Filters folder (storage 1, beside Music):
-    /Filters/<filter name>.txt, one piece per line, as BABC's DATA/filters/*.txt, so an old
+    /Filters/<filter name>.txt, one piece per line, as the older system's DATA/filters/*.txt, so an old
     filters folder can be copied straight across. A line may be:
       - a piece title ("Abide With Me", "Glorious Victory - Kingston"), or a music file name
         ("Abide With Me - 01 - Sop.pdf", whose piece is everything before " - 01 - "): capitals,

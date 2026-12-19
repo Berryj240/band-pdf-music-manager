@@ -37,7 +37,7 @@ local _ = require("gettext")
 local Game = {}
 Game.__index = Game
 
-Game.rules = _([[Build the greatest kingdom in 100 turns. Up to three kingdoms share the world: Catterick (yours, drawn as discs), Tidworth (squares) and Winchester (diamonds); each is a person or the computer, chosen in ⋯ → New game. When people share the Kobo, each takes their go in turn; between goes the map is hidden while the Kobo is passed on.
+Game.rules = _([[Build the greatest kingdom in 100 turns. Up to three kingdoms share the world: Northvale (yours, drawn as discs), Eastmere (squares) and Westford (diamonds); each is a person or the computer, chosen in ⋯ → New game. When people share the Kobo, each takes their go in turn; between goes the map is hidden while the Kobo is passed on.
 
 • Tap one of your units to choose it. The hexes it can reach get dots on their corners; press Move…, then tap one to go there (a tap without Move… only chooses or looks, so crowded hexes are easy). A unit with all its moves can always go one hex.
 • Enemies next to the chosen unit get a thick dark frame: after Move…, tap one to see your chance of winning before you attack. The loser is removed; the winner may become a veteran (+50%). Defenders are helped by forest, hills and mountains, by fortifying, by being in a city, and by city walls.
@@ -932,7 +932,7 @@ function Game:start(frame)
         self.settings:saveSetting("told_solo", true)
         self.settings:flush()
         UIManager:show(InfoMessage:new{
-            text = _("Computer rivals have arrived! This game was started before them, so it has none: carry on, or choose ⋯ → New game to play against Tidworth and Winchester."),
+            text = _("Computer rivals have arrived! This game was started before them, so it has none: carry on, or choose ⋯ → New game to play against Eastmere and Westford."),
         })
     end
 end

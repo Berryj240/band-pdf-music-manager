@@ -6,7 +6,7 @@
   /Plans/<setlist>.json           setlist plans (Kobos and the website build from these)
   /Annotations/<player>/<Folder>/<file>.json
                                   players' annotations, one record per source file, the same record
-                                  format as JBs PDF Annotator's (so BABC's annotations can be copied in)
+                                  format as JBs PDF Annotator's (so the older system's annotations can be copied in)
 
 With more storage (site.add_storage), extra Dropbox accounts hold only /Music/... (same part
 folders) and /Storage link.json; the website reads every storage's Music as one library.

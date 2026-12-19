@@ -8,7 +8,7 @@ bkingai (the computer sides), bkingview (the map on screen), bkinggame (the game
 bkingcity (city and research dialogs). Saved in koreader/settings/bandkingdoms.lua (Band Chat &
 Games hands every game its own settings file); nothing else is touched.
 
-Up to three kingdoms: Catterick (side 1, always a person), Tidworth and Winchester (each a person,
+Up to three kingdoms: Northvale (side 1, always a person), Eastmere and Westford (each a person,
 the computer or nobody); people share the device and take their go in turn. Online: two band members, a kingdom each (bkingonline.lua).
 ]]
 
@@ -21,7 +21,7 @@ local Plugin = WidgetContainer:extend{
     band_game = {
         id = "kingdoms",
         name = _("Kingdoms"),
-        blurb = _("Found cities, explore land and sea, research and build the greatest kingdom: Catterick against Tidworth and Winchester, each played by the computer or by friends sharing this device."),
+        blurb = _("Found cities, explore land and sea, research and build the greatest kingdom: Northvale against Eastmere and Westford, each played by the computer or by friends sharing this device."),
         order = 60,
         module = "bkinggame",
         online = true,     -- two band members, one kingdom each (bkingonline.lua)

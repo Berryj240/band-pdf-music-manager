@@ -38,12 +38,12 @@ local Core = {}
 -- A new game
 ---------------------------------------------------------------------------
 
--- name = the side's kingdom (John, 13 Nov: Catterick is the player's; Tidworth and Winchester the
+-- name = the side's kingdom (John, 13 Nov: Northvale is the player's; Eastmere and Westford the
 -- others), used whenever a side isn't a person with a name of their own
 Core.SIDES = {
-    { name = _("Catterick"), shape = "disc", shapes = _("discs") },
-    { name = _("Tidworth"), shape = "square", shapes = _("squares") },
-    { name = _("Winchester"), shape = "diamond", shapes = _("diamonds") },
+    { name = _("Northvale"), shape = "disc", shapes = _("discs") },
+    { name = _("Eastmere"), shape = "square", shapes = _("squares") },
+    { name = _("Westford"), shape = "diamond", shapes = _("diamonds") },
 }
 Core.STYLES = { "builder", "warlike", "scholar" }
 Core.DIFFICULTY = {
@@ -140,14 +140,14 @@ function Core.people(s)
     return all, left
 end
 
---- "Sam's", "Tidworth's": a side's name, belonging.
+--- "Sam's", "Eastmere's": a side's name, belonging.
 function Core.possessive(s, owner)
     local name = Core.sideName(s, owner)
     if name:sub(-1) == "s" then return T(_("%1'"), name) end
     return T(_("%1's"), name)
 end
 
---- "your " to the side reading it, else "Tidworth's " / "Sam's ", for "your Spearmen".
+--- "your " to the side reading it, else "Eastmere's " / "Sam's ", for "your Spearmen".
 function Core.whose(s, owner, viewer)
     if owner == (viewer or 1) then return _("your ") end
     return Core.possessive(s, owner) .. " "
