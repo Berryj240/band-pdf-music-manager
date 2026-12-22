@@ -494,3 +494,94 @@ button.sd-row:active { background: var(--accent-soft); }
   .mt-controls { flex-direction: column; }
   .mt-box { max-height: 22vh; max-height: 22dvh; }
 }
+
+/* ---------- Speech Timer ---------- */
+.st { flex: 1 1 auto; min-height: 0; display: flex; gap: 24px; padding: 14px; align-items: center; justify-content: center; }
+.st-dial { flex: 0 1 auto; height: min(100%, 50vw); min-height: 0; max-width: 100%; fill: var(--ink); }
+.st-dial line { stroke: var(--ink); stroke-width: 2; }
+.st-dial .thick line { stroke-width: 20; }
+.st-dial .case { fill: var(--surface); stroke: var(--ink); stroke-width: 14; }
+.st-dial .big { stroke-width: 5; }
+.st-dial .win { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+.st-dial text { text-anchor: middle; font-weight: 700; font-size: 20px; }
+.st-dial .read { font-size: 36px; font-variant-numeric: tabular-nums; }
+.st-dial .cap { font-size: 17px; font-weight: 400; }
+.st-dial .min { stroke-width: 11; stroke-linecap: round; }
+.st-dial .sec { stroke-width: 4; stroke: var(--bad); }
+.st-dial .dot { fill: var(--surface); }
+.st-side { flex: 1 1 0; max-width: 520px; display: flex; flex-direction: column; gap: 20px; }
+#st-msg { min-height: 5.4em; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 24px; font-weight: 700; }
+#st-go { min-height: 90px; font-size: 34px; }
+@media (orientation: portrait) { .st { flex-direction: column; } .st-dial { height: auto; width: min(100%, 52vh); } .st-side { flex: none; width: 100%; } }
+
+/* ---------- 80s Games: the console ---------- */
+.eg { flex: 1 1 auto; min-height: 0; display: grid; gap: 10px 16px; padding: 12px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  --field: min(calc(100vh - 104px), 50vw); --field: min(calc(100dvh - 104px), 50vw);
+  grid-template: "pad field drop" auto "pad field status" auto "pad field keys" 1fr / 1fr var(--field) 1fr; }
+.eg-drop { grid-area: drop; align-items: center; font-weight: 700; }
+.eg-fieldbox { grid-area: field; align-self: center; width: var(--field); height: var(--field); }
+#eg-field { width: 100%; height: 100%; display: block; touch-action: none; }
+.eg-status { grid-area: status; text-align: center; min-height: 72px; font-size: 16px; }
+.eg-status strong { display: block; font-size: 20px; white-space: pre-wrap; }
+.eg-pad { grid-area: pad; align-self: center; justify-self: center; width: min(100%, 270px); aspect-ratio: 1; display: grid;
+  grid-template: ". up ." 1fr "left . right" 1fr ". down ." 1fr / 1fr 1fr 1fr; }
+.eg button { touch-action: none; }
+.eg-arrow { border: 2px solid var(--ink); background: var(--surface); font-size: 30px; border-radius: 12px; cursor: pointer; padding: 0; color: var(--ink); }
+.eg-arrow.up { grid-area: up; } .eg-arrow.down { grid-area: down; } .eg-arrow.left { grid-area: left; } .eg-arrow.right { grid-area: right; }
+.eg-keys { grid-area: keys; align-self: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.eg-key { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
+.eg-start { border: 0; border-radius: 999px; background: var(--ink); color: var(--surface); font-weight: 700; font-size: 18px; padding: 12px 34px; min-height: 48px; cursor: pointer; }
+.eg-ab { display: flex; gap: 22px; }
+.eg-ab .eg-key { min-width: 76px; }
+.eg-round { width: 76px; height: 76px; border-radius: 50%; border: 3px solid var(--ink); background: var(--surface); cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
+.eg-round i { width: 48px; height: 48px; background: var(--ink); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; pointer-events: none; }
+.eg-arrow:active, .eg-round:active { background: var(--accent-soft); }
+.eg-start:active { background: var(--accent); }
+@media (orientation: portrait) {
+  .eg { --field: min(calc(100vw - 24px), calc(100vh - 440px)); --field: min(calc(100vw - 24px), calc(100dvh - 440px));
+    grid-template: "drop drop" auto "field field" auto "status status" auto "pad keys" 1fr / 1fr 1fr; }
+  .eg-fieldbox { justify-self: center; } .eg-status { min-height: 48px; } .eg-pad { width: min(100%, 210px); }
+}
+@media (max-height: 480px) { .eg { padding: 6px 12px; } .eg-round { width: 60px; height: 60px; } .eg-round i { width: 38px; height: 38px; } .eg-keys { gap: 6px; } .eg-start { min-height: 40px; padding: 6px 28px; } .eg-status { min-height: 46px; font-size: 14px; } }
+
+/* ---------- Kingdoms: kingdoms.js ---------- */
+.kg { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; padding: 10px; }
+.kg-map { flex: 1 1 0; min-width: 0; min-height: 0; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; touch-action: none; cursor: pointer;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; position: relative; }
+.kg-map[hidden] { display: none; }
+#kg-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kg-panel { flex: 0 0 min(340px, 38vw); min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.kg-panel.wide { flex: 1 1 auto; justify-content: center; align-items: center; }
+.kg-top, .kg-scroll { display: flex; flex-direction: column; gap: 6px; }
+.kg-top { flex: none; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 16px; }
+.kg-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; font-size: 16px; }
+.kg-scroll > * { flex: none; }
+.kg-head { font-size: 20px; font-weight: 700; }
+.kg-b { font-size: 18px; font-weight: 700; }
+.kg-tip { padding: 6px 10px; border-radius: 6px; background: var(--accent-soft); font-weight: 700; }
+.kg-panel .wr-btn { min-height: 46px; padding: 4px 10px; align-items: center; font-size: 16px; }
+.kg-panel .wr-btn.wide { width: 100%; }
+.kg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.kg-foot { flex: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.kg-foot .wr-btn { flex: 1 1 120px; min-height: 52px; font-weight: 700; }
+.kg-hand { max-width: 460px; text-align: center; display: flex; flex-direction: column; gap: 16px; }
+.kg-hand h2 { font-size: 32px; margin: 0; }
+.kg-hand .wr-btn { min-height: 64px; font-size: 20px; }
+.kg-opts { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+.kg-opts.two { grid-template-columns: 1fr 1fr; }
+.kg-opts .wr-btn { margin: 0; align-items: center; text-align: center; min-width: 0; padding: 6px 8px; }
+.kg-f { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
+.kg-f > * { flex: 1 1 0; }
+.kg-n { margin-bottom: 12px; }
+.kg-n[hidden] { display: none; }
+.kg-big .wr-card { max-width: min(96vw, 1100px); }
+.kg-whole { display: block; width: 100%; margin: 0 auto 12px; }
+.kg-end h2 { font-size: 20px; } .kg-end h3 { font-size: 17px; margin: 12px 0 4px; }
+.kg-end table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.kg-end td, .kg-end th { padding: 3px 6px; text-align: right; } .kg-end td:first-child { text-align: left; }
+.kg-chart { width: 100%; height: auto; display: block; }
+.kg-chart text { fill: var(--ink); font-size: 14px; }
+.kg-chart .grid { stroke: var(--line); } .kg-chart .axis { stroke: var(--ink); }
+.kg-key { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 15px; }
+@media (orientation: portrait) { .kg { flex-direction: column; } .kg-panel { flex: 0 0 46%; } .kg-panel.wide { flex: 1 1 auto; } }
+@media (max-height: 480px) { .kg { padding: 6px; } .kg-top { font-size: 14px; } .kg-head { font-size: 16px; } .kg-panel .wr-btn, .kg-foot .wr-btn { min-height: 40px; font-size: 15px; } }

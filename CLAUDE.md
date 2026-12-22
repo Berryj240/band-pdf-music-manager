@@ -103,6 +103,17 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **22 Dec 2026:** **Web Reader 1.20.0: Kingdoms, 80s Games and Speech Timer**, so it has every Kobo game and tool. No plugin
+  changed: the rules are the plugins' own Lua files (`webgames.GAMES`), the glue is in `wrglue.lua` (`st_text`, `b8_*`,
+  `k_*`), the screens in new files loaded after `games.js` that join with `WRGames.add` and use `WRGames.kit`
+  (`onLeave(fn)` = what to stop when the screen goes). `tools.js`: Speech Timer (`wr.g_speech` {start}, a tool) and 80s
+  Games (`wr.g_80s`). `kingdoms.js`: the world stays in the Lua engine and crosses packed (`bkingpack`) only to be saved
+  (`wr.g_kingdoms`) or sent; online is `bkingonline.lua`'s protocol, one whole go a move; an unsent go is kept only while
+  the app stays open. A game with one way to play opens straight away. `sw.js` is `wr-shell-v6`. First built by mistake in
+  the archive repo as "1.18.0" (22 Dec), with a second metronome that was left out here. Tested with Playwright (iPad and
+  phone, both ways): every game, a 40-turn Kingdoms game against the computer and one online against a stand-in Kobo
+  running the plugin's files in LuaJIT, all with no signal, the 1.19.0 Metronome still 598–601 ms at 100 bpm. **Not yet on
+  a real iPad or Android, nor online against a real Kobo.**
 - **19 Dec 2026:** Kingdoms 1.0.2: the three kingdoms are Northvale (the player's), Eastmere and Westford.
 - **18 Dec 2026:** the nightly self-update **worked on Render** (John's site went to `ce2a859` by itself overnight).
   `stable` moved up to `ce2a859` the same morning.

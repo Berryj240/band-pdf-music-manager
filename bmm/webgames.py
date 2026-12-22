@@ -6,9 +6,11 @@ a Kobo player and a Web Reader player share one game state worked out by the sam
 each game's screen itself in HTML. This file says which games the Web Reader has and which Lua
 files each needs, and follows the band's choices on Site admin → Plugins: a game (or Band Tools &
 Games itself) set to Not offered isn't in the Web Reader either. Metronome is here too (17 Dec 2026,
-Web Reader 1.19.0: its timing rules are the Kobo's bmetcore.lua); Speech Timer is Kobo only.
+Web Reader 1.19.0: its timing rules are the Kobo's bmetcore.lua), and so are
+Speech Timer, 80s Games and Kingdoms (22 Dec 2026, 1.20.0): everything the Kobos have.
 
-To add a game to the Web Reader: its screen in static/reader/games.js (WR_GAMES), any glue it needs
+To add a game to the Web Reader: its screen in static/reader/games.js (WR_GAMES; tools.js and
+kingdoms.js add theirs with WRGames.add), any glue it needs
 in static/reader/wrglue.lua, and a line here listing its pure Lua files (they're served to signed-in
 devices only, as the stable Kobo copy).
 """
@@ -23,12 +25,18 @@ HUB = "bandchat.koplugin"   # Band Tools & Games (its folder keeps the old name)
 GAMES = {
     # tools first (as Band Tools & Games lists them on a Kobo)
     "bandmetronome.koplugin": {"id": "metronome", "name": "Metronome", "files": ["bmetcore.lua"], "tool": True},
+    "bandspeech.koplugin": {"id": "speech", "name": "Speech Timer", "files": ["btmcore.lua"], "tool": True},
     "bandttt.koplugin": {"id": "ttt", "name": "Noughts and crosses", "files": ["btttcore.lua"]},
     "bandchess.koplugin": {"id": "chess", "name": "Chess", "files": ["bchesscore.lua", "bchessai.lua"]},
     "banddraughts.koplugin": {"id": "draughts", "name": "Draughts", "files": ["bdrcore.lua"]},
     "bandhangman.koplugin": {"id": "hangman", "name": "Hangman", "files": ["bhangcore.lua", "bhangwords.lua"]},
     "bandshowdown.koplugin": {"id": "showdown", "name": "Mouthpiece Showdown",
                               "files": ["bmpscards.lua", "bmpscore.lua", "bmpsdraw.lua"]},
+    "bandkingdoms.koplugin": {"id": "kingdoms", "name": "Kingdoms",
+                              "files": ["bkingrules.lua", "bkingmap.lua", "bkingcore.lua", "bkingai.lua",
+                                        "bkingturn.lua", "bkingpack.lua"]},
+    "band80s.koplugin": {"id": "eighties", "name": "80s Games",
+                         "files": ["b80snakecore.lua", "b80invcore.lua", "b80blockscore.lua"]},
 }
 
 FILE_RE = re.compile(r"[a-z0-9_]+\.lua")

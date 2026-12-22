@@ -19,7 +19,7 @@
   "use strict";
   // The Web Reader's version, shown in About. Change it with every change to the Web Reader (reader.js, reader.css,
   // reader.html, sw.js): 1.0.1 a fix, 1.1.0 something new.
-  var VERSION = "1.19.0", VERSION_DATE = "17 Dec 2026";
+  var VERSION = "1.20.0", VERSION_DATE = "22 Dec 2026";
   var W = window.WR || {};
   var app = document.getElementById("app");
   var DATA = "wr-data", MUSIC = "wr-music", SYNC_KEY = "/reader/_data/sync.json";
@@ -3134,7 +3134,7 @@
 
   // the games (games.js) use these
   window.WRKit = {S: S, api: api, esc: esc, get: get, put: put, player: player, screen: screen, dialog: dialog,
-    showHome: showHome, showWho: showWho, msgHtml: msgHtml,
+    showHome: showHome, showWho: showWho, msgHtml: msgHtml, wakeLock: wakeLock,
     setMsg: function (text, kind) { S.msg = text || ""; S.msgKind = kind || ""; }};
   if (window.WRGames && installed()) WRGames.init(window.WRKit);
 

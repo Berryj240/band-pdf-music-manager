@@ -1,5 +1,6 @@
 /* Tools & Games in the Web Reader (9 Dec 2026, John): the Kobos' Band Tools & Games, in a browser. The Metronome
-   (1.19.0) runs the Kobo's bmetcore.lua; Speech Timer is Kobo only; the band chat was removed 17 Dec (1.18.0).
+   (1.19.0) runs the Kobo's bmetcore.lua; the band chat was removed 17 Dec (1.18.0). Speech Timer and 80s Games are in
+   tools.js, Kingdoms in kingdoms.js (1.20.0).
 
    - The website says which games the band offers (GET /api/kobo/web-games: Site admin → Plugins' "Not offered"
      games, or Band Tools & Games itself, aren't here either) and sends each game's rule files.
@@ -19,7 +20,7 @@
   var ENGINE = "/static/reader/vendor/wasmoon-1.16.0/";
   var GLUE = "/static/reader/wrglue.lua";         // the Web Reader's Lua around the rules (JSON, bit, thinking, glue)
   var WAIT = 25;                                  // seconds the website may hold "tell me when something changes"
-  var G = {list: null, luaP: null, mods: {}};
+  var G = {list: null, luaP: null, mods: {}, leave: null};
 
   // What the Web Reader knows about each game it can show (the rules come from the Kobo plugin's Lua).
   var WR_GAMES = {
@@ -245,7 +246,12 @@
     return false;
   }
 
+  // A game with a clock, keys or a map of its own (tools.js, kingdoms.js) says here what to do when its screen goes.
+  function onLeave(fn) { leave(); G.leave = fn; }
+  function leave() { var fn = G.leave; G.leave = null; if (fn) try { fn(); } catch (e) {} }
+
   function showGamesHome() {
+    leave();
     stopThinking();
     stopNet();
     K.S.view = "games";
@@ -272,8 +278,9 @@
   function chooseMode(game) {
     var w = WR_GAMES[game.id], names = {computer: "Against the computer", two: "Two players on this device",
       online: w.words ? "Band words (online)" : "Against a band member (online)"};
+    if (w.modes.length === 1) return w.open(game, w.modes[0]);      // one way to play: straight in
     menu(w.modes.map(function (m) {
-      return {text: names[m], fn: function () {
+      return {text: (w.mode_names || {})[m] || names[m], fn: function () {
         if (m === "online") { if (needName()) Lobby.open(game); return; }
         w.open(game, m);
       }};
@@ -2049,5 +2056,9 @@
   };
 
   window.WRGames = {init: init, afterSync: afterSync, tile: tile, bindTile: bindTile, shown: shown, open: showGamesHome,
-    stop: function () { stopThinking(); stopNet(); Metronome.stop(); }, _rules: rules, _lc: function () { return lc.apply(null, arguments); }};
+    stop: function () { leave(); stopThinking(); stopNet(); Metronome.stop(); },
+    // for the games in their own files (tools.js, kingdoms.js, loaded after this one)
+    add: function (id, w) { WR_GAMES[id] = w; },
+    kit: {lc: lc, bar: bar, menu: menu, tell: tell, withRules: withRules, onLeave: onLeave, home: showGamesHome, $: $,
+      esc: esc, k: function () { return K; }}, _rules: rules, _lc: function () { return lc.apply(null, arguments); }};
 })();

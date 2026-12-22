@@ -5,13 +5,13 @@
    otherwise. pdf.js, fonts and the Lua engine (static/reader/vendor/<name>-<version>/) never change at their
    address: the copy kept first. */
 "use strict";
-var SHELL = "wr-shell-v5";
+var SHELL = "wr-shell-v6";
 var PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
-var CORE = ["/reader/", "/static/reader/reader.js", "/static/reader/games.js", "/static/reader/wrglue.lua", "/static/reader/reader.css", "/reader/manifest.webmanifest",
+var CORE = ["/reader/", "/static/reader/reader.js", "/static/reader/games.js", "/static/reader/tools.js", "/static/reader/kingdoms.js", "/static/reader/wrglue.lua", "/static/reader/reader.css", "/reader/manifest.webmanifest",
             "/reader/icon-180.png", "/reader/icon-192.png", "/reader/icon-512.png", PDFJS + "pdf.min.js", PDFJS + "pdf.worker.min.js",
             "/static/reader/vendor/wasmoon-1.16.0/index.js", "/static/reader/vendor/wasmoon-1.16.0/glue.wasm"]
   .concat(["appbar.navigation", "appbar.typeset", "appbar.settings", "appbar.tools", "appbar.menu", "chevron.left", "chevron.right",
-           "chevron.first", "chevron.last", "check", "clef"].map(function (n) { return "/static/reader/icons/" + n + ".svg"; }));
+           "chevron.first", "chevron.last", "check", "clef", "band80s.alto", "band80s.bass"].map(function (n) { return "/static/reader/icons/" + n + ".svg"; }));
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(SHELL).then(function (c) {

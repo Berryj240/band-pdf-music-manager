@@ -10,3 +10,4 @@ Their licences come with them:
   LICENSE-SIL-OFL-1.1.md  the SIL Open Font License 1.1 those icons are under
 
 clef.svg is Band Home's treble clef (U+1D11E from Noto Music, SIL OFL 1.1; see ../OFL.txt).
+band80s.alto.svg and band80s.bass.svg are Band 80s Games' button pictures (U+1D121 and U+1D122, also from Noto Music).

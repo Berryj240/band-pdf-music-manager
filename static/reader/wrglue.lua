@@ -1,5 +1,5 @@
 --[[
-The Web Reader's Lua side for Band Chat & Games (9 Dec 2026).
+The Web Reader's Lua side for Band Tools & Games (9 Dec 2026).
 
 The games' RULES are the Kobo plugins' own plain Lua files (bchesscore.lua, bdrcore.lua, bhangcore.lua…), run here
 unchanged in wasmoon (Lua 5.4). This file is everything else the browser needs around them:
@@ -405,5 +405,479 @@ do
         local card = Core.top(g, g.turn)
         if not card then return { err = "no card" } end
         return { key = Core.computerChoice(card, level, nil, g.deck) }
+    end
+end
+
+-- ------------------------------------------------------------------ Speech Timer (btmcore.lua)
+function WR.st_text(elapsed, seed)
+    local C = require("btmcore")
+    return { time = C.fmt(elapsed), msg = C.message(elapsed, seed) }
+end
+
+-- ------------------------------------------------------------------ 80s Games (b80snakecore, b80invcore, b80blockscore)
+-- A game's state is its rule file's own table, crossing as JSON; `res` is what the rules answered.
+do
+    local FILES = { snake = "b80snakecore", invaders = "b80invcore", blocks = "b80blockscore" }
+    local function core(id) return require(FILES[id]) end
+    function WR.b8_new(id, start_level)
+        if id == "blocks" then return core(id).new(start_level) end
+        return core(id).new()
+    end
+    -- The saved state made ready to play, or false.
+    function WR.b8_valid(id, s)
+        local ok, good = pcall(core(id).valid, s)
+        return ok and good and s or false
+    end
+    function WR.b8_step(id, s, wrap)
+        local C = core(id)
+        local res
+        if id == "snake" then res = C.step(s, wrap) else res = C.step(s) end
+        return { s = s, res = res }
+    end
+    -- A button while the game runs. Snake also takes the arrow that starts it ("go").
+    function WR.b8_press(id, s, what, starting)
+        local C, res = core(id), nil
+        if id == "snake" then
+            if starting then
+                if C.canGo(s, what) then s.queue = {}; C.turn(s, what) end
+            else C.turn(s, what) end
+        elseif id == "invaders" then
+            if what == "left" or what == "right" then res = C.move(s, what)
+            elseif what == "a" or what == "b" then res = C.fire(s) end
+        else
+            if what == "left" or what == "right" then res = C.shift(s, what)
+            elseif what == "a" then res = C.turn(s, 1)
+            elseif what == "b" then res = C.turn(s, -1)
+            elseif what == "down" then res = C.softDrop(s)
+            elseif what == "up" then res = C.hardDrop(s) end
+        end
+        return { s = s, res = res or false }
+    end
+    -- Blocks: the squares of the falling piece, where it would land, and the next piece's.
+    function WR.b8_blocks(s)
+        local C = core("blocks")
+        local out = { interval = C.interval(s.level), piece = {}, ghost = {}, next = C.cells(s.next, 0),
+                      next_n = C.SHAPES[s.next].n }
+        local p = s.piece
+        if p and not s.over then
+            local gy = C.dropY(s)
+            for i, q in ipairs(C.cells(p.k, p.r)) do
+                out.piece[i] = { p.x + q[1], p.y + q[2] }
+                if gy ~= p.y then out.ghost[i] = { p.x + q[1], gy + q[2] } end
+            end
+        end
+        return out
+    end
+end
+
+-- ------------------------------------------------------------------ Kingdoms (bkingrules, map, core, ai, turn, pack)
+-- One world is kept here (S) while a game is open; it crosses to the browser packed (bkingpack), for saving on the
+-- device or sending to the lobby. `me` is the side whose map is on screen; everything the screen shows is asked for here.
+do
+    local S = nil
+    local Core, Rules, Map, Turn, Pack
+    local function need()
+        if not Core then
+            Core, Rules, Map = require("bkingcore"), require("bkingrules"), require("bkingmap")
+            Turn, Pack = require("bkingturn"), require("bkingpack")
+        end
+    end
+    local function turns(n) return n == 1 and "1 turn" or (string.format("%d", n) .. " turns") end
+
+    function WR.k_load(world)
+        need()
+        if type(world) ~= "table" or world.v ~= 1 then return false end
+        local ok, s = pcall(Pack.unpack, world)
+        if not ok or not s then return false end
+        S = s
+        return true
+    end
+    function WR.k_new(opts, seed) need(); S = Turn.newWorld(opts, seed); return true end
+    function WR.k_online_world(max_turns, seed) need(); return Pack.pack(Turn.newOnlineWorld(max_turns, seed)) end
+    function WR.k_save() return Pack.pack(S) end
+    function WR.k_names(a, b)
+        if S.players[1] then S.players[1].name = a end
+        if S.players[2] then S.players[2].name = b end
+        return true
+    end
+    function WR.k_meta()
+        need()
+        local sides, diffs = {}, {}
+        for k, x in ipairs(Core.SIDES) do sides[k] = { name = x.name, shape = x.shape, shapes = x.shapes } end
+        for k, id in ipairs(Core.DIFFICULTY_ORDER) do diffs[k] = { id = id, name = Core.DIFFICULTY[id].name } end
+        return { sides = sides, diffs = diffs, w = Map.W, h = Map.H, max_turns = Rules.MAX_TURNS }
+    end
+
+    local function own(id, me)
+        local u = Core.unitById(S, id)
+        if u and u.owner == me then return u end
+    end
+
+    -- Everything the map and the top of the panel show. me = 0: whoever's go it is.
+    function WR.k_view(me, sel)
+        local s = S
+        if me == 0 then me = s.current or 1 end
+        local p, vis = s.players[me], Core.visible(s, me)
+        local seen, now = {}, {}
+        for i = 1, Map.W * Map.H do
+            seen[i] = p.seen[i] and "1" or "0"
+            now[i] = vis[i] and "1" or "0"
+        end
+        local units, cities, roads, imps, sides = {}, {}, {}, {}, {}
+        for _, u in ipairs(s.units) do
+            if p.seen[u.i] and (u.owner == me or vis[u.i]) then
+                local ut = Rules.UNITS[u.type]
+                units[#units + 1] = { id = u.id, owner = u.owner, i = u.i, letter = ut.letter, sea = ut.sea or false,
+                    vet = u.vet or false, busy = (u.fort or u.work or u.explore or u.auto or u.goal) and true or false }
+            end
+        end
+        local mine = 0
+        for _, c in ipairs(s.cities) do
+            if c.owner == me then mine = mine + 1 end
+            if p.seen[c.i] then cities[#cities + 1] = { id = c.id, owner = c.owner, i = c.i, size = c.size, name = c.name } end
+        end
+        for i = 1, Map.W * Map.H do
+            if p.seen[i] then
+                if Core.hasRoad(s, i) then roads[#roads + 1] = i end
+                if s.imps[i] then imps[#imps + 1] = { i, s.imps[i] } end
+            end
+        end
+        for k, x in ipairs(s.players) do
+            local n = 0
+            for _, c in ipairs(s.cities) do if c.owner == k then n = n + 1 end end
+            sides[k] = { name = Core.Cap(x.name), poss = Core.Cap(Core.possessive(s, k)), human = x.human and true or false,
+                out = x.out and true or false, met = k == me or (p.met and p.met[k]) or false, score = Core.score(s, k),
+                cities = n, techs = Core.knownCount(x) }
+        end
+        local people, left = Core.people(s)
+        local per = Core.science(s, me)
+        local research
+        if p.research then
+            local cost = Core.techCost(p)
+            research = { name = Rules.TECHS[p.research].name, science = p.science, need = cost,
+                turns = per > 0 and turns(math.max(1, math.ceil((cost - p.science) / per))) or nil }
+        end
+        local reach = {}
+        local u = not s.over and own(sel, me)
+        if u then for i, r in pairs(Core.reachable(s, u)) do reach[#reach + 1] = { i, r.kind } end end
+        return { me = me, current = s.current or 1, turn = s.turn, label = Core.turnLabel(s), terrain = Core.terrain(s),
+            seen = table.concat(seen), vis = table.concat(now), units = units, cities = cities, roads = roads, imps = imps,
+            sides = sides, people = people, left = left, research = research, can_research = #Core.techOptions(s, me) > 0,
+            any_city = #s.cities > 0, my_cities = mine, reach = reach, over = Core.overText(s, me),
+            reason = s.over and s.over.reason or nil, free = s.free or false, wake = Core.wakes(s),
+            diff = (Core.DIFFICULTY[s.diff or "normal"] or Core.DIFFICULTY.normal).name,
+            next = (Core.nextUnit(s, me, sel) or {}).id or 0 }
+    end
+
+    local function tileText(i, me)
+        local s = S
+        local tr = Rules.TERRAIN[Core.tile(s, i)]
+        local f, p, sc = Core.tileYield(s, i, me)
+        local extra = {}
+        if s.roads[i] then extra[#extra + 1] = "road" end
+        if s.imps[i] then extra[#extra + 1] = Rules.WORK[s.imps[i]].name:lower() end
+        local line = string.format("%s: food %d, production %d, science %d", tr.name, f, p, sc)
+        if #extra > 0 then line = line .. " (" .. table.concat(extra, ", ") .. ")" end
+        if tr.defence > 0 then line = line .. string.format("\nDefence +%d%%", tr.defence) end
+        if tr.water then line = line .. "\nOnly boats can go on water." end
+        return line
+    end
+
+    local function rivalText(i, me)
+        local s, lines = S, {}
+        local c = Core.cityAt(s, i)
+        if c and c.owner == me then c = nil end
+        if c then
+            lines[1] = string.format("%s · size %d · a city of %s", c.name, c.size, Core.sideName(s, c.owner))
+            if c.has.walls then lines[#lines + 1] = "It has city walls." end
+        end
+        if Core.visible(s, me)[i] then
+            for _, u in ipairs(s.units) do
+                if u.i == i and u.owner ~= me then
+                    local ut, notes = Rules.UNITS[u.type], {}
+                    if u.vet then notes[#notes + 1] = "veteran" end
+                    if u.fort then notes[#notes + 1] = "fortified" end
+                    lines[#lines + 1] = Core.Cap(string.format("%s%s · attack %d, defence %d%s", Core.whose(s, u.owner, me),
+                        ut.name, ut.attack, ut.defence, #notes > 0 and (" (" .. table.concat(notes, ", ") .. ")") or ""))
+                end
+            end
+        elseif c then lines[#lines + 1] = "You can't see who's in it from here." end
+        return #lines > 0 and table.concat(lines, "\n") or nil
+    end
+
+    local function cityText(c)
+        local s = S
+        local y = Core.cityYields(s, c)
+        local out = { string.format("%s · size %d of %d", c.name, c.size, Core.sizeCap(c)) }
+        local surplus, grow = y.food - y.eat, Rules.growFood(c.size)
+        out[#out + 1] = string.format("Food: %d a turn, eats %d → %s%d (store %d of %d)", y.food, y.eat,
+            surplus >= 0 and "+" or "", surplus, c.food, grow)
+        if surplus > 0 and c.size < Core.sizeCap(c) then
+            local n = math.max(1, math.ceil((grow - c.food) / surplus))
+            out[#out + 1] = n == 1 and "Grows next turn" or ("Grows in " .. turns(n))
+        end
+        out[#out + 1] = string.format("Production: %d a turn · Science: %d a turn", y.prod, y.sci)
+        if c.build then
+            local t = Core.turnsToBuild(s, c, c.build, y)
+            out[#out + 1] = string.format("Building: %s (%d of %d, %s)", (Core.buildInfo(c.build)), c.prod,
+                Core.buildCost(s, c, c.build), t and turns(t) or "never at this rate")
+        else out[#out + 1] = string.format("Building: nothing (%d production stored)", c.prod) end
+        if c.queue and #c.queue > 0 then
+            local names = {}
+            for k, item in ipairs(c.queue) do names[k] = (Core.buildInfo(item)) end
+            out[#out + 1] = "Then: " .. table.concat(names, ", ")
+        end
+        local had = {}
+        for _, id in ipairs(Rules.BUILDING_ORDER) do
+            if c.has[id] then had[#had + 1] = Rules.BUILDINGS[id].name end
+        end
+        if #had > 0 then out[#out + 1] = "Has: " .. table.concat(had, ", ") end
+        return table.concat(out, "\n"), y
+    end
+
+    -- What's on a hex: your units there (in tap order), your city, rivals, the ground.
+    function WR.k_tile(i, me)
+        local s = S
+        if not s.players[me].seen[i] then return { seen = false } end
+        local mine = {}
+        for k, u in ipairs(Core.unitsAt(s, i, me)) do mine[k] = { id = u.id, name = Rules.UNITS[u.type].name } end
+        local c = Core.cityAt(s, i)
+        if c and c.owner ~= me then c = nil end
+        return { seen = true, text = tileText(i, me), rival = rivalText(i, me), mine = mine,
+                 city = c and { id = c.id, name = c.name, text = (cityText(c)) } or nil }
+    end
+
+    -- The chosen unit's panel: words and buttons {act, arg, text, go, off}. null when it's gone.
+    function WR.k_unit(id, me)
+        local s = S
+        local u = own(id, me)
+        if not u then return nil end
+        local ut, lines, b = Rules.UNITS[u.type], {}, {}
+        local function add(act, text, arg, go, off) b[#b + 1] = { act = act, text = text, arg = arg, go = go, off = off } end
+        if u.work then lines[1] = "Building a " .. Rules.WORK[u.work.kind].name:lower() .. ": " .. turns(u.work.left) .. " to go"
+        elseif u.explore then lines[1] = "Exploring (Move… to take over)"
+        elseif u.auto then lines[1] = "Working on its own (Move… to take over)"
+        elseif u.goal then lines[1] = "On its way (Stop going, or Move…)"
+        elseif u.fort then lines[1] = ut.sea and "On sentry (Move… to sail)" or "Fortified (Move… to move it)"
+        elseif u.on then
+            lines[1] = Core.tile(s, u.i) == "w" and "On a boat: Move…, then tap land next to it to go ashore" or "On a boat in harbour"
+        else
+            lines[1] = string.format("Moves left: %d%s of %d", u.mp // 2, u.mp % 2 == 0 and "" or "½", Core.fullMoves(u) // 2)
+        end
+        if ut.sea then
+            local names = {}
+            for k, x in ipairs(Core.passengers(s, u)) do names[k] = Rules.UNITS[x.type].name end
+            lines[2] = #names > 0 and ("Carrying: " .. table.concat(names, ", ")) or "Carries 2 land units"
+        else lines[2] = string.format("Attack %d · Defence %d", ut.attack, ut.defence) end
+        if ut.settler then
+            local ok, why = Core.canFound(s, u)
+            if ok or why then add("found", "Found city", nil, true) end
+            for _, kind in ipairs({ "road", "farm", "mine" }) do
+                local can, w = Core.canWork(s, u, kind)
+                if can or w then
+                    add("work", string.format("%s (%d)", Rules.WORK[kind].name, Core.workTurns(s, u, kind)), kind)
+                end
+            end
+        end
+        if Core.canAutoWork(s, u) then
+            if u.auto then add("stop_auto", "Stop auto work") else add("auto", "Auto work") end
+        end
+        if u.mp > 0 and not u.goal then add("moving", "Move…", nil, true) end
+        if u.mp > 0 and Core.harbourBoat(s, u) then add("board", "Board boat") end
+        if not ut.settler and not u.on then
+            local on, off = "Fortify", "Fortified"
+            if ut.sea then on, off = "Sentry", "On sentry" end
+            add("fortify", u.fort and off or on, nil, nil, (u.fort or u.mp <= 0) and true or nil)
+        end
+        if u.goal then add("stop_goto", "Stop going") elseif Core.canGoto(s, u) then add("sending", "Go to…") end
+        if u.explore then add("stop_explore", "Stop exploring")
+        elseif Core.canExplore(s, u) then add("explore", "Explore", nil, nil, u.mp <= 0 and true or nil) end
+        if Core.canAct(u) then add("skip", "Skip turn") end
+        local targets = 0
+        for _, r in pairs(Core.reachable(s, u)) do
+            if r.kind == "attack" or r.kind == "capture" then targets = targets + 1 end
+        end
+        local c = Core.cityAt(s, u.i)
+        if c and c.owner ~= me then c = nil end
+        return { id = u.id, i = u.i, name = ut.name .. (u.vet and " (veteran)" or ""), text = table.concat(lines, "\n"),
+                 tile = tileText(u.i, me), buttons = b, targets = targets, here = #Core.unitsAt(s, u.i, me),
+                 city = c and { id = c.id, name = c.name } or nil }
+    end
+
+    function WR.k_city(id)
+        local s = S
+        local c = Core.cityById(s, id)
+        if not c then return nil end
+        local text, y = cityText(c)
+        local options, queue = {}, {}
+        for k, item in ipairs(Core.buildOptions(s, c)) do
+            local name, _cost, kind, what = Core.buildInfo(item)
+            local t = Core.turnsToBuild(s, c, item, y)
+            local ut = kind == "unit" and Rules.UNITS[what]
+            options[k] = { item = item, name = name, turns = t and turns(t) or "—", on = item == c.build,
+                says = kind == "building" and Rules.BUILDINGS[what].says or
+                    (ut and string.format("Attack %d, defence %d, moves %d", ut.attack, ut.defence, ut.moves)) or nil }
+        end
+        for k, item in ipairs(c.queue or {}) do queue[k] = (Core.buildInfo(item)) end
+        return { id = c.id, i = c.i, name = c.name, size = c.size, text = text, options = options, queue = queue }
+    end
+    function WR.k_cities(me)
+        local out = {}
+        for _, c in ipairs(S.cities) do
+            if c.owner == me then
+                out[#out + 1] = { id = c.id, i = c.i, name = c.name, size = c.size,
+                    what = c.build and (Core.buildInfo(c.build)) or "nothing" }
+            end
+        end
+        return out
+    end
+
+    function WR.k_research(me)
+        local s = S
+        local p, per, cost = S.players[me], Core.science(s, me), Core.techCost(S.players[me])
+        local out = {}
+        for k, id in ipairs(Core.techOptions(s, me)) do
+            local t = Rules.TECHS[id]
+            out[k] = { id = id, name = t.name, gives = t.gives, on = p.research == id,
+                turns = per > 0 and turns(math.max(1, math.ceil((cost - p.science) / per))) or nil }
+        end
+        return { options = out, per = per, cost = cost, saved = p.science }
+    end
+
+    -- Something a person does. {ok = true, …} or {why = "…"} when the rules say no.
+    function WR.k_do(what, me, id, arg)
+        local s = S
+        if what == "build" or what == "queue" or what == "clear_queue" then
+            local c = Core.cityById(s, id)
+            if not c or c.owner ~= me then return { why = "That city isn't yours any more." } end
+            if what == "build" then Core.setBuild(s, c, arg) return { ok = true } end
+            if what == "clear_queue" then Core.clearQueue(s, c) return { ok = true } end
+            local ok, why = Core.queueBuild(s, c, arg)
+            return { ok = ok or false, why = why }
+        elseif what == "research" then return { ok = Core.setResearch(s, me, arg) or false }
+        elseif what == "wake" then s.wake = not Core.wakes(s) return { ok = true, on = s.wake }
+        elseif what == "keep" then return { ok = Core.keepPlaying(s) or false }
+        elseif what == "finish" then Core.finish(s) return { ok = true } end
+        local u = own(id, me)
+        if not u then return { why = "That unit has gone." } end
+        local ok, r2
+        if what == "found" then
+            local c, why = Core.found(s, u)
+            if not c then return { why = why or "You can't found a city here." } end
+            return { ok = true, city = c.id, research = not s.players[me].research }
+        elseif what == "work" then ok, r2 = Core.startWork(s, u, arg)
+        elseif what == "auto" then ok, r2 = Core.autoWork(s, u)
+        elseif what == "stop_auto" then Core.stopAuto(s, u) ok = true
+        elseif what == "board" then ok, r2 = Core.board(s, u)
+        elseif what == "fortify" then Core.fortify(s, u) ok = true
+        elseif what == "stop_goto" then Core.stopGoto(s, u) ok = true
+        elseif what == "goto" then ok, r2 = Core.goTo(s, u, arg)
+        elseif what == "explore" then ok, r2 = Core.explore(s, u)
+        elseif what == "stop_explore" then Core.stopExploring(s, u) ok = true
+        elseif what == "skip" then Core.skip(s, u) ok = true
+        elseif what == "move" then
+            local taken
+            ok, taken = Core.move(s, u, arg)
+            if ok then return { ok = true, taken = type(taken) == "table" and taken.name or nil } end
+            r2 = taken
+        end
+        if ok then return { ok = true } end
+        return { why = r2 or "It can't do that now." }
+    end
+
+    -- The unit to have chosen after an action: the same one while it can still act, else the next.
+    function WR.k_after(me, sel)
+        local u = own(sel, me)
+        if u and Core.canAct(u) and not (u.on and Core.tile(S, u.i) == "w") then return u.id end
+        return (Core.nextUnit(S, me, u and u.id) or {}).id or 0
+    end
+
+    function WR.k_odds(id, i, me)
+        local s, u = S, own(id, me)
+        if not u then return nil end
+        local chance, d = Core.odds(s, u, i)
+        if not d then return nil end
+        local notes, tr, c, dt = {}, Rules.TERRAIN[Core.tile(s, d.i)], Core.cityAt(s, d.i), Rules.UNITS[d.type]
+        if tr.defence > 0 and not tr.water then notes[1] = string.format("%s +%d%%", tr.name:lower(), tr.defence) end
+        if not dt.sea then
+            if c then notes[#notes + 1] = "in a city +50%" elseif d.fort then notes[#notes + 1] = "fortified +50%" end
+            if c and c.has.walls then notes[#notes + 1] = "walls +100%" end
+        end
+        if d.vet then notes[#notes + 1] = "veteran +50%" end
+        local pct = math.floor(chance * 100 + 0.5)
+        local text = string.format("Attack %s%s with your %s?\n\nYour chance of winning: %d%%", Core.whose(s, d.owner, me),
+            dt.name, Rules.UNITS[u.type].name, pct)
+        if #notes > 0 then text = text .. "\nThey're helped by: " .. table.concat(notes, ", ") .. "." end
+        if pct < 40 then text = text .. "\nThat's a long shot." end
+        return text
+    end
+    function WR.k_attack(id, i, me)
+        local s, u = S, own(id, me)
+        local res = u and Core.attack(s, u, i)
+        if not res then return nil end
+        local mine, theirs, whose = Rules.UNITS[res.attacker].name, Rules.UNITS[res.defender].name, Core.whose(s, res.defender_owner, me)
+        local msg
+        if res.won then
+            msg = "Your " .. mine .. " beat " .. whose .. theirs .. "."
+            if res.vet then msg = msg .. " Your " .. mine .. " are veterans now." end
+            local c = Core.cityAt(s, i)
+            if c and c.owner ~= me and not Core.enemyUnitsAt(s, i, me) then
+                msg = msg .. "\n" .. c.name .. " has nobody left in it: move a unit in to take it."
+            end
+        else
+            msg = "Your " .. mine .. " lost to " .. whose .. theirs .. "."
+            if res.vet then msg = msg .. " Their " .. theirs .. " are veterans now." end
+        end
+        return msg
+    end
+
+    -- End turn on this device: the computers take their goes. Answers any computer turn that failed.
+    function WR.k_pass()
+        local failed = {}
+        Turn.passGo(S, require("bkingai"), function(...)
+            local t = { ... }
+            for k = 1, #t do t[k] = tostring(t[k]) end
+            failed[#failed + 1] = table.concat(t, " ")
+        end)
+        return failed
+    end
+    function WR.k_pass_online() Turn.passOnline(S) return true end
+    function WR.k_start(me)
+        local go = Turn.startOfGo(S, me)
+        local ids = {}
+        for k, c in ipairs(go.cities) do ids[k] = c.id end
+        return { events = go.events, show_end = go.show_end, research = go.research, cities = ids }
+    end
+    -- Is the end still to be shown to this side? (Marks it as shown.)
+    function WR.k_tell_end(me)
+        local o = S.over
+        if not o then return false end
+        o.told = o.told or {}
+        local first = not o.told[me]
+        o.told[me] = true
+        return first
+    end
+    function WR.k_result() return Turn.onlineResult(S) end
+
+    function WR.k_end(me)
+        local s, rows, hist, stats = S, {}, {}, {}
+        for k, p in ipairs(s.players) do
+            rows[k] = { side = k, name = Core.Cap(p.name), out = p.out or false, score = Core.score(s, k), techs = Core.knownCount(p), cities = 0 }
+            for _, c in ipairs(s.cities) do if c.owner == k then rows[k].cities = rows[k].cities + 1 end end
+            local h = s.hist and s.hist[k] or {}
+            hist[k] = {}
+            for _, key in ipairs({ "score", "cities", "units" }) do
+                -- (a game older than the records has gaps at its start: they stay gaps)
+                local line, last = {}, 0
+                for t in pairs(h[key] or {}) do if t > last then last = t end end
+                for t = 1, last do line[t] = h[key][t] or false end
+                hist[k][key] = line
+            end
+            local st, out = s.stats and s.stats[k] or {}, {}
+            for _, key in ipairs({ "built", "founded", "captured", "won", "lost", "cityLost" }) do out[key] = st[key] or 0 end
+            stats[k] = out
+        end
+        return { text = Core.overText(s, me) or "The game is over.", rows = rows, hist = hist, stats = stats,
+                 can_keep = s.over and s.over.reason == "turns" and not s.players[me].out or false }
     end
 end
