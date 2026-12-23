@@ -10,7 +10,11 @@ which does the installing in the browser).
 | KOReader "book" (KFMon) | the zip in this folder (`kfmon_zip`) | replace the zip, update the line |
 | Plugins | `../kobo-plugins/` | change the plugin there and bump its version |
 | KOReader settings | `koreader/`, laid out like KOReader's folder | edit the files |
-| Settings for playing music | `band_settings.json` (touch settings, the simple settings such as landscape, sleep and power off, the status bar) | edit the file: Set up a Kobo and Band Updater's **Restore band taps, gestures, sleep and view settings…** (`GET /api/kobo/band-settings`) both read it |
+| Settings for playing music | `band_settings.json` (touch settings, the simple settings such as landscape, sleep and power off, the status bar) | edit the file: Set up a device and Band Updater's **Restore band taps, gestures, sleep and view settings…** (`GET /api/kobo/band-settings`) both read it |
+
+After a new KOReader version is pushed, the first setup fetches it from GitHub and keeps a copy in the admin's
+Dropbox (`Apps/<app name>/Site data/KOReader/`). Every setup after that downloads it straight from there, and the
+older version is deleted. Delete those files to make the website fetch the version again.
 
 `public_daily_installs` (default 20) limits KOReader downloads from the public page each day.
 

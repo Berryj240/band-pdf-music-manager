@@ -103,6 +103,8 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **23 Dec 2026:** `stable` moved up to `main` (Web Reader 1.20.0, Kingdoms 1.0.2). README tidied: contents list, sections
+  for a Kobo, Android and the Web Reader, Devices wording, credits; `.gitignore` cut to what's needed.
 - **22 Dec 2026:** **Web Reader 1.20.0: Kingdoms, 80s Games and Speech Timer**, so it has every Kobo game and tool. No plugin
   changed: the rules are the plugins' own Lua files (`webgames.GAMES`), the glue is in `wrglue.lua` (`st_text`, `b8_*`,
   `k_*`), the screens in new files loaded after `games.js` that join with `WRGames.add` and use `WRGames.kit`
@@ -116,7 +118,7 @@ Add a line here for each change (newest first), and keep the list short: move ol
   a real iPad or Android, nor online against a real Kobo.**
 - **19 Dec 2026:** Kingdoms 1.0.2: the three kingdoms are Northvale (the player's), Eastmere and Westford.
 - **18 Dec 2026:** the nightly self-update **worked on Render** (John's site went to `ce2a859` by itself overnight).
-  `stable` moved up to `ce2a859` the same morning.
+  `stable` moved up the same morning.
 - **17 Dec 2026:** **Web Reader 1.19.0: the Metronome**, and its Home tile is **Tools & Games** (as the Kobos). `games.js`
   `Metronome` runs the Kobo's `bmetcore.lua` (`webgames.GAMES` lists it first with `tool: True`; a tool opens straight
   from the home screen, no modes menu): beat boxes, –5 –1 +1 +5, tap the number to type it, Beats in a bar, saved as

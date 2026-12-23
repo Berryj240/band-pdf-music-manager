@@ -2,12 +2,14 @@
 
 **Created by John Berry.**
 
-Setlists, sheet music and Kobo e-reader plugins for bands, running on a free web host
-and the band's own Dropbox.
+Setlists and sheet music for bands, on Kobo e-readers, iPads and other tablets and phones, running on a
+free web host and the band's own Dropbox.
 
 - **Website:** band members build setlists; ensemble leads manage their own music.
 - **Kobos (KOReader plugins):** each player's Kobo builds its own part of every setlist,
   with no Wi-Fi needed once downloaded, and keeps the player's annotations on the music.
+- **iPads and anything else with a web browser (the Web Reader):** an app installed from the band's
+  website that does the same job, with no signal needed once the music is downloaded.
 - **Printing:** any part of a setlist can be downloaded from the website as a PDF, clean or with
   one player's annotations printed on. The browser fetches the music straight from Dropbox and
   puts the PDF together itself, so the website does little of the work (it builds it instead if
@@ -19,6 +21,18 @@ branch, which only gets them once they've been tried there.
 Free to use for any non-commercial purpose under the [PolyForm Strict licence](LICENSE): you may run
 it for your band, but not change it or hand out copies. Found a problem or have an idea? Open an
 **issue** on this repository.
+
+## Contents
+
+- [For band librarians](#for-band-librarians)
+- [What a band will need](#what-a-band-will-need) and [which accounts are shared](#which-accounts-are-shared-and-which-are-personal)
+- [Setting up the website](#setting-up-the-website)
+- [Naming and filing the music](#naming-and-filing-the-music)
+- [Setting up a device](#setting-up-a-device): [a Kobo](#a-kobo), [an Android device](#an-android-device-with-koreader) or [the Web Reader](#the-web-reader)
+- [Who can see and change what](#who-can-see-and-change-what)
+- [Handing over to the next librarian](#handing-over-to-the-next-librarian)
+- [Trying it without Dropbox](#trying-it-without-dropbox)
+- [Credits and licences](#credits-and-licences)
 
 ## For band librarians
 
@@ -144,7 +158,7 @@ nothing to copy.
 
    | Name | Value |
    |---|---|
-   | `ADMIN_PASSWORD` | a long password for the admin (Setup, the names list, Kobos, lead accounts); swapped for its hash after the first login (below) |
+   | `ADMIN_PASSWORD` | a long password for the admin (Setup, the names list, devices, lead accounts); swapped for its hash after the first login (below) |
    | `USER_PASSWORD` | a different long password for the band; swapped for its hash too |
    | `FLASK_SECRET_KEY` | choose **Generate** |
    | `TOKEN_KEY` | choose **Generate** (it locks the stored Dropbox connections: never change it) |
@@ -196,8 +210,8 @@ A free Render site goes to sleep after 15 minutes without a visit, and the next 
 a minute while it wakes (a Kobo's sync can give up first). A free monitoring service can visit it
 every few minutes so it never sleeps:
 
-1. Make a free account at <https://uptimerobot.com> with the library email address (add it to
-   the shared accounts list below).
+1. Make a free account at <https://uptimerobot.com> with the library email address (it's
+   one of the shared accounts above).
 2. Choose **New monitor**. Type **HTTP(s)**. URL: `https://<your site>/health` (a tiny page that
    needs no login and answers `{"ok": true}`). Friendly name: the band's name.
 3. Set the interval to anything from 5 to 14 minutes (under 15, so the site never gets a quiet
@@ -276,7 +290,7 @@ Forgotten password: **Site admin → Leads → Make a password link** (works onc
 change their own password from the account menu (their name, top right) → **Change password**. **Remove…** on the Leads
 page deletes an account; its ensembles stay, and the admin looks after them. The band and
 admin passwords are changed in Render (Environment): make the new password's hash on
-**Setup → Passwords** and put that in. Changing the band password doesn't sign Kobos out.
+**Setup → Passwords** and put that in. Changing the band password doesn't sign devices out.
 
 #### Who can do what
 
@@ -288,9 +302,9 @@ admin passwords are changed in Render (Environment): make the new password's has
 | Replace, archive or delete any setlist; YouTube playlist tick | | ✓ | ✓ |
 | Manage music (pieces, videos, parts & players, change a folder number, storage, Things to fix); filters | | ✓ | ✓ |
 | Add another ensemble | | ✓ | ✓ |
-| Site admin: Setup, the site names list and renaming players, Kobos, plugins, logos, lead accounts and password links | | | ✓ |
+| Site admin: Setup, the site names list and renaming players, devices, plugins, logos, lead accounts and password links | | | ✓ |
 
-Kobos are always band members. Signing one in accepts any valid password (band, admin or a
+Kobos and Web Readers are always band members. Signing one in accepts any valid password (band, admin or a
 lead's), and it still gets only band-member rights.
 
 ### 7. More storage for an ensemble
@@ -340,7 +354,7 @@ sign-in is kept in the site's settings folder, locked with `TOKEN_KEY`.
 
 YouTube allows about 10,000 units of work a day: a new 100-piece playlist uses about half;
 small changes very little. If it runs out, save the setlist again the next day to finish it.
-Add the Google account to the table of shared accounts below if it's the band's.
+If the Google account is the band's, it's one of the shared accounts above.
 
 ### 9. Logos on title pages (optional)
 
@@ -355,12 +369,12 @@ The page then offers a small black-and-white version of it as the **Home button 
 button that opens Band Home, a treble clef until then), with a preview; **Go back to the treble
 clef** undoes it. Kobos pick up either change at their next sync, and show it once KOReader restarts.
 
-### 10. Which plugins Kobos get (optional)
+### 10. Which plugins devices get (optional)
 
 **Site admin → Plugins** lists the band's Kobo plugins. For each, choose **Every Kobo gets it**,
 **Players choose** (in Band Updater's Add or remove) or **Not offered** (taken off Kobos at their next
 sync). Band Sync Tool and Band Updater are always on every Kobo, and the tools and games follow Band
-Tools & Games. Until you save the page, each plugin keeps its own default (marked on the page).
+Tools & Games. A game or tool set to Not offered isn't in the Web Reader either. Until you save the page, each plugin keeps its own default (marked on the page).
 
 ## Naming and filing the music
 
@@ -474,21 +488,32 @@ folder for yet (a score, a new percussion part) can be put in a **new part folde
 adds its row to the Parts sheet, with Allow all marked, so everyone may have it until you
 change that), **downloaded** to the computer, or **left out**.
 
+**Download…** (on the Pieces page) makes one PDF of every part of a piece, with each player's annotated
+copy after its part if you like.
+
 **Edit…** (on the Pieces page) opens one piece: its files part by part, each with **Replace…**
 (choose a PDF) and **Delete**, **+ Add a PDF** for a part that has none (or another file beside
 one it has), and **Replace or add parts from one PDF…**, which reads a PDF like Add a piece and asks,
 for each part that already has music, whether to replace it or add beside it. A replaced file keeps
-its name, so players' annotations stay with it; Kobos pick up the new music at their next sync. **Crop…**
-trims a file's margins (or adds white margin), page by page or the same for every page; players'
-annotations are moved with the music so they stay where they were drawn.
+its name, so players' annotations stay with it; Kobos pick up the new music at their next sync. Each
+file can also be put right without scanning it again:
+
+- **Crop…** trims the margins (or adds white margin), page by page or the same for every page; on a sheet
+  with two pages side by side, each page can be cropped on its own.
+- **Straighten…** levels a scan that leans a little.
+- **Pages…** puts two pages side by side, splits a two-page sheet, and moves or deletes pages.
+- **Rename…** changes the part's words in the file's name.
+
+Players' annotations move with the music, so they stay where they were drawn.
 
 ## Setting up a device
 
 Log in and choose **Set up a device**. It asks what you're setting up: **A Kobo**, **An Android device with
-an existing KOReader setup**, or **The Web Reader** (for an iPad, or any other tablet, phone or computer: see
-below).
+an existing KOReader setup**, or **The Web Reader** (for an iPad, or any other tablet, phone or computer).
 
-For a Kobo (Chrome or Edge on a computer, or Chrome on an Android phone), plug the Kobo in, tap Connect on
+### A Kobo
+
+Use Chrome or Edge on a computer, or Chrome on an Android phone. Plug the Kobo in, tap Connect on
 it, and choose its drive on the page. The page:
 
 - installs or updates KOReader and the menu that opens it;
@@ -518,45 +543,83 @@ for Wi-Fi, the light, syncing, the battery and the time (its ⋯ menu → **Icon
 space free or the Kobo's code; **Storage and the whole library…** there gets every piece or empties the cache). The band logo at the top of KOReader's menu (a treble clef until a logo is
 chosen as the Home button on the Logos page) opens it again; **Start on this screen** in its ⋯ menu
 turns the start-up screen off. Band plugins update themselves at each sync, to the versions that come with
-the site's own version. For an Android phone or tablet that already has KOReader, choose
-**An Android device with an existing KOReader setup** and pick its `koreader` folder (it works the same
-way for a Kindle or a Kobo that already has KOReader). If the device doesn't show up as a drive, the
-page offers a zip to copy in by hand.
+the site's own version.
 
-**The Web Reader** is the band's setlists in a web browser, for players with an iPad (or any other tablet,
-phone or computer) instead of a Kobo. **Easiest:** Set up a device → **The Web Reader** → **Open the poster to
-print**, and put it on the practice-room wall. Players scan its QR code; the page that opens **only shows how to
-install the Web Reader** on that device (it won't sign in or play music in a browser tab, so it can't be set up
-the wrong way), then they open **Web Reader** from the Home Screen and type the **band password** once. For
-someone who shouldn't have the band password, **Show a QR code** makes a one-time code (for 30 minutes): scanned,
-installed and opened, the app signs itself in with nothing typed; that code can also be typed under the password box. It first asks which of the player's parts to keep on the device (nothing downloads before that; new parts are asked about at the next sync), then shows a part's setlists A to Z,
-like Band Home, and keeps every setlist of the parts used on it on the device, so it works with no signal.
-The music fills the screen whichever way the device is held; tap the right or left third or swipe to turn
-the page, the middle for the contents and the way back; a Bluetooth page-turn pedal works too. Each Web
-Reader shows on **Site admin → Devices** (with the Kobos), where the admin can sign one out. A player's annotations show over the music; tap the bottom-right corner (or ✎ Annotate in the top bar) to draw, and Done sends them to the band website (at the next sync if there's no signal). **New cloud setlist** (a tile on Home, needs a signal) makes a setlist for the whole band, as the Kobos' Band Online Setlist Builder does: every piece of the ensemble, a title page with a logo if wanted; it's saved on the band website and reaches every band device at its next sync. **New device setlist** makes a setlist just for that player from the music already on the device (search, the ensemble's filters, dividers, title and index pages); it's kept only on that device, under My own setlists. ⋯ → **Download the whole library of my parts** puts every piece of the kept parts on the device, so any of them can go in one. Tapping the middle of the music shows menus laid out like KOReader's, with its icons: the contents, view settings (whole page, page width or height, half page turns, two pages side by side, keeping the screen one way round) and the taps and gestures (corners, tap zones, swipes, dragging a big page, pinch to zoom), all kept on that device. A swipe along the top edge locks touch so a stray hand can't turn the page (pedals still work); tap the padlock or swipe again to unlock. As on the Kobos, tapping the top-left corner shows the contents, the top-right corner opens the setlist you had open before, and pressing and holding a setlist on Home offers another part, an editable copy, or deleting it from the device. **Tools & Games** (a tile on Home) has the **Metronome** (beat boxes that light up in turn, the tempo and beats in a bar set by hand, the screen kept on while it runs; no light flash or sound), Noughts and crosses, Chess and Draughts (against the computer, two players on one device, or another band member, Kobo or Web Reader) Hangman (on your own, or the band words everyone plays, with the same leaderboards as the Kobos) and Mouthpiece Showdown (against the computer or another band member); games the band sets to Not offered on **Site admin → Plugins** aren't shown there either, and games against the computer work with no signal. The **Speech Timer** (a stopwatch for the speeches), **Kingdoms** (against the computer, friends sharing the device, or another band member) and **80s Games** (Snake, Sky Raiders and Blocks) are there too, so it has everything the Kobos' Tools & Games has.
+### An Android device with KOReader
 
-**For other people** (no login), `/koreader-setup` installs KOReader, the menu, the sheet-music
-settings and the plugins that work on their own (Band Raw PDF Merger and Band PDF Annotator). It's limited to 20 KOReader
+For an Android phone or tablet that already has KOReader, choose **An Android device with an existing
+KOReader setup** and pick its `koreader` folder (it works the same way for a Kindle or a Kobo that already
+has KOReader). If the device doesn't show up as a drive, the page offers a zip to copy in by hand.
+
+### The Web Reader
+
+The band's setlists as an app on an iPad (or any other tablet, phone or computer), for players without a
+Kobo.
+
+**Setting it up.** Choose Set up a device → **The Web Reader** → **Open the poster to print**, and put it on
+the practice-room wall. Players scan its QR code, and the page that opens **only shows how to install the Web
+Reader** on that device: it won't sign in or play music in a browser tab. Then they open **Web Reader** from
+the Home Screen and type the **band password** once. For someone who shouldn't have the band password,
+**Show a QR code** makes a one-time code that lasts 30 minutes: once installed and opened, the app signs
+itself in. The code can also be typed, under the password box.
+
+**The music.** It asks who the player is and which of their parts to keep on the device; nothing downloads
+before that, and new parts are asked about at the next sync. Every setlist of those parts is then kept on the
+device, so it works with no signal. The home screen lists a part's setlists A to Z, like Band Home. Press and
+hold a setlist to open another part, edit a copy or take it off the device.
+
+**Playing from it:**
+
+- **Turning pages:** tap the right or left third of the screen, swipe, or use a Bluetooth page-turn pedal.
+- **Corners, as on the Kobos:** top left shows the contents, top right opens the setlist you had open before,
+  and bottom right starts drawing.
+- **Menus:** tap the middle for menus laid out like KOReader's: contents, zoom, half page turns, two pages
+  side by side, splitting wide pages in two, screen rotation, and the taps and gestures. They're kept on
+  that device only.
+- **Small music on a two-page sheet:** turn on **Pinch and spread → Width and split** (under Taps and
+  gestures), then spread two fingers to fill the width and pinch to see the whole page again.
+- **Touch lock:** a swipe along the top edge locks touch so a stray hand can't turn the page (pedals still
+  work). Tap the padlock or swipe again to unlock.
+
+**Annotations** show over the music. Tap the bottom-right corner, or **Draw on the music** in the Tools menu;
+**Done** sends them to the band website, or at the next sync if there's no signal.
+
+**Making setlists:**
+
+- **New cloud setlist** (needs a signal) is for the whole band: any of the ensemble's pieces, with a logo on
+  the title page if wanted. Every band device gets it at its next sync.
+- **New device setlist** is just for that player, made from the music already on the device and kept only
+  there. ⋯ → **Download the whole library of my parts** puts every piece of their parts on the device to
+  choose from.
+
+**Tools & Games** has the same tools and games as the Kobos, and all but online play work with no signal:
+
+| | Alone | Two or more on one device | Against a band member (online) |
+|---|---|---|---|
+| **Metronome** (beat boxes; no sound) and **Speech Timer** | ✓ | | |
+| **Noughts and crosses**, **Chess**, **Draughts** | ✓ | ✓ | ✓ |
+| **Kingdoms** | ✓ | ✓ | ✓ |
+| **Mouthpiece Showdown** | ✓ | | ✓ |
+| **Hangman** | ✓ | | ✓ (words set for the whole band) |
+| **80s Games** (Snake, Sky Raiders, Blocks) | ✓ | | |
+
+Online games work between Web Readers and Kobos.
+
+### Looking after the devices
+
+**Site admin → Devices** lists every Kobo and Web Reader that has signed in. Removing one signs just that
+device out. Each has a short **code**, the same as the page's Code column, so you can tell which is which: on a Kobo
+it's in Band Home's About (or along the bottom of Band Home: ⋯ → Icons along the bottom), on a Web Reader
+in ⋯ → About. **Allow…** lets one Kobo replace and archive setlists, for a few weeks or until stopped (a
+librarian's Kobo). The page also shows which band plugins each Kobo has, and, after a player or folder is
+renamed, which devices haven't synced since (the website still accepts the old name from them for up to
+30 days).
+
+### For people outside the band
+
+With no login, `/koreader-setup` on your site installs KOReader, the menu, the sheet-music settings and the
+plugins that work on their own (Band Raw PDF Merger and Band PDF Annotator). It's limited to 20 KOReader
 downloads a day.
-
-**To change what it installs**, edit the files in `kobo-setup/`:
-
-- `kobo_setup.json`: which KOReader version (try a new one on a Kobo first), the NickelMenu
-  version and the daily limit. After a new KOReader version is pushed, the first setup fetches
-  it from GitHub and keeps a copy in the admin's Dropbox (`Apps/<app name>/Site data/KOReader/`);
-  every setup after that downloads it straight from there, and the older version is deleted.
-  Delete those files to make the website fetch the version again;
-- `koreader/`: the KOReader settings files, laid out like KOReader's own folder;
-- `band_settings.json`: the settings for playing music (landscape, page view, sleep, status bar), shared
-  with Band Updater's Restore on the Kobos.
-
-The admin's **Kobos** page lists every Kobo that has signed in. Removing one signs just that
-Kobo out. Each Kobo can show a short **code** at the bottom right of its Band Home screen ("Kobo 4E2B"; turn it on under ⋯ →
-Icons along the bottom), and in Band Home's About,
-the same as the page's Code column, so you can tell which is which. **Allow…** lets one Kobo replace
-and archive setlists, for a few weeks or until stopped (a librarian's Kobo). It also shows which band
-plugins each Kobo has, and, after a player or folder is renamed, which Kobos haven't synced since (the
-website still accepts the old name from them for up to 30 days).
 
 ## Who can see and change what
 
@@ -616,6 +679,9 @@ To try it on a computer without Dropbox, set `BMM_LOCAL_DROPBOX` to an empty fol
 passwords and keys above) and run `flask --app app run` (add `FLASK_DEBUG=1` to see errors in the
 browser while trying it). Never set either on the real site.
 
-## Credits
+## Credits and licences
 
-Band Music Manager is created by John Berry.
+Band Music Manager is created by John Berry, under the [PolyForm Strict licence](LICENSE). It includes work by
+others, which keeps its own licence: Stockfish (Band Chess, GPL), Noto Music (the clefs, SIL Open Font
+License), wasmoon (the Web Reader's Lua engine, MIT) and KOReader's menu icons (Creative Commons Attribution
+3.0 and SIL Open Font License). Their licence files are beside them.
