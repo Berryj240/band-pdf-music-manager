@@ -358,6 +358,14 @@ def _allowed_parts(view, player):
             if p.get("all") or player.lower() in {n.lower() for n in p["players"]}]
 
 
+def _changing(view):
+    """Is the website part way through changing this ensemble's files? A new folder number counts for BUSY_SECONDS (an
+    emptied folder is then held by keepsafe); a piece's rename until it's finished (library.unfinished_rename)."""
+    busy = view.ens.get("busy")
+    return bool(view.ens.get("renaming")) or (
+        isinstance(busy, dict) and time.time() - (busy.get("since") or 0) < BUSY_SECONDS)
+
+
 def _ensemble_for(view, player, only=None, skip=None):
     """One ensemble's part of the sync answer. `skip` = part folders this name has turned down on
     the asking Kobo: they stay in `parts` (so the Kobo knows they exist) but their music isn't
@@ -365,9 +373,8 @@ def _ensemble_for(view, player, only=None, skip=None):
     allowed many parts who keeps one or two (it was ~1.5 MB for the main band)."""
     out = {"id": view.id, "name": view.name, "online": True, "listed_at": _now()}
     skip = set(skip or ())
-    busy = view.ens.get("busy")
-    if isinstance(busy, dict) and time.time() - (busy.get("since") or 0) < BUSY_SECONDS:
-        # a part folder is being renumbered just now: Kobos leave this ensemble as it is this time
+    if _changing(view):
+        # a part folder is being renumbered or a piece renamed just now: Kobos leave this ensemble as it is this time
         out.update(online=False, reason="The band website is changing this ensemble's music just now.",
                    parts=None, library=None, setlists=None)
         return out
@@ -680,6 +687,8 @@ def annotations_push(player, items):
                 if not ens or not ens.get("connected"):
                     raise AnnotationsError("That ensemble isn't on the band website any more.")
                 view = EnsembleView(ens)
+                if _changing(view):          # the device keeps its changes and sends them next time
+                    raise StoreError("The band website is changing this ensemble's music just now.")
                 rules = {p["folder"]: p.get("include") or [] for p in view.settings()["parts"]}
                 allowed = set()
                 for p in _allowed_parts(view, player):

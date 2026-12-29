@@ -55,6 +55,17 @@ def find(view):
 
     if not s["missing"]:
         from . import library
+        half = library.unfinished_rename(view)
+        if half:
+            out.append({"id": "renaming:" + _short(half["from"], half["to"]), "group": "renaming", "items": [],
+                        "text": f"Renaming “{half['from']}” to “{half['to']}” stopped part way, so its files are under both names. Nothing "
+                                "is lost. Until it's finished, devices keep the music they have and get nothing new for this ensemble.",
+                        "fixes": [{"action": "rename_finish", "label": "Finish the rename",
+                                   "help": "Carries on from where it stopped."},
+                                  {"action": "rename_stop", "label": "Leave it as it is",
+                                   "confirm": "Leave some files under each name? They'll be two separate pieces, and setlists will be missing "
+                                              "the piece for some parts until you sort them out.",
+                                   "help": "Only if finishing keeps failing."}]})
         halfway = library.interrupted(view)
         if halfway:
             one = len(halfway) == 1
@@ -369,6 +380,17 @@ def fix(view, issue_id, action, form):
     item_actions = {b["action"] for x in issue["items"] if isinstance(x, dict) for b in x["buttons"]}
     if action not in [f["action"] for f in issue["fixes"]] and action not in item_actions:
         raise FixProblem("That fix doesn't apply to this issue.")
+
+    if action in ("rename_finish", "rename_stop"):
+        from . import library
+        if action == "rename_stop":
+            library.stop_rename(view)
+            return "Left as it is: rename or tidy up its files under Manage music → Pieces."
+        try:
+            r = library.finish_rename(view)
+        except library.LibraryError as e:
+            raise FixProblem(str(e))
+        return f"Finished: “{r['old']}” is now “{r['new']}”."
 
     if action in ("half_old", "half_new", "half_none"):
         from . import library

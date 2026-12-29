@@ -426,6 +426,11 @@ def home():
             if not can_manage(e):
                 continue
             v = EnsembleView(e)
+            if v.connected:
+                try:
+                    v.settings()
+                except StoreError as err:        # say so here: otherwise it looks as if there's nothing to fix
+                    notes.append(f"{ens_name(e)}: {err}")
             mine.append({"id": e["id"], "name": ens_name(e), "connected": v.connected,
                          "fix": fix_count(v) if v.connected else 0})
     if ready and is_admin():

@@ -70,8 +70,27 @@ def _make_store(ens, n, sealed_token):
     if local_mode():
         base = "_lead_" + ens["id"] + ("" if n == 1 else f"_s{n}")
         return Cached(LocalStore(os.path.join(config.local_dropbox, base, folder)))
-    return Cached(Prefixed(DropboxStore(config.app_key, config.app_secret, secrets.unseal(sealed_token)),
-                           "/" + folder))
+    try:
+        token = secrets.unseal(sealed_token)
+    except RuntimeError:
+        return Cached(LockedStore())
+    return Cached(Prefixed(DropboxStore(config.app_key, config.app_secret, token), "/" + folder))
+
+
+class LockedStore:
+    """Stands in for a Dropbox whose saved connection can't be unlocked (TOKEN_KEY changed, or not set): everything
+    asked of it is a StoreError, so pages say what's wrong, Storage still opens to connect again, and devices keep
+    their music."""
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+
+        def refuse(*_a, **_kw):
+            raise StoreError("The saved Dropbox connection can't be unlocked, because the site's TOKEN_KEY has changed. Put the old "
+                             "TOKEN_KEY back in the host's settings; if it's lost, choose Connect with Dropbox again on the "
+                             "ensemble's Storage page.")
+        return refuse
 
 
 def storages(ens):

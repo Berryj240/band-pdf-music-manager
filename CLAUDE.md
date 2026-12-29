@@ -111,6 +111,12 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **29 Dec 2026:** **An interrupted piece rename can be finished**: the plan is kept in the ensemble's record (`ens["renaming"]`)
+  until every step is done (`library.finish_rename`, each step safe to repeat); Things to fix offers to finish it, and devices
+  leave the ensemble as it is meanwhile (`kobo._changing`). **Editing the names list** asks "same person?" when a name goes
+  and a similar one comes, and hands over to Rename a player. **A changed `TOKEN_KEY`** no longer gives error 500
+  (`site.LockedStore`): Home says what's wrong and Storage opens to connect again. Tested: a rename stopped at every step three
+  ways, Chrome at phone size, stand-in Dropboxes. Not yet with real Dropbox.
 - **29 Dec 2026:** small fixes from the review: 20 wrong passwords in an hour lock an address even with right ones in between
   (`lockout.LONG_TRIES`); `?next=` only goes to this site (`own_page`); the downloads setting is worded as what it is,
   showing or hiding the buttons (John: Annotate must still show the music); a length typed 0:45 in Excel is 45 s

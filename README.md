@@ -661,7 +661,8 @@ Most of the risk is in the accounts around the site, not the site itself:
 - **Render's Environment page holds the keys.** Store the two passwords as hashes (above), never
   share a screenshot of that page or of the **Logs**, and never paste either into an issue here.
   If one is seen by someone it shouldn't be, change it: new passwords, or **Generate** a new
-  `FLASK_SECRET_KEY`. (Never change `TOKEN_KEY`: it would disconnect every Dropbox.)
+  `FLASK_SECRET_KEY`. (Never change `TOKEN_KEY`: it would disconnect every Dropbox. If it does change, put the old one back, or
+  connect each ensemble again on its Storage page.)
 - **Updates come from this repository.** With `DEPLOY_HOOK_URL` set, the site installs the newest
   version of the `stable` branch by itself each night. To choose when to update instead, take
   `DEPLOY_HOOK_URL` out: the site then stays on the version it has until you redeploy it in Render.

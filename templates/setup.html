@@ -228,6 +228,30 @@ Then this section shows what's waiting and an <b>Update now</b> button.</div>
       if (l) now[l.toLowerCase()] = true;
     });
     var gone = before.filter(function (n) { return !now[n.toLowerCase()]; });
+    // a name off and another on in one go is usually a spelling put right: that's Rename a player's job
+    var had = {};
+    before.forEach(function (n) { had[n.toLowerCase()] = true; });
+    var added = document.getElementById("names-text").value.split("\n").map(function (l) { return l.replace(/\s+/g, " ").trim(); })
+      .filter(function (l) { return l && !had[l.toLowerCase()]; });
+    var alike = function (a, b) {
+      a = a.toLowerCase(); b = b.toLowerCase();
+      return a.slice(0, 3) === b.slice(0, 3) || a.split(" ").some(function (w) { return w.length > 2 && b.split(" ").indexOf(w) >= 0; });
+    };
+    for (var i = 0; i < gone.length; i++) {
+      var to = added.filter(function (n) { return alike(gone[i], n); })[0];
+      if (!to) continue;
+      if (confirm("Is this the same person?\n\n" + gone[i] + " → " + to + "\n\nChanging the name here would cut them off from their parts and " +
+          "annotations. Rename a player keeps them.\n\nOK: the same person, use Rename a player\nCancel: two different people")) {
+        e.preventDefault();
+        var old = document.getElementById("rp-old"), box = old.closest("details");
+        old.value = gone[i];
+        document.getElementById("rp-new").value = to;
+        if (box) box.open = true;
+        old.scrollIntoView({block: "center"});
+        document.getElementById("rp-new").focus();
+        return;
+      }
+    }
     if (gone.length && !confirm("Take " + (gone.length === 1 ? "this name" : "these names") + " off the list?\n\n" + gone.join("\n") +
         "\n\nThey can't be chosen on Kobos any more. Their annotations stay in Dropbox, and they stay on the ensembles' Parts sheets until removed there.")) {
       e.preventDefault();

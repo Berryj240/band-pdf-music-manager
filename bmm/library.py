@@ -204,9 +204,28 @@ def _resave(view, plan, pieces_list):
         fresh.set_status(plan["title"], "archived")
 
 
+def unfinished_rename(view):
+    """A piece's rename that stopped part way ({from, to, join, files}), or None. Kept in the ensemble's record
+    (ens["renaming"]) from before the first file moves until everything's done; devices leave the ensemble as it is
+    meanwhile (kobo._changing), or a setlist would lose the piece for the parts already renamed."""
+    r = view.ens.get("renaming")
+    return r if isinstance(r, dict) and r.get("files") else None
+
+
+def _none_unfinished(view):
+    r = unfinished_rename(view)
+    if r:
+        raise LibraryError(f'Renaming "{r["from"]}" to "{r["to"]}" stopped part way. Finish it under Things to fix first.')
+
+
 def rename(view, old_title, new_title, join=False):
     """Rename a piece everywhere. Returns a summary dict. With join=True the new name may be an
-    existing piece's (a spelling fix): the files join it, as long as no file name clashes."""
+    existing piece's (a spelling fix): the files join it, as long as no file name clashes.
+    If Dropbox stops part way, the same rename again (or finish_rename) carries on from there."""
+    r = unfinished_rename(view)
+    if r and workbook.piece_key(old_title) == workbook.piece_key(r["from"]) and " ".join(str(new_title).split()) == r["to"]:
+        return finish_rename(view)
+    _none_unfinished(view)
     piece = find_piece(view, old_title)
     if piece is None:
         raise LibraryError("That piece isn't in the library any more.")
@@ -227,21 +246,60 @@ def rename(view, old_title, new_title, join=False):
         other = None
 
     part_names = {p["folder"]: p["name"] for p in view.settings()["parts"]}
-    moved = []      # (folder key, old name, new name)
-    for f in piece["files"]:
-        # Files are renamed into the "Piece - NN - Part" pattern (older names without the number
-        # get their folder's number, and their part name or the Parts sheet's).
-        new_name = Setlist.music_name(new, f["num"] or f["folder"],
-                                      f["part"] or part_names.get(f["folder"]) or "Part")
-        dst = f"{MUSIC}/{f['folder_name']}/{new_name}"
-        _store(view, f["storage"]).move(f["path"], dst)
-        moved.append((f["folder"], f["name"], new_name))
-    _forget(view)
+    # Files are renamed into the "Piece - NN - Part" pattern (older names without the number
+    # get their folder's number, and their part name or the Parts sheet's).
+    files = [{"storage": f["storage"], "folder": f["folder"], "path": f["path"], "old": f["name"],
+              "new": Setlist.music_name(new, f["num"] or f["folder"], f["part"] or part_names.get(f["folder"]) or "Part")}
+             for f in piece["files"]]
+    from . import site
+    site.update_ensemble(view.id, renaming={"from": piece["title"], "to": new, "join": other is not None,
+                                            "files": files, "since": int(time.time())})
+    return finish_rename(view)
 
-    annotations_moved = move_annotations(view, moved)
 
-    # Filters: a line naming the old piece now names the new one.
-    filters_changed = 0
+def finish_rename(view):
+    """Carry out the rename in the ensemble's record, or what's left of it: every step looks at how things are now
+    and does only what still needs doing."""
+    from . import site
+    view = EnsembleView(site.get_ensemble(view.id))
+    r = unfinished_rename(view)
+    if not r:
+        raise LibraryError("There's no unfinished rename.")
+    old, new, key = r["from"], r["to"], workbook.piece_key(r["from"])
+    try:
+        _forget(view)
+        here = {(getattr(e, "storage", 1), e.path) for e in view.music.list_files(MUSIC)}
+        for f in r["files"]:
+            if (f["storage"], f["path"]) in here:
+                _store(view, f["storage"]).move(f["path"], f["path"].rsplit("/", 1)[0] + "/" + f["new"])
+        _forget(view)
+        annotations_moved = move_annotations(view, [(f["folder"], f["old"], f["new"]) for f in r["files"]])
+        filters_changed = _rename_in_filters(view, key, new)
+        if not r.get("join"):               # joining: the existing piece's row on the Videos sheet stays
+            try:
+                changed = workbook.rename_video_piece(view.store.read(workbook.ENSEMBLE_FILE), old, new)
+                if changed:
+                    view.store.write(workbook.ENSEMBLE_FILE, changed)
+            except NotFound:
+                pass
+        setlists = _rename_in_setlists(view, key, new, bool(r.get("join")))
+        site.update_ensemble(view.id, renaming=None)
+    except StoreError as e:
+        raise StoreError(f"it stopped part way ({e}). Nothing is lost, and devices keep the music they have: choose "
+                         "Finish the rename under Things to fix.")
+    return {"old": old, "new": new, "files": len(r["files"]), "annotations": annotations_moved,
+            "filters": filters_changed, "setlists": setlists}
+
+
+def stop_rename(view):
+    """Leave an unfinished rename as it is (some files under each name)."""
+    from . import site
+    site.update_ensemble(view.id, renaming=None)
+
+
+def _rename_in_filters(view, key, new):
+    """Filter lines naming the old piece now name the new one. -> filters changed"""
+    n = 0
     for f in view.filters():
         try:
             text = view.store.read(f["path"]).decode("utf-8-sig")
@@ -250,45 +308,37 @@ def rename(view, old_title, new_title, join=False):
         lines, changed = [], False
         for line in text.splitlines():
             item = Setlist.parse_filter_line(line)
-            if item and item[0] == "piece" and workbook.piece_key(item[1]) == piece["key"]:
+            if item and item[0] == "piece" and workbook.piece_key(item[1]) == key and item[1] != new:
                 lines.append(new)
                 changed = True
             else:
                 lines.append(line)
         if changed:
             view.store.write(f["path"], ("\n".join(lines) + "\n").encode("utf-8"))
-            filters_changed += 1
+            n += 1
+    return n
 
-    # The Videos sheet (when joining, the existing piece's row stays)
-    try:
-        if other is not None:
-            raise NotFound("joining")
-        data = view.store.read(workbook.ENSEMBLE_FILE)
-        changed = workbook.rename_video_piece(data, piece["title"], new)
-        if changed:
-            view.store.write(workbook.ENSEMBLE_FILE, changed)
-    except NotFound:
-        pass
 
-    # Setlists: the same pieces with the new title, saved again (their files are found afresh)
-    setlists = 0
-    for plan in _plans_with(view, piece["key"]):
+def _rename_in_setlists(view, key, new, join):
+    """Setlists with the old piece, saved again with the new title (their files are found afresh). -> how many"""
+    n = 0
+    for plan in _plans_with(view, key):
+        if not any(isinstance(t, str) and workbook.piece_key(t) == key and t != new for t in plan.get("pieces") or []):
+            continue                          # done already (only the capitals change)
         new_list, seen = [], set()
         for t in plan.get("pieces") or []:
             if isinstance(t, str) and not Setlist.is_divider(t):
-                if workbook.piece_key(t) == piece["key"]:
+                if workbook.piece_key(t) == key:
                     t = new
                 k = workbook.piece_key(t)
-                if other is not None and k == other["key"]:
+                if join and k == workbook.piece_key(new):
                     if k in seen:
                         continue          # joined: the piece appears once
                     seen.add(k)
             new_list.append(t)
         _resave(view, plan, new_list)
-        setlists += 1
-    return {"old": piece["title"], "new": new, "files": len(moved), "annotations": annotations_moved,
-            "filters": filters_changed, "setlists": setlists}
-
+        n += 1
+    return n
 
 
 def move_annotations(view, moved):
@@ -304,6 +354,12 @@ def move_annotations(view, moved):
         if len(bits) != 3:
             continue
         player, folder, fname = bits
+        if fname.endswith(".json.renaming"):         # a change of capitals that stopped half way (below)
+            if any(f == workbook.norm_folder(folder) and fname.lower().startswith(new[:-4].lower() + ".")
+                   for (f, _o), new in renames.items()):
+                at = e.path[: -len(".renaming")]
+                view.store.delete(e.path) if view.store.exists(at) else view.store.move(e.path, at)
+            continue
         suffix = ".cleared.json" if fname.endswith(".cleared.json") else ".json"
         stem = fname[: -len(suffix)]
         new_name = renames.get((workbook.norm_folder(folder), stem.lower())) or renames.get((folder, stem.lower()))
@@ -359,6 +415,7 @@ def renumber(view, paths):
 
 
 def delete(view, title):
+    _none_unfinished(view)
     piece = find_piece(view, title)
     if piece is None:
         raise LibraryError("That piece isn't in the library any more.")
@@ -565,6 +622,7 @@ def prepare_edit(view, piece_title, items, replace=None, new_parts=None):
     items = [{folder, part, size}] new files; replace = [paths of the piece's files they replace]
     (others are kept); new_parts as in prepare().
     -> {"storage", "title", "files": [{folder, name, path, upload_path, url}], "replace": [paths], "new_parts"}"""
+    _none_unfinished(view)
     piece = find_piece(view, piece_title)
     if piece is None:
         raise LibraryError("That piece isn't in the library any more.")
@@ -910,6 +968,7 @@ def finished(view):
 
 def folder_change_check(view, old, new):
     """(old, new) tidied, or LibraryError saying why not."""
+    _none_unfinished(view)
     old, new = workbook.norm_folder(old), workbook.norm_folder(new)
     parts = {p["folder"] for p in view.settings()["parts"]}
     busy = view.ens.get("busy")
