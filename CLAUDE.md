@@ -111,6 +111,11 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **29 Dec 2026:** small fixes from the review: 20 wrong passwords in an hour lock an address even with right ones in between
+  (`lockout.LONG_TRIES`); `?next=` only goes to this site (`own_page`); the downloads setting is worded as what it is,
+  showing or hiding the buttons (John: Annotate must still show the music); a length typed 0:45 in Excel is 45 s
+  (`parse_length` looks at the cell's format). John checked the lockout on the live site from mobile data, Tor and home
+  Wi-Fi: visitors are kept apart. Tested with the test client and real .xlsx files.
 - **29 Dec 2026:** **Replacing a part can't lose the music**: `library._swap` moves the old file aside (`.replaced`), puts the
   new one in, then deletes the old; anything refused is put back, and a replacement cut off half way is offered under
   Things to fix (`library.interrupted`). **Renaming a player keeps their annotations** when the name ends in a dot, has a

@@ -17,7 +17,8 @@
     <div class="field"><label for="ens-name">Ensemble name</label>
       <input id="ens-name" type="text" maxlength="80" required value="{{ state.name }}">
       <span class="hint">Shown on the website and on Kobos.</span></div>
-    <label class="check"><input type="checkbox" id="ens-dl" {% if state.allow_downloads %}checked{% endif %}> Band members may download parts from the website</label>
+    <label class="check"><input type="checkbox" id="ens-dl" {% if state.allow_downloads %}checked{% endif %}> Show the Download PDF buttons on setlists</label>
+    <p class="muted small">This only shows or hides the buttons. Band members still see the music in Annotate and on their devices.</p>
     <div class="field"><label for="ens-lead">Lead's name <span class="hint" style="display:inline">(optional)</span></label>
       <input id="ens-lead" type="text" maxlength="80" list="names-list" value="{{ state.lead }}">
       <datalist id="names-list">{% for n in state.names %}<option value="{{ n }}">{% endfor %}</datalist></div>

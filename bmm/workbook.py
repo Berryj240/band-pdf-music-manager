@@ -114,7 +114,8 @@ def read_site_names(data):
 
 ENSEMBLE_ROWS = [
     ("Ensemble name", "", "Shown everywhere on the website and on Kobos (not taken from the Dropbox folder's name)."),
-    ("Allow part downloads from the website", "Yes", "Yes or No, for the whole ensemble."),
+    ("Allow part downloads from the website", "Yes", "Yes or No: shows or hides the Download PDF buttons. It doesn't keep the music from band "
+     "members: they still see it in Annotate and on their devices."),
     ("Lead's name", "", "Optional."),
 ]
 
@@ -259,8 +260,15 @@ def norm_folder(value):
     return text
 
 
-def parse_length(value):
-    """Seconds, or None. Excel stores a typed 3:12 as 3 h 12 min; read that as 3 min 12 s."""
+def parse_length(value, number_format=""):
+    """Seconds, or None. Excel stores a typed 3:12 as 3 h 12 min; read that as 3 min 12 s. A typed 0:45 is stored
+    the same as 0:45:00: the cell's number format (no seconds in it) says it was meant as 45 s."""
+    if (isinstance(value, (datetime.time, datetime.datetime, datetime.timedelta)) and "h" in number_format.lower()
+            and "s" not in number_format.lower()):
+        t = value.time() if isinstance(value, datetime.datetime) else value
+        minutes = int(t.total_seconds()) // 60 if isinstance(t, datetime.timedelta) else t.hour * 60 + t.minute
+        if minutes < 60:
+            return minutes or None
     if value is None or value == "":
         return None
     if isinstance(value, datetime.datetime):
@@ -385,7 +393,8 @@ def read_ensemble(data):
         out["problems"].append("There's no Parts sheet.")
 
     if "Videos" in wb.sheetnames:
-        rows = list(wb["Videos"].iter_rows(values_only=True))
+        cells = list(wb["Videos"].iter_rows())
+        rows = [[c.value for c in r] for r in cells]
         if rows:
             head = [_text(h).lower() for h in rows[0]]
 
@@ -395,14 +404,14 @@ def read_ensemble(data):
                         return i
                 return None
             ci, cl, cn, cnotes = col("piece"), col("youtube"), col("length"), col("notes")
-            for row in rows[1:]:
+            for r, row in enumerate(rows[1:], start=1):
                 if ci is None or ci >= len(row) or not _text(row[ci]):
                     continue
                 piece = _text(row[ci])
                 out["videos"][piece_key(piece)] = {
                     "piece": piece,
                     "link": _text(row[cl]) if cl is not None and cl < len(row) else "",
-                    "length": parse_length(row[cn]) if cn is not None and cn < len(row) else None,
+                    "length": parse_length(row[cn], cells[r][cn].number_format or "") if cn is not None and cn < len(row) else None,
                     "notes": _text(row[cnotes]) if cnotes is not None and cnotes < len(row) else "",
                 }
 

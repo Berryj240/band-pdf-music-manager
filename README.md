@@ -641,6 +641,8 @@ lines are:
   player's annotations**: the website and devices ask "Who are you?" but can't check the answer.
   That's on purpose (deps, and Kobos shared between players), and cleared annotations can be put back.
   Don't use annotations for anything private.
+- **Turning off the Download PDF buttons** (Parts & players) only hides the buttons: band members still see the music in
+  Annotate and on their devices, so it isn't a way to keep hired music from them.
 - **Ensemble leads** have their own username and password and manage only their own ensembles' music,
   parts and settings. **The admin** manages everything, including leads, devices and the names list.
 - **Devices** (Kobos and Web Readers) sign in once and get their own key, so the band password isn't
@@ -663,7 +665,7 @@ Most of the risk is in the accounts around the site, not the site itself:
 - **Updates come from this repository.** With `DEPLOY_HOOK_URL` set, the site installs the newest
   version of the `stable` branch by itself each night. To choose when to update instead, take
   `DEPLOY_HOOK_URL` out: the site then stays on the version it has until you redeploy it in Render.
-- The site itself: five wrong passwords from one address wait 15 minutes, and 100 across the site make
+- The site itself: five wrong passwords in a row from one address (or 20 in an hour) wait 15 minutes, and 100 across the site make
   every new login wait 10 minutes (anyone already logged in carries on); logins only travel over
   HTTPS; forms sent from other websites are refused, and other websites can't show these pages inside
   their own; uploads are limited to 110 MB, and logos to ordinary picture types.

@@ -346,6 +346,13 @@ def store_error(e):
 # Logging in
 # ---------------------------------------------------------------------------
 
+def own_page(address):
+    """Is this an address on this site ("/...") to send someone on to? Not "//elsewhere", nor one that becomes
+    that once a browser drops a tab or line break or turns a \\ round."""
+    return (address.startswith("/") and not address.startswith("//") and "\\" not in address
+            and all(ord(c) >= 32 and ord(c) != 127 for c in address))
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -363,7 +370,7 @@ def login():
         else:
             role = "admin" if config.admin_matches(pw) else "user" if config.user_matches(pw) else None
         if role:
-            lockout.succeeded(address)
+            lockout.succeeded(address, admin=role == "admin")
             session.clear()
             session.permanent = True
             session["at"] = int(time.time())
@@ -373,7 +380,7 @@ def login():
                 session["lead_name"] = (accounts.get(lead) or {}).get("username", lead)
                 accounts.logged_in(lead)
             nxt = request.args.get("next") or url_for("home")
-            return redirect(nxt if nxt.startswith("/") and not nxt.startswith("//") else url_for("home"))
+            return redirect(nxt if own_page(nxt) else url_for("home"))
         lockout.failed(address)
         time.sleep(1)
         wait = lockout.wait_left(address)
@@ -1065,7 +1072,7 @@ def ensemble_refresh(ens_id):
         store.forget()
     _fix_memo.pop(ens_id, None)
     back = request.form.get("back") or ""
-    return redirect(back if back.startswith("/") and not back.startswith("//") else url_for("library_page", ens_id=ens_id))
+    return redirect(back if own_page(back) else url_for("library_page", ens_id=ens_id))
 
 
 # ---------------------------------------------------------------------------
