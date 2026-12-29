@@ -38,7 +38,7 @@
           <div class="fix-options">
             {% for f in i.fixes if f.action != 'add_name' or role == 'admin' %}
             <form method="post" action="{{ url_for('issue_fix', ens_id=ens.id) }}"
-                  {% if f.danger %}onsubmit="return confirm({{ (f.label ~ '?\n\nDeleted files can be brought back for a while from Deleted files on dropbox.com.')|tojson|forceescape }})"{% endif %}>
+                  {% if f.confirm %}onsubmit="return confirm({{ f.confirm|tojson|forceescape }})"{% elif f.danger %}onsubmit="return confirm({{ (f.label ~ '?\n\nDeleted files can be brought back for a while from Deleted files on dropbox.com.')|tojson|forceescape }})"{% endif %}>
               <input type="hidden" name="issue" value="{{ i.id }}">
               <input type="hidden" name="action" value="{{ f.action }}">
               {% if f.input %}

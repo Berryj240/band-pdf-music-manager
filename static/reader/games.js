@@ -321,7 +321,7 @@
         if (e.name === "AbortError") continue;
         trouble++;
         me.onTrouble(e);
-        if (e.code === "signed_out") { me.stop(); return; }
+        if (e.code === "signed_out" || e.code === "unknown_device") { me.stop(); return; }
         await sleep(Math.min(15000, 3000 * trouble));
       } finally { if (me.ctl === ctl) me.ctl = null; }
     }

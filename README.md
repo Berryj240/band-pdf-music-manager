@@ -286,6 +286,12 @@ and look after it. Connecting a Dropbox account that already
 has a folder with the ensemble's name carries on with that folder: its workbook, music,
 setlists and annotations are kept, never overwritten.
 
+**If the connection stops working**, use **Manage music → Storage → Connect with Dropbox again**, signed in to the
+same Dropbox account. A different account is refused, so nobody swaps the library by accident. **To move an
+ensemble to another person's Dropbox on purpose:** connect once signed in to the new account (it's refused, but the
+site's folder is made in its `Apps` folder), copy the ensemble's whole folder into it, wait for Dropbox to
+finish, then connect again: the site compares the two and asks before switching.
+
 Forgotten password: **Site admin → Leads → Make a password link** (works once, for 6 hours). A lead can
 change their own password from the account menu (their name, top right) → **Change password**. **Remove…** on the Leads
 page deletes an account; its ensembles stay, and the admin looks after them. The band and
@@ -406,6 +412,10 @@ in it:
   The number doesn't decide anything else: a file whose number doesn't match its folder still
   works. **Things to fix** offers to rename such files to their folder's number (or ignore them,
   if it's on purpose).
+- **If a part folder is suddenly empty**, or `Ensemble Settings.xlsx` is missing or can't be read, devices keep the
+  music they have: a folder renamed or moved by mistake in Dropbox never wipes them. **Things to fix** says what's
+  wrong; for a folder that's meant to be empty, choose **It's meant to be empty**. Music deleted on the
+  website itself goes from devices as usual.
 - **To give a part a different folder number**, tap its number under **Manage music → Parts &
   players** (it can't be typed over there): that opens the **Change folder number** page. It moves the folder in
   every storage, the players' annotations and the Parts sheet, and Kobos follow at their next sync;
@@ -608,7 +618,7 @@ Online games work between Web Readers and Kobos.
 ### Looking after the devices
 
 **Site admin → Devices** lists every Kobo and Web Reader that has signed in. Removing one signs just that
-device out. Each has a short **code**, the same as the page's Code column, so you can tell which is which: on a Kobo
+device out; a Web Reader also deletes its music when it next has a signal. Each has a short **code**, the same as the page's Code column, so you can tell which is which: on a Kobo
 it's in Band Home's About (or along the bottom of Band Home: ⋯ → Icons along the bottom), on a Web Reader
 in ⋯ → About. **Allow…** lets one Kobo replace and archive setlists, for a few weeks or until stopped (a
 librarian's Kobo). The page also shows which band plugins each Kobo has, and, after a player or folder is

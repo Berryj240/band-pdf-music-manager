@@ -239,7 +239,7 @@ parts may go in one folder (percussion) as long as their part names, and so file
         setP("Opening " + file.name + tag + "…", n / files.length);
         return file.arrayBuffer().then(function (buf) {
           var bytes = new Uint8Array(buf);
-          return pdfjsLib.getDocument({ data: bytes.slice() }).promise.then(function (doc) {
+          return pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise.then(function (doc) {
             var f = S.files.length;
             S.files.push({ name: file.name, bytes: bytes, doc: doc, src: null });
             var item = { f: f, pages: [], texts: [] };

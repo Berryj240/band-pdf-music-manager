@@ -4,7 +4,7 @@
 <h1>Storage</h1>
 {% if view.connected %}
 <p class="lead">{{ view.name }} is in the folder <code>{{ ens.folder }}</code> in {{ ens.account }}'s Dropbox · {% if lead_account %}lead account {{ lead_account.username }}{% else %}looked after by the admin{% endif %}.</p>
-  {% set stor = view.storage_list() %}
+  {% if trouble %}<div class="note bad">The music couldn't be read just now: {{ trouble }} If it goes on, use <b>Connect with Dropbox again</b> below.</div>{% endif %}
   <div class="table-wrap"><table>
     <thead><tr><th>Storage</th><th>Dropbox account</th><th class="num">Pieces' files</th><th class="num">Space used</th></tr></thead>
     <tbody>
@@ -43,6 +43,7 @@
 <h2>Connect again</h2>
 <div class="panel">
   <p>If the connection stops working (for example the site was removed from the Dropbox account's connected apps), connect again with the same Dropbox account ({{ ens.account }}). The folder and everything in it carries on as before.</p>
+  <p class="small"><b>Moving to another person's Dropbox:</b> connect here signed in to the new account once, which makes the site's folder inside its <code>Apps</code> folder (the site says it's a different account and changes nothing). Copy the whole folder <code>{{ ens.folder }}</code> into it, wait for Dropbox to finish, then connect again: the site shows what it found and asks before switching.</p>
   <form method="post" action="{{ url_for('ensemble_connect', ens_id=ens.id) }}" class="inline"><button class="quiet small" type="submit">Connect with Dropbox again</button></form>
 </div>
 {% else %}

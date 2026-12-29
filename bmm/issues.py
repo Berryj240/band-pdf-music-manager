@@ -15,7 +15,7 @@ import re
 import hashlib
 
 from . import setlist as Setlist
-from . import site, workbook
+from . import keepsafe, site, workbook
 from .storage import NotFound
 
 
@@ -54,6 +54,24 @@ def find(view):
                     "items": [], "fixes": fixes})
 
     if not s["missing"]:
+        gone = sorted(keepsafe.held(view))
+        if gone:
+            names = {p["folder"]: p["name"] for p in s["parts"]}
+            one = len(gone) == 1
+            sure = "Players who keep {} lose the music from their devices at their next sync. Carry on?"
+            out.append({
+                "id": "emptied:" + _short(*gone), "group": "emptied", "folders": gone, "noun": "part",
+                "text": (f"{'Part folder' if one else f'{len(gone)} part folders'} {', '.join(gone)} had music and "
+                         f"{'is' if one else 'are'} empty now. In case that's a mistake, devices that keep "
+                         f"{'this part' if one else 'these parts'} aren't changed until you decide. If a folder was renamed or moved in "
+                         "Dropbox, put it back; deleted files are under Deleted files on dropbox.com."),
+                "items": [] if one else [
+                    {"key": f, "title": f"{f} {names.get(f, '')}".strip(), "files": f"Music/{f} is empty",
+                     "buttons": [{"action": "empty_one", "label": "It's meant to be empty", "quiet": True,
+                                  "confirm": sure.format("this part")}]} for f in gone],
+                "fixes": [{"action": "empty_all", "confirm": sure.format("this part" if one else "any of these parts"),
+                           "label": "It's meant to be empty" if one else "They're all meant to be empty",
+                           "help": "Devices then remove the music too."}]})
         for folder in view.stray_folders():
             key = workbook.norm_folder(folder)
             out.append({"id": "stray:" + key, "folder": key,
@@ -332,6 +350,13 @@ def fix(view, issue_id, action, form):
     if action not in [f["action"] for f in issue["fixes"]] and action not in item_actions:
         raise FixProblem("That fix doesn't apply to this issue.")
 
+    if action in ("empty_one", "empty_all"):
+        folders = issue["folders"] if action == "empty_all" else [f for f in issue["folders"] if f == form.get("file")]
+        if not folders:
+            raise FixProblem("That folder isn't part of this issue any more.")
+        keepsafe.release(view, folders)
+        return f"Folder{'s' if len(folders) != 1 else ''} {', '.join(folders)}: devices follow at their next sync."
+
     if action == "add_name":
         store = site.settings_store()
         if store is None:
@@ -371,6 +396,7 @@ def fix(view, issue_id, action, form):
                     stores[getattr(e, "storage", 1)].delete(e.path)
                     n += 1
         _forget(view)
+        keepsafe.release(view, {issue["own"]})
         return f"Deleted {n} file{'s' if n != 1 else ''} from folder {issue['own']}."
 
     if action.startswith("keep:"):
@@ -454,6 +480,8 @@ def fix(view, issue_id, action, form):
             stores[n].delete(path)
             done = f"Deleted {path.rsplit('/', 1)[-1]} (folder {path.split('/')[2]}) from storage {n}."
         _forget(view)
+        if action == "delete_one":
+            keepsafe.release(view, {issue["own"]})
         return done
 
     raise FixProblem("That fix doesn't apply to this issue.")

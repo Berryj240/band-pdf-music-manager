@@ -29,7 +29,9 @@ def _read(view):
     try:
         data = view.store.read(workbook.ENSEMBLE_FILE)
     except NotFound:
-        raise EditError("This ensemble has no Ensemble Settings.xlsx yet.")
+        raise EditError("This ensemble has no Ensemble Settings.xlsx: see Things to fix.")
+    if view.settings()["missing"]:
+        raise EditError(view.settings()["why"])
     return data
 
 

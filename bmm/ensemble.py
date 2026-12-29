@@ -25,7 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import setlist as Setlist
 from . import site, workbook
-from .storage import NotFound
+from .storage import NotFound, StoreError
 
 MUSIC = "/Music"
 PLANS = "/Plans"
@@ -79,17 +79,34 @@ class EnsembleView:
         if self._settings is None:
             try:
                 data = self.store.read(workbook.ENSEMBLE_FILE, cache=True)
+            except NotFound:
+                self._settings = self._no_settings(
+                    "Ensemble Settings.xlsx isn't in the ensemble's Dropbox folder. If it was moved or renamed, put it "
+                    "back (Deleted files on dropbox.com has it if it was deleted).")
+                return self._settings
+            try:
                 self._settings = workbook.read_ensemble(data)
                 self._settings["missing"] = False
-            except NotFound:
-                self._settings = {"name": "", "allow_downloads": False, "lead": "", "parts": [],
-                                  "players": [], "videos": {}, "missing": True,
-                                  "problems": ["There's no Ensemble Settings.xlsx in the Dropbox folder yet."]}
+            except Exception as e:       # not a workbook: half uploaded, password-protected, another format
+                self._settings = self._no_settings(
+                    f"Ensemble Settings.xlsx can't be read ({type(e).__name__}). Save it again from Excel as an ordinary .xlsx "
+                    "with no password, or go back to an earlier copy with Version history on dropbox.com.")
         return self._settings
+
+    @staticmethod
+    def _no_settings(problem):
+        """No usable workbook: never "no parts" as far as devices are concerned (kobo._need_settings)."""
+        return {"name": "", "allow_downloads": False, "lead": "", "parts": [], "players": [], "videos": {},
+                "missing": True, "why": problem,
+                "problems": [problem + " Until then devices keep the music they have and get nothing new."]}
 
     @property
     def name(self):
-        return (self.settings().get("name") if self.connected else "") or self.ens.get("label") or self.id
+        try:
+            name = self.settings().get("name") if self.connected else ""
+        except StoreError:           # Dropbox not answering: the name the site knows
+            name = ""
+        return name or self.ens.get("label") or self.id
 
     def may_have(self, name, folder):
         """May this person (a name on the site list) have this part?"""
@@ -433,6 +450,13 @@ class EnsembleView:
         with _plan_lock:
             _plan_texts.pop((self.id, path.lower()), None)
         self.store.delete(path)
+
+
+def forget_plans(ens_id):
+    """The ensemble's folder is a different one now: none of its setlists read before count."""
+    with _plan_lock:
+        for k in [k for k in _plan_texts if k[0] == ens_id]:
+            _plan_texts.pop(k, None)
 
 
 _space = {}

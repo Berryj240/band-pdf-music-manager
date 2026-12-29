@@ -59,12 +59,13 @@ def _store():
     return store
 
 
-def load():
+def load(fresh=False):
+    """fresh: read it again rather than trust the minute-old copy (always before saving it back)."""
     store = site.settings_store()
     if store is None:
         return {"v": 1, "leads": {}, "links": {}}
     try:
-        data = json.loads(store.read(LEADS_FILE, cache=True))
+        data = json.loads(store.read(LEADS_FILE, cache=not fresh))
     except (NotFound, ValueError):
         data = {}
     leads = data.get("leads") if isinstance(data.get("leads"), dict) else {}
@@ -117,7 +118,7 @@ def add_lead(username, password):
     name = check_new_username(username)
     password = check_new_password(password)
     with _lock:
-        data = load()
+        data = load(fresh=True)
         if key_of(name) in data["leads"]:
             raise AccountError("That username is taken. Choose another.")
         data["leads"][key_of(name)] = {"username": name, "hash": generate_password_hash(password),
@@ -146,7 +147,7 @@ def any_password(password):
 
 def logged_in(key):
     with _lock:
-        data = load()
+        data = load(fresh=True)
         if key in data["leads"]:
             data["leads"][key]["last_login"] = _now()
             _save(data)
@@ -155,7 +156,7 @@ def logged_in(key):
 def set_password(key, password):
     password = check_new_password(password)
     with _lock:
-        data = load()
+        data = load(fresh=True)
         if key not in data["leads"]:
             raise AccountError("That account no longer exists.")
         data["leads"][key]["hash"] = generate_password_hash(password)
@@ -167,7 +168,7 @@ def set_password(key, password):
 def remove_lead(key):
     """Forget the account. Its ensembles stay; with no lead they're the admin's to look after."""
     with _lock:
-        data = load()
+        data = load(fresh=True)
         data["leads"].pop(key, None)
         data["links"] = {h: l for h, l in data["links"].items() if l.get("user") != key}
         _save(data)
@@ -186,7 +187,7 @@ def make_link(kind, user=None):
     token = pysecrets.token_urlsafe(24)
     expires = time.time() + LINK_HOURS * 3600
     with _lock:
-        data = load()
+        data = load(fresh=True)
         if kind == "reset":
             if user not in data["leads"]:
                 raise AccountError("That account no longer exists.")
@@ -209,7 +210,7 @@ def link(token, kind):
 
 def use_link(token):
     with _lock:
-        data = load()
+        data = load(fresh=True)
         data["links"].pop(_token_hash(token or ""), None)
         _save(data)
 
@@ -227,7 +228,7 @@ def open_links():
 
 def cancel_link(link_id):
     with _lock:
-        data = load()
+        data = load(fresh=True)
         data["links"] = {h: l for h, l in data["links"].items() if h[:16] != link_id}
         _save(data)
 

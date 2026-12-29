@@ -21,7 +21,7 @@ import json
 import time
 import re
 
-from . import setlist as Setlist, workbook
+from . import keepsafe, setlist as Setlist, workbook
 from .ensemble import ANNOTATIONS, MUSIC, PLANS, EnsembleView, safe_name, space_of
 from .storage import NotFound, StoreError
 
@@ -365,6 +365,7 @@ def delete(view, title):
     for f in piece["files"]:
         _store(view, f["storage"]).delete(f["path"])
     _forget(view)
+    keepsafe.release(view, {f["folder"] for f in piece["files"]})      # deleted on purpose
     setlists = 0
     for plan in _plans_with(view, piece["key"]):
         _resave(view, plan, plan.get("pieces") or [])
@@ -593,6 +594,8 @@ def finish_edit(view, piece_title, storage, files, replace, shift=None):
             store.move(x["upload"], x["path"])
             saved.append(x["name"])
     _forget(view)
+    if removed:
+        keepsafe.release(view, {f["folder"] for f in gone if f["folder"] not in kept})
     moved_annotations = 0
     for path, offsets in (shift or {}).items():
         path = "/" + str(path).lstrip("/")
@@ -765,6 +768,7 @@ def delete_file(view, piece_title, path):
         raise LibraryError("That file isn't in the library any more.")
     _store(view, f["storage"]).delete(f["path"])
     _forget(view)
+    keepsafe.release(view, {f["folder"]})
     return f
 
 

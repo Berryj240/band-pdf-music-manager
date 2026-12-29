@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Move to another Dropbox{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Move {{ ens.label }} to {{ found.account }}'s Dropbox?</h1>
+<p>You signed in to a different Dropbox account from the one that holds {{ ens.label }} now ({{ ens.account or "not known" }}). It has a copy of the folder <code>{{ ens.folder }}</code>:</p>
+<div class="table-wrap"><table>
+  <thead><tr><th></th><th class="num">Now ({{ ens.account or "not known" }})</th><th class="num">New ({{ found.account }})</th></tr></thead>
+  <tbody>
+  {% for key, name in [("music", "Music files"), ("setlists", "Setlists"), ("annotations", "Annotated files")] %}
+    <tr><td>{{ name }}</td><td class="num">{{ found.old[key] if found.old else "Can't be read" }}</td><td class="num">{{ found.new[key] }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% if found.old and (found.new.music < found.old.music or found.new.setlists < found.old.setlists or found.new.annotations < found.old.annotations) %}
+<div class="note warn">The new copy has fewer files. Dropbox may still be copying: if so, choose Keep the old one and try again later.</div>
+{% endif %}
+<p>The website and every device use the new account from then on. Nothing is deleted from the old one.</p>
+<form method="post" action="{{ url_for('ensemble_move', ens_id=ens.id) }}" class="actions">
+  <input type="hidden" name="state" value="{{ state }}">
+  <button type="submit">Move to {{ found.account }}'s Dropbox</button>
+  <a class="button quiet" href="{{ url_for('storage_page', ens_id=ens.id) }}">Keep the old one</a>
+</form>
+{% endblock %}

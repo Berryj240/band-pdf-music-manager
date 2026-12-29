@@ -425,8 +425,9 @@ const API = PHONE ? {
 };
 // The music comes straight from Dropbox (a short-lived link); if the browser can't fetch
 // it that way, the website passes it through instead.
-const openPdf = () => pdfjsLib.getDocument(API.pdf()).promise
-  .catch(() => pdfjsLib.getDocument(API.pdf() + '&proxy=1').promise);
+// isEvalSupported false everywhere a PDF is opened: a crafted one could otherwise run code here (CVE-2024-4367)
+const openPdf = () => pdfjsLib.getDocument({ url: API.pdf(), isEvalSupported: false }).promise
+  .catch(() => pdfjsLib.getDocument({ url: API.pdf() + '&proxy=1', isEvalSupported: false }).promise);
 const pieceLabel = () => state.file.replace(/\.pdf$/i, '');
 
 async function openPiece(num, file) {

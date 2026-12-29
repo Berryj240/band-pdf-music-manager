@@ -3,7 +3,11 @@
 Signing in: a Kobo sends the band (user) password once and gets a long random key of its own.
 The site keeps only a hash of each key, in the settings folder:
 
-  /kobos.json   {"v": 1, "kobos": [{id, name, key_hash, created, last_seen, player, kind?}]}
+  /kobos.json   {"v": 1, "kobos": [{id, name, key_hash, created, last_seen, player, kind?}],
+                 "removed": [key_hash, ...]}    keys the admin took off the list (or that signed out)
+
+A key on neither list is answered "unknown_device", not "signed_out" (29 Dec): a Web Reader deletes its music only
+when it was removed on purpose, never because this file was lost. With no file at all the answer is "try again later".
 
 kind "web" = a Web Reader (the browser app at /reader, for iPads and anything else with a browser);
 no kind = a Kobo (or any KOReader device with Band Sync Tool). A Web Reader signs in with a one-time
@@ -28,13 +32,14 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import build, logos, renames, site, workbook
+from . import build, keepsafe, logos, renames, site, workbook
 from .ensemble import EnsembleView, site_names
 from .storage import NotFound, StoreError
 
 KOBOS_FILE = "/kobos.json"
 LINK_THREADS = 8          # Dropbox link requests side by side, per Kobo request
 BUSY_SECONDS = 15 * 60     # how long a change in progress (ens["busy"]) keeps Kobos off an ensemble
+REMOVED_KEPT = 1000
 SEEN_EVERY = 12 * 3600      # "last seen" is written at most twice a day per Kobo
 _lock = threading.Lock()
 
@@ -55,19 +60,43 @@ def _now():
     return time.strftime("%Y-%m-%d %H:%M")
 
 
-def load():
+def _read_list(fresh=False):
+    """(devices, removed key hashes). NotFound when there's no file; StoreError when it can't be read."""
     store = site.settings_store()
     if store is None:
-        return []
+        return [], []
     try:
-        data = json.loads(store.read(KOBOS_FILE, cache=True))
+        data = json.loads(store.read(KOBOS_FILE, cache=not fresh))
+        return ([k for k in data.get("kobos", []) if isinstance(k, dict) and k.get("id")],
+                [h for h in data.get("removed", []) if isinstance(h, str)])
+    except (ValueError, AttributeError):
+        raise StoreError("The site's list of devices (kobos.json) can't be read. Its Version history on dropbox.com "
+                         "has earlier copies.")
+
+
+def load():
+    try:
+        return _read_list()[0]
     except NotFound:
         return []
-    return [k for k in data.get("kobos", []) if isinstance(k, dict) and k.get("id")]
 
 
-def _save(kobos):
-    site.settings_store().write(KOBOS_FILE, json.dumps({"v": 1, "kobos": kobos}, indent=1))
+def _change(fn, create=False):
+    """Change the list: fn(devices) -> the devices to keep. Read afresh first, so a change made a moment ago is
+    never written over with an old copy. With no file, only a device signing in (create) starts one. Devices left
+    out go on the removed list."""
+    with _lock:
+        try:
+            kobos, removed = _read_list(fresh=True)
+        except NotFound:
+            if not create:
+                return
+            kobos, removed = [], []
+        before = {k.get("key_hash") for k in kobos}
+        kobos = fn(kobos)
+        now = {k.get("key_hash") for k in kobos}
+        removed = (removed + sorted(h for h in before - now if h))[-REMOVED_KEPT:]
+        site.settings_store().write(KOBOS_FILE, json.dumps({"v": 1, "kobos": kobos, "removed": removed}, indent=1))
 
 
 def register(name, kind=None):
@@ -80,10 +109,7 @@ def register(name, kind=None):
            "renames_done": renames.last_id()}     # a new Kobo has nothing from before to rename
     if kind == "web":
         rec["kind"] = "web"
-    with _lock:
-        kobos = load()
-        kobos.append(rec)
-        _save(kobos)
+    _change(lambda kobos: kobos + [rec], create=True)
     return rec, key
 
 
@@ -92,11 +118,19 @@ def check(key):
     if not key:
         raise KoboError("This Kobo isn't signed in to the band website.", 401, "signed_out")
     h = _hash(key)
-    for k in load():
+    try:
+        kobos, removed = _read_list()
+    except (NotFound, StoreError):
+        raise KoboError("The band website can't read its list of devices just now, so nothing on this device was "
+                        "changed. Try again later; if it goes on, tell whoever runs the website.", 503, "not_ready")
+    for k in kobos:
         if pysecrets.compare_digest(k.get("key_hash", ""), h):
             return k
-    raise KoboError("This Kobo has been signed out of the band website. Enter the band password to "
-                    "set it up again.", 401, "signed_out")
+    if h in removed:
+        raise KoboError("This Kobo has been signed out of the band website. Enter the band password to "
+                        "set it up again.", 401, "signed_out")
+    raise KoboError("The band website doesn't recognise this device any more. Nothing on it was changed: enter "
+                    "the band password to sign it in again.", 401, "unknown_device")
 
 
 def seen(kobo, player=""):
@@ -106,15 +140,15 @@ def seen(kobo, player=""):
     changed_player = player and player != kobo.get("player")
     if not changed_player and stamp - last < SEEN_EVERY and kobo.get("last_seen", "")[:10] == _now()[:10]:
         return
-    with _lock:
-        kobos = load()
+    def change(kobos):
         for k in kobos:
             if k["id"] == kobo["id"]:
                 k["last_seen"] = _now()
                 if player:
                     k["player"] = player
                 k["_seen_at"] = stamp
-        _save(kobos)
+        return kobos
+    _change(change)
 
 
 HAVE_ITEM = re.compile(r"^(band[A-Za-z0-9_\-]*\.koplugin):(\d+[.\d]*)$")
@@ -136,20 +170,18 @@ def note_plugins(kobo, have, channel=None):
     are no test versions since 17 Dec; an old record's "channel" is dropped.)"""
     if kobo.get("plugins") == have and "channel" not in kobo:
         return
-    with _lock:
-        kobos = load()
+    def change(kobos):
         for k in kobos:
             if k["id"] == kobo["id"]:
                 k["plugins"] = have
                 k.pop("channel", None)
                 k["plugins_at"] = _now()
-        _save(kobos)
+        return kobos
+    _change(change)
 
 
 def remove(kobo_id):
-    with _lock:
-        kobos = [k for k in load() if k["id"] != kobo_id]
-        _save(kobos)
+    _change(lambda kobos: [k for k in kobos if k["id"] != kobo_id])
 
 
 # A "trusted builder": one entry on the Kobos list that the admin lets replace and archive setlists
@@ -243,8 +275,7 @@ def trusted(rec):
 
 def set_trust(kobo_id, days):
     """Let a Kobo replace and archive setlists for `days` days from now, until stopped (TRUST_ALWAYS), or stop (0)."""
-    with _lock:
-        kobos = load()
+    def change(kobos):
         for k in kobos:
             if k["id"] == kobo_id:
                 if k.get("kind") == "web" and days:
@@ -255,13 +286,17 @@ def set_trust(kobo_id, days):
                     k["trusted_always"] = True
                 elif days:
                     k["trusted_until"] = int(time.time() + int(days) * 86400)
-        _save(kobos)
+        return kobos
+    _change(change)
 
 
 def player_name(name):
     """The name as spelled on the site names list, or KoboError. A name renamed lately is still accepted
     (renames.player_alias) for a Kobo that hasn't caught up yet."""
     names = {n.lower(): n for n in site_names()}
+    if not names:                 # Site Settings.xlsx moved or deleted: not "you're not in the band"
+        raise KoboError("The band website can't find its names list just now, so nothing was changed. Tell whoever "
+                        "runs the website.", 503, "not_ready")
     n = names.get(str(name or "").strip().lower())
     if not n:
         alias = renames.player_alias(name)
@@ -300,15 +335,25 @@ def note_renames(rec, done):
         return
     if not rec or done <= int(rec.get("renames_done") or 0):
         return
-    with _lock:
-        kobos = load()
+    last = renames.last_id()
+
+    def change(kobos):
         for k in kobos:
             if k["id"] == rec["id"]:
-                k["renames_done"] = max(int(k.get("renames_done") or 0), min(done, renames.last_id()))
-        _save(kobos)
+                k["renames_done"] = max(int(k.get("renames_done") or 0), min(done, last))
+        return kobos
+    _change(change)
+
+
+def _need_settings(view):
+    """An ensemble whose workbook is missing or can't be read is out of reach, not without parts: devices would
+    delete its music."""
+    if view.settings()["missing"]:
+        raise StoreError(view.settings()["why"])
 
 
 def _allowed_parts(view, player):
+    _need_settings(view)
     return [{"folder": p["folder"], "name": p["name"]} for p in view.settings()["parts"]
             if p.get("all") or player.lower() in {n.lower() for n in p["players"]}]
 
@@ -335,6 +380,10 @@ def _ensemble_for(view, player, only=None, skip=None):
         kept = [p for p in parts if p["folder"] not in skip]
         folders = {p["folder"] for p in kept}
         folders |= {f for p in kept for f in p["include"]}
+        gone = sorted(folders & keepsafe.held(view))
+        if gone:
+            raise StoreError(f"The music in part folder {', '.join(gone)} has gone from the band's Dropbox. This device keeps "
+                             "what it has until the ensemble's lead has looked (Manage music → Things to fix).")
         lib = view.library()["folders"]
         library = {}
         for f in folders:
@@ -395,8 +444,13 @@ def sync_for(player, skip=None, rec=None, done=None):
     (Band Sync Tool 1.2.3+); older Kobos send none and get every allowed part's music listed."""
     player = player_name(player)
     skip = skip if isinstance(skip, dict) else {}
+    try:
+        every = site.load_ensembles(strict=True)
+    except StoreError:
+        raise KoboError("The band website has no ensembles yet, or can't find its list of them. Nothing on this device was "
+                        "changed.", 503, "not_ready")
     # Each ensemble's Dropbox is read side by side (each is a few calls of ~0.25 s).
-    conns = [ens for ens in site.load_ensembles() if ens.get("connected")]
+    conns = [ens for ens in every if ens.get("connected")]
     with ThreadPoolExecutor(max_workers=max(1, min(4, len(conns)))) as pool:
         ensembles = list(pool.map(lambda ens: _ensemble_for(
             EnsembleView(ens), player, skip=[str(f) for f in (skip.get(ens["id"]) or []) if isinstance(f, (str, int))]
@@ -631,12 +685,14 @@ def annotations_push(player, items):
                 for p in _allowed_parts(view, player):
                     allowed.add(p["folder"])
                     allowed |= set(rules.get(p["folder"], []))
-                views[ens_id] = (view, _annotations_for(view), allowed)
-            view, annotations, allowed = views[ens_id]
+                views[ens_id] = (view, _annotations_for(view), allowed, keepsafe.held(view))
+            view, annotations, allowed, gone = views[ens_id]
             if num not in allowed and renames.folder_alias(ens_id, num) in allowed:
                 num = renames.folder_alias(ens_id, num)       # a part folder renumbered lately
             if num not in allowed:
                 raise AnnotationsError("That part isn't set up for you.")
+            if num in gone:                   # its music may come back: the device keeps the change and tries again
+                raise StoreError(f"Part folder {num} is empty just now.")
             filename = _same_contents(view, num, filename, item.get("hash") or item.get("music_hash"))
             record = annotations.save(player, num, filename, item.get("add") or {}, item.get("remove") or [],
                                 item.get("size"), item.get("hash"))

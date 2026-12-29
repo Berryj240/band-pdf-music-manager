@@ -326,6 +326,21 @@ class Cached:
         self._lock = threading.Lock()
         self._lists = {}
         self._reads = {}
+        self._going = []           # reads and listings on their way: [path in lower case, is a listing, still good]
+
+    def _begin(self, key, listing):
+        going = [key.lower(), listing, True]
+        with self._lock:
+            self._going.append(going)
+        return going
+
+    def _end(self, going, kept=None, key=None, value=None):
+        """Keep what was read, unless the file changed (forget) while it was being read: an old copy kept then
+        could be saved back over the change (29 Dec: a device just signed in could be lost that way)."""
+        with self._lock:
+            self._going = [g for g in self._going if g is not going]
+            if kept is not None and going[2]:
+                kept[key] = (time.time(), value)
 
     def __getattr__(self, name):
         return getattr(self.store, name)
@@ -336,9 +351,13 @@ class Cached:
             hit = self._lists.get(key)
             if hit and time.time() - hit[0] < self.seconds:
                 return hit[1]
-        value = self.store.list_files(folder)
-        with self._lock:
-            self._lists[key] = (time.time(), value)
+        going = self._begin(key, True)
+        try:
+            value = self.store.list_files(folder)
+        except BaseException:
+            self._end(going)
+            raise
+        self._end(going, self._lists, key, value)
         return value
 
     def read(self, path, cache=False):
@@ -348,10 +367,15 @@ class Cached:
                 hit = self._reads.get(key)
                 if hit and time.time() - hit[0] < self.seconds:
                     return hit[1]
-        value = self.store.read(path)
-        if cache:
-            with self._lock:
-                self._reads[key] = (time.time(), value)
+        if not cache:
+            return self.store.read(path)
+        going = self._begin(key, False)
+        try:
+            value = self.store.read(path)
+        except BaseException:
+            self._end(going)
+            raise
+        self._end(going, self._reads, key, value)
         return value
 
     def write(self, path, data):
@@ -382,8 +406,13 @@ class Cached:
             if path is None:
                 self._lists.clear()
                 self._reads.clear()
+                for g in self._going:
+                    g[2] = False
                 return
             p = _norm(path).lower()
+            for g in self._going:
+                if p == g[0] or (g[1] and p.startswith(g[0].rstrip("/") + "/")):
+                    g[2] = False
             for k in [k for k in self._lists if p == k.lower() or p.startswith(k.lower().rstrip("/") + "/")]:
                 self._lists.pop(k, None)
             for k in [k for k in self._reads if k.lower() == p]:

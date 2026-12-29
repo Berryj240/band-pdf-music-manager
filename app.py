@@ -22,7 +22,7 @@ from flask import (Flask, abort, flash, jsonify, make_response, redirect, render
                    session, url_for)
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from bmm import CREDIT, accounts, kobo, lockout, site, workbook, youtube
+from bmm import CREDIT, accounts, keepsafe, kobo, lockout, site, workbook, youtube
 from bmm import setup as kobosetup
 from bmm import setlist as Setlist
 from bmm import issues as Issues
@@ -32,7 +32,7 @@ from bmm import logos as Logos
 from bmm import settings_editor as SettingsEditor
 from bmm.build import BuildError, _fetch, build_part
 from bmm.config import config, hash_password as config_hash_password
-from bmm.ensemble import PLANS as PLANS_FOLDER, EnsembleView, site_names
+from bmm.ensemble import PLANS as PLANS_FOLDER, EnsembleView, forget_plans, site_names
 from bmm.annotations import Annotations, AnnotationsError
 from bmm.storage import NotFound, StoreError
 
@@ -773,18 +773,64 @@ def dropbox_callback():
         return _storage_added(ens, token)
     if pending["kind"] == "storage_again":
         return _storage_reconnected(ens, pending["n"], token)
+    try:
+        found = site.check_account(ens, token)
+    except site.StorageProblem as e:
+        return render_template("message.html", title="That's a different Dropbox account", text=str(e)), 409
+    if found["kind"] == "move":
+        state = pysecrets.token_urlsafe(24)
+        with _pending_lock:
+            _pending[state] = {"kind": "move", "ens_id": ens["id"], "token": token, "at": time.time()}
+        return render_template("ensemble_move.html", ens=ens, found=found, state=state)
+    return _connected(ens, token)
+
+
+@app.route("/ensembles/<ens_id>/connect/move", methods=["POST"])
+@manager_only
+def ensemble_move(ens_id):
+    """(29 Dec, John) The lead's yes to moving an ensemble to another Dropbox account (site.check_account found a
+    copy of its folder there)."""
+    ens = site.get_ensemble(ens_id) or abort(404)
+    with _pending_lock:
+        pending = _pending.pop(request.form.get("state", ""), None)
+    if (not pending or pending["kind"] != "move" or pending["ens_id"] != ens_id
+            or time.time() - pending["at"] > 1800):
+        flash("That step had expired, so nothing was changed. Connect with Dropbox again.")
+        return redirect(url_for("storage_page", ens_id=ens_id))
+    return _connected(ens, pending["token"])
+
+
+def _connected(ens, token):
+    """Keep a Dropbox connection that's been checked. Afterwards: what to do next for a new ensemble, the
+    Storage page for one that was connected before."""
+    again = bool(ens.get("connected"))
     account = site.connect_ensemble(ens["id"], token)
-    _ensure_workbook(site.get_ensemble(ens["id"]))
-    return render_template("joined.html", ens=site.get_ensemble(ens["id"]), account=account)
+    forget_plans(ens["id"])
+    ens = site.get_ensemble(ens["id"])
+    _names_memo.pop(ens["id"], None)
+    _fix_memo.pop(ens["id"], None)
+    there = _ensure_workbook(ens, again)
+    if not again:
+        return render_template("joined.html", ens=ens, account=account)
+    if ens.get("extra"):
+        site.write_links(ens)
+    flash(f"{ens.get('label', '')} is connected to {account}'s Dropbox." if there else
+          f"Connected to {account}'s Dropbox, but Ensemble Settings.xlsx isn't in the folder “{ens.get('folder', '')}” there. "
+          "Devices keep the music they have until it's back: see Things to fix.")
+    return redirect(url_for("storage_page", ens_id=ens["id"]))
 
 
-def _ensure_workbook(ens):
-    """A new ensemble's folder: a blank settings workbook and Music/01, unless it already has a workbook
-    (connecting again keeps everything)."""
+def _ensure_workbook(ens, again=False):
+    """A new ensemble's folder: a blank settings workbook and Music/01, unless it already has a workbook.
+    again: it was connected before, so a missing workbook has been moved or deleted, and a blank one in its place
+    would take everyone's parts away: none is made unless the folder is empty and never had music.
+    -> whether there's a workbook now"""
     store = site.ensemble_store(ens)
     try:
         store.read(workbook.ENSEMBLE_FILE)
     except NotFound:
+        if again and (keepsafe.seen(ens["id"]) or store.list_files("/")):
+            return False
         try:
             names = site_names()
         except StoreError:
@@ -792,6 +838,7 @@ def _ensure_workbook(ens):
         data = workbook.ensemble_template(ens.get("label", ""), names=names)
         store.write(workbook.ENSEMBLE_FILE, data)
         store.create_folder("/Music/01")
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -823,9 +870,7 @@ def ensemble_new():
 def _connect(ens):
     """Off to Dropbox to connect (or connect again) an ensemble's folder."""
     if site.local_mode():
-        account = site.connect_ensemble(ens["id"], "")
-        _ensure_workbook(site.get_ensemble(ens["id"]))
-        return render_template("joined.html", ens=site.get_ensemble(ens["id"]), account=account)
+        return _connected(ens, "")
     if not (config.app_key and config.app_secret):
         return render_template("message.html", title="Not ready yet",
                                text="This site's Dropbox app isn't set up yet. Ask the site's admin."), 503
@@ -870,7 +915,13 @@ def storage_page(ens_id):
     ens = site.get_ensemble(ens_id) or abort(404)
     view = EnsembleView(ens)
     lead = accounts.get(ens["lead"]) if ens.get("lead") else None
-    return render_template("storage.html", ens=ens, view=view, lead_account=lead)
+    stor, trouble = [], ""
+    if view.connected:
+        try:
+            stor = view.storage_list()
+        except StoreError as e:          # still show the page: Connect again is on it
+            trouble = str(e)
+    return render_template("storage.html", ens=ens, view=view, lead_account=lead, stor=stor, trouble=trouble)
 
 
 @app.route("/ensembles/<ens_id>/issues/fix", methods=["POST"])

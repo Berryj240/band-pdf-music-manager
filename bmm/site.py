@@ -99,14 +99,22 @@ def music_store(ens):
 # The ensemble list
 # ---------------------------------------------------------------------------
 
-def load_ensembles():
+def load_ensembles(fresh=False, strict=False):
+    """fresh: read it again rather than trust the minute-old copy (always before saving it back).
+    strict: a missing file is a StoreError, not "no ensembles" (devices would delete everything)."""
     store = settings_store()
     if store is None:
         return []
     try:
-        data = json.loads(store.read(ENSEMBLES_FILE, cache=True))
+        data = json.loads(store.read(ENSEMBLES_FILE, cache=not fresh))
     except NotFound:
+        if strict:
+            raise StoreError("The site's list of ensembles (ensembles.json) isn't in its Dropbox folder. If it was "
+                             "there before, put it back from Deleted files on dropbox.com.")
         return []
+    except ValueError:
+        raise StoreError("The site's list of ensembles (ensembles.json) can't be read. Its Version history on "
+                         "dropbox.com has earlier copies.")
     return [e for e in data.get("ensembles", []) if isinstance(e, dict) and e.get("id")]
 
 
@@ -142,8 +150,14 @@ def folder_name(label):
 def add_ensemble(label, lead=""):
     """A new, not-yet-connected ensemble, looked after by a lead account (`lead` = its key; "" =
     the admin's). Its lead connects Dropbox next. Refuses a name already on the site."""
+    from . import kobo
     with _lock:
-        ensembles = load_ensembles()
+        ensembles = load_ensembles(fresh=True)
+        if not ensembles and kobo.load() and not settings_store().exists(ENSEMBLES_FILE):
+            # a new list with only this ensemble in it would make every device delete the others' music
+            raise ValueError("The site's list of ensembles (ensembles.json) has gone from its Dropbox folder, but devices "
+                             "have signed in. Put it back from Deleted files on dropbox.com first. (If this site "
+                             "never had an ensemble, remove its devices on Site admin → Devices.)")
         if any(e.get("label", "").strip().lower() == label.strip().lower() for e in ensembles):
             raise ValueError(f"There's already an ensemble called “{label.strip()}” on this site.")
         base = _slug(label)
@@ -160,7 +174,7 @@ def add_ensemble(label, lead=""):
 
 def update_ensemble(ens_id, **changes):
     with _lock:
-        ensembles = load_ensembles()
+        ensembles = load_ensembles(fresh=True, strict=True)
         for e in ensembles:
             if e["id"] == ens_id:
                 e.update(changes)
@@ -172,10 +186,12 @@ def update_ensemble(ens_id, **changes):
 def remove_ensemble(ens_id):
     """Forget the ensemble and its Dropbox keys. The lead's own folder is untouched."""
     with _lock:
-        ensembles = [e for e in load_ensembles() if e["id"] != ens_id]
+        ensembles = [e for e in load_ensembles(fresh=True, strict=True) if e["id"] != ens_id]
         save_ensembles(ensembles)
         for k in [k for k in _ensemble_stores if k == ens_id or (isinstance(k, tuple) and k[0] == ens_id)]:
             _ensemble_stores.pop(k, None)
+    from . import keepsafe
+    keepsafe.forget(ens_id)
 
 
 # ---------------------------------------------------------------------------
@@ -211,6 +227,55 @@ def exchange_code(app_key, app_secret, code, redirect_uri):
     if not token:
         raise StoreError("Dropbox didn't give a long-lived token. Check the app uses App folder access.")
     return token
+
+
+def check_account(ens, refresh_token):
+    """(29 Dec, John) Which Dropbox someone has just signed in to, before it's kept for an ensemble:
+    {"kind": "first" | "same" | "move", "account", and for a move "new", "old" (folder_contents; old = None when
+    the old account can't be read)}. A different account is only accepted when it already holds a copy of the
+    ensemble's folder ("move": the website asks before switching); else StorageProblem."""
+    if not ens.get("connected"):
+        return {"kind": "first", "account": ""}
+    new = DropboxStore(config.app_key, config.app_secret, refresh_token)
+    acct_id, account = new.account_info()
+    for x in ens.get("extra") or []:
+        if x.get("account_id") == acct_id:
+            raise StorageProblem(f"That's {account}'s Dropbox, which is already this ensemble's storage {x['n']}. "
+                                 "Nothing was changed. Sign out of Dropbox in this browser, then connect again with "
+                                 f"{ens.get('account') or 'the main account'}'s.")
+    known = ens.get("account_id")
+    if not known:                              # connected before account ids were kept
+        try:
+            known = ensemble_store(ens).account_info()[0]
+        except (StoreError, RuntimeError):
+            known = None
+    folder = "/" + (ens.get("folder") or ens["id"])
+    there = Prefixed(new, folder)
+    if known == acct_id:
+        return {"kind": "same", "account": account}
+    if not there.exists("/Ensemble Settings.xlsx"):
+        was = ens.get("account") or "another account"
+        raise StorageProblem(
+            f"You signed in to {account}'s Dropbox, but {ens.get('label', '')}'s music is in {was}'s. Nothing was changed. "
+            f"To connect {was}'s again, sign out of Dropbox in this browser first. To move the ensemble to {account}'s "
+            f"Dropbox for good, copy the whole folder “{folder[1:]}” into the same Apps folder there, then connect again.")
+    try:
+        old = folder_contents(ensemble_store(ens))
+    except (StoreError, RuntimeError):
+        old = None
+    return {"kind": "move", "account": account, "new": folder_contents(there), "old": old}
+
+
+def folder_contents(store):
+    """{music, setlists, annotations}: how many files of each an ensemble's folder holds."""
+    out = {"music": 0, "setlists": 0, "annotations": 0}
+    for e in store.list_files("/"):
+        p = e.path.lower()
+        for key, start, end in (("music", "/music/", ".pdf"), ("setlists", "/plans/", ".json"),
+                                ("annotations", "/annotations/", ".json")):
+            if p.startswith(start) and p.endswith(end) and not p.endswith(".cleared.json"):
+                out[key] += 1
+    return out
 
 
 def connect_ensemble(ens_id, refresh_token):
@@ -253,7 +318,7 @@ def add_storage(ens_id, refresh_token):
         raise StorageProblem(f"That Dropbox account ({account}) already holds this ensemble's music. "
                              "Sign in to a different Dropbox account to add more storage.")
     with _lock:
-        ensembles = load_ensembles()
+        ensembles = load_ensembles(fresh=True, strict=True)
         for e in ensembles:
             if e["id"] == ens_id:
                 n = 1 + max([1] + [x["n"] for x in e.get("extra") or []])
@@ -287,7 +352,7 @@ def reconnect_storage(ens_id, n, refresh_token):
         raise StorageProblem(f"That's a different Dropbox account ({account}) from storage {n}'s "
                              f"({extra[n].get('account', '')}). Sign in to that one to connect it again.")
     with _lock:
-        ensembles = load_ensembles()
+        ensembles = load_ensembles(fresh=True, strict=True)
         for e in ensembles:
             if e["id"] == ens_id:
                 for x in e.get("extra") or []:
@@ -304,7 +369,7 @@ def reconnect_storage(ens_id, n, refresh_token):
 def remove_storage(ens_id, n):
     """Disconnect one extra storage (its Dropbox folder is left as it is)."""
     with _lock:
-        ensembles = load_ensembles()
+        ensembles = load_ensembles(fresh=True, strict=True)
         for e in ensembles:
             if e["id"] == ens_id:
                 e["extra"] = [x for x in e.get("extra") or [] if x["n"] != n]

@@ -126,7 +126,7 @@
       .then(function (r) { if (!r.ok) throw new Error("the website answered " + r.status); return r.arrayBuffer(); })
       .then(function (buf) {
         K.bytes = new Uint8Array(buf);
-        return pdfjsLib.getDocument({ data: K.bytes.slice() }).promise;
+        return pdfjsLib.getDocument({ data: K.bytes.slice(), isEvalSupported: false }).promise;
       })
       .then(function (doc) {
         K.doc = doc; K.n = doc.numPages; K.at = 0; K.cfg = []; K.sizes = []; K.ink = {};
@@ -418,7 +418,7 @@
     $("status").textContent = "";
     window.bmmBusy(fetch(P.api + "file?title=" + encodeURIComponent(P.title) + "&path=" + encodeURIComponent(path), { credentials: "same-origin" })
       .then(function (r) { if (!r.ok) throw new Error("the website answered " + r.status); return r.arrayBuffer(); })
-      .then(function (buf) { T.bytes = new Uint8Array(buf); return pdfjsLib.getDocument({ data: T.bytes.slice() }).promise; })
+      .then(function (buf) { T.bytes = new Uint8Array(buf); return pdfjsLib.getDocument({ data: T.bytes.slice(), isEvalSupported: false }).promise; })
       .then(function (doc) { T.doc = doc; }), "Opening the music…", "Reading " + name + ".")
       .then(function () {
         BmmTilt.open({
@@ -531,7 +531,7 @@
     $("status").textContent = "";
     window.bmmBusy(fetch(P.api + "file?title=" + encodeURIComponent(P.title) + "&path=" + encodeURIComponent(path), { credentials: "same-origin" })
       .then(function (r) { if (!r.ok) throw new Error("the website answered " + r.status); return r.arrayBuffer(); })
-      .then(function (buf) { G.bytes = new Uint8Array(buf); return pdfjsLib.getDocument({ data: G.bytes.slice() }).promise; })
+      .then(function (buf) { G.bytes = new Uint8Array(buf); return pdfjsLib.getDocument({ data: G.bytes.slice(), isEvalSupported: false }).promise; })
       .then(function (doc) {
         G.doc = doc;
         var chain = Promise.resolve();

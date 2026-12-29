@@ -50,6 +50,12 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
   passwords (`bmm/lockout.py`); the device sign-in and setup codes use the same lockout.
 - Devices (Kobos and Web Readers) sign in once with a password or a setup code and get their own key
   (`X-Kobo-Key`, only its hash stored); Site admin → Devices lists and removes them.
+- **Missing never means empty** (29 Dec): devices delete what the website no longer lists, so anything that can't be
+  found or read is answered "can't be reached" (`online: false`, or 503 `not_ready`), never as an empty list. Part folders
+  that had music are remembered (`bmm/keepsafe.py`, `/Music seen.json`); code that deletes music on purpose calls
+  `keepsafe.release`. A Web Reader wipes itself only on `signed_out` (its key is on `kobos.json`'s `removed` list);
+  an unknown key gets `unknown_device`.
+- **Read a shared JSON file afresh before saving it back** (`load(fresh=True)`, `kobo._change`), inside its lock.
 - Each ensemble's `Ensemble Settings.xlsx` (Parts sheet: folder, part name, Allow all, Also include, a column per
   player) and the site's `Site Settings.xlsx` (the names list) are the source of truth; the website edits them too.
 - **Music files are `Piece - NN - Part.pdf`** in `Music/<NN>/` (strict: anything else is listed under Things to fix and
@@ -59,6 +65,8 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
   <part> music yet" pages. Part downloads are put together in the browser from Dropbox, with the website as fallback.
 - Look: one stylesheet `static/style.css`, Atkinson Hyperlegible, plain and calm, one deep green for actions, no
   one-off styles. Text wraps, never cut off; check pages at 1280 and 390 px.
+- Every pdf.js `getDocument` gets `isEvalSupported: false` (pdf.js 3.11 runs code from a crafted PDF without it,
+  CVE-2024-4367). Moving to pdf.js 4+ needs module scripts and a check on the band's oldest iPads.
 - Every `Image.open` on uploaded data gets a `formats=` list (Pillow can hand EPS to Ghostscript).
 - Secrets never go in the repo or in chat; they live in the host's environment variables.
 
@@ -103,6 +111,14 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **29 Dec 2026:** **Devices keep their music when something goes missing** (from a code review; John). Workbook missing or
+  unreadable, a part folder (or all of Music) suddenly empty, `ensembles.json` / `kobos.json` / Site Settings missing:
+  nothing is deleted; Things to fix asks about emptied folders (a player who keeps such a part gets nothing new for that
+  ensemble meanwhile). Reconnecting to another Dropbox account is refused unless it holds a copy of the folder, then
+  asked (`site.check_account`, `ensemble_move`). `storage.Cached` no longer keeps a copy read while the file
+  changed (a device just signed in could be lost). pdf.js eval off. Web Reader 1.20.1: "Sign in again" instead of
+  wiping. No plugin changed. Tested: test client with stand-in Dropboxes, the Kobo's own `bscore.lua` planner, the Web
+  Reader in Chrome. **Not yet with real Dropbox, a real Kobo or an iPad.**
 - **23 Dec 2026:** `stable` moved up to `main` (Web Reader 1.20.0, Kingdoms 1.0.2). README tidied: contents list, sections
   for a Kobo, Android and the Web Reader, Devices wording, credits; `.gitignore` cut to what's needed.
 - **22 Dec 2026:** **Web Reader 1.20.0: Kingdoms, 80s Games and Speech Timer**, so it has every Kobo game and tool. No plugin

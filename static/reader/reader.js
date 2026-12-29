@@ -19,7 +19,7 @@
   "use strict";
   // The Web Reader's version, shown in About. Change it with every change to the Web Reader (reader.js, reader.css,
   // reader.html, sw.js): 1.0.1 a fix, 1.1.0 something new.
-  var VERSION = "1.20.0", VERSION_DATE = "22 Dec 2026";
+  var VERSION = "1.20.1", VERSION_DATE = "29 Dec 2026";
   var W = window.WR || {};
   var app = document.getElementById("app");
   var DATA = "wr-data", MUSIC = "wr-music", SYNC_KEY = "/reader/_data/sync.json";
@@ -66,14 +66,17 @@
       var err = new Error(d.message || ("The band website answered " + r.status + "."));
       err.code = d.code; err.status = r.status; err.data = d;
       if (d.code === "signed_out") { signedOut(); }
+      // (29 Dec) the website doesn't know this device, but nobody removed it: everything here stays and still plays
+      if (d.code === "unknown_device" && !get("again", false)) { put("again", true); if (S.view === "home") showHome(); }
       throw err;
     }
+    if (get("again", false)) put("again", null);
     return d;
   }
 
   async function signedOut() {
     if (window.WRGames) WRGames.stop();
-    ["key", "kobo", "code", "name", "player", "part", "kept", "declined", "chat", "game_pending"].forEach(function (k) { put(k, null); });
+    ["key", "kobo", "code", "name", "player", "part", "kept", "declined", "chat", "game_pending", "again"].forEach(function (k) { put(k, null); });
     await clearAll();
     S.sync = null;
     S.msg = "This Web Reader has been signed out of the band website. Type the band password (or a new setup " +
@@ -443,7 +446,7 @@
       if (!quiet || res.failed || res.got || annNote) { S.msg = note; S.msgKind = res.failed ? "warn" : ""; }
     } catch (e) {
       if (e.code === "unknown_player") { put("player", ""); S.msg = e.message; S.msgKind = "warn"; }
-      else if (e.code !== "signed_out" && !(quiet && e.offline)) {
+      else if (e.code !== "signed_out" && e.code !== "unknown_device" && !(quiet && e.offline)) {
         S.msg = e.offline ? "No signal: using the music already on this device." : "Sync didn't finish: " + e.message;
         S.msgKind = "warn";
       }
@@ -658,6 +661,11 @@
   function msgHtml() {
     return S.msg ? '<div class="note ' + esc(S.msgKind) + '" role="status">' + esc(S.msg) + "</div>" : "";
   }
+  function againHtml() {
+    return get("again", false) ? '<div class="note warn" role="status">The band website doesn\'t recognise this device any more. ' +
+      "Your music and annotations are still here and still work. Sign in again to get new music and send annotations." +
+      '<br><button class="wr-btn" id="h-again" style="margin-top:10px">Sign in again</button></div>' : "";
+  }
   function logoImg(cls) {
     return '<img class="' + cls + '" src="' + esc(W.siteLogo) + '" alt="" onerror="this.remove()">';
   }
@@ -680,8 +688,11 @@
       '<button class="wr-btn go wide" type="submit" id="btn-in">Sign in</button></form>' +
       '<p class="small" style="margin-top:14px"><a href="#" id="swap">' +
       (useCode ? "Use the band password instead" : "Have a setup code from the band website? Use it instead") + "</a></p>" +
+      (get("key", "") ? '<p class="small"><a href="#" id="notnow">Not now: back to my music</a></p>' : "") +
       '<p class="small muted">' + esc(W.credit || "") + "</p></div></div></div>");
     document.getElementById("swap").onclick = function (ev) { ev.preventDefault(); S.msg = ""; showSignIn(!useCode); };
+    var notNow = document.getElementById("notnow");
+    if (notNow) notNow.onclick = function (ev) { ev.preventDefault(); S.msg = ""; showHome(); };
     document.getElementById("f-in").onsubmit = async function (ev) {
       ev.preventDefault();
       var b = document.getElementById("btn-in"), secret = document.getElementById("secret").value;
@@ -703,6 +714,7 @@
     } catch (e) { throw new Error("No signal: the band website can't be reached just now."); }
     var j = await d.json().catch(function () { return {}; });
     if (!d.ok || j.status !== "success") throw new Error(j.message || ("The band website answered " + d.status + "."));
+    put("again", null);
     put("key", j.key); put("kobo", j.kobo); put("code", j.code); put("name", j.name);
     put("names", j.names || []); put("renames_done", j.renames_last || 0);
     if (j.player) put("player", j.player);
@@ -970,13 +982,15 @@
       '<button class="wr-btn" id="h-who"><small>Who are you</small>' + esc(player()) + "</button>" +
       '<button class="wr-btn" id="h-part"><small>Part</small>' + esc(partLabel(p)) + "</button>" +
       '<button class="wr-btn icon" id="h-more" aria-label="More">⋯</button></header>' +
-      '<div class="wr-body"><div class="wr-list" id="h-list">' + msgHtml() + (rows || '<div class="wr-empty">' + empty + "</div>") + "</div>" +
+      '<div class="wr-body"><div class="wr-list" id="h-list">' + againHtml() + msgHtml() + (rows || '<div class="wr-empty">' + empty + "</div>") + "</div>" +
       '<div class="wr-tiles">' +
       '<button class="wr-tile" id="h-cloud"><strong>New cloud setlist</strong><span>Shared with the band (needs a signal)</span></button>' +
       '<button class="wr-tile" id="h-new"><strong>New device setlist</strong><span>Just for you (no signal needed)</span></button>' +
       (window.WRGames ? WRGames.tile() : "") +
       "</div></div>" +
       statusRow() + "</div>");
+    var again = document.getElementById("h-again");
+    if (again) again.onclick = function () { S.msg = ""; showSignIn(); };
     document.getElementById("h-who").onclick = showWho;
     document.getElementById("h-part").onclick = showParts;
     document.getElementById("h-more").onclick = showMore;
@@ -1955,7 +1969,7 @@
       if (f && cache) {
         try {
           var r = await cache.match(f.key);
-          if (r) doc = await pdfjsLib.getDocument({data: new Uint8Array(await r.arrayBuffer())}).promise;
+          if (r) doc = await pdfjsLib.getDocument({data: new Uint8Array(await r.arrayBuffer()), isEvalSupported: false}).promise;
         } catch (err) { doc = null; }
       }
       if (x.missing || !x.file) items.push({t: "missing", piece: x.piece, why: "Not in the " + (part.name || p.name) + " music yet"});
