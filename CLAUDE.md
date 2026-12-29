@@ -111,6 +111,12 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **29 Dec 2026:** **Replacing a part can't lose the music**: `library._swap` moves the old file aside (`.replaced`), puts the
+  new one in, then deletes the old; anything refused is put back, and a replacement cut off half way is offered under
+  Things to fix (`library.interrupted`). **Renaming a player keeps their annotations** when the name ends in a dot, has a
+  `/` or `:`, or only its capitals change (`players._move_annotations` uses `safe_name` and compares as Dropbox does,
+  ignoring capitals); a new name that would share another player's folder is refused. Tested with the test client and a
+  stand-in Dropbox, moves failing at each step. Not yet with real Dropbox.
 - **29 Dec 2026:** a part added from Things to fix went to everyone: the workbook's ready-made x under Allow all wasn't
   cleared (`workbook.add_parts_row`). Now nobody has it until it's ticked, as the page says. Tested with the test client.
 - **29 Dec 2026:** **Devices keep their music when something goes missing** (from a code review; John). Workbook missing or

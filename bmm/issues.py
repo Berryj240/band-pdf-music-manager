@@ -54,6 +54,26 @@ def find(view):
                     "items": [], "fixes": fixes})
 
     if not s["missing"]:
+        from . import library
+        halfway = library.interrupted(view)
+        if halfway:
+            one = len(halfway) == 1
+            items = []
+            for x in halfway:
+                buttons = [{"action": "half_old", "label": "Put the old copy back", "quiet": True,
+                            "confirm": f"Put the old copy of {x['name']} back?"}]
+                if x["new"]:
+                    buttons.append({"action": "half_new", "label": "Use the new copy", "quiet": True,
+                                    "confirm": f"Use the new copy of {x['name']}? If it was cropped or straightened, players' annotations "
+                                               "won't have moved with it: then put the old copy back and do it again instead."})
+                else:
+                    buttons.append({"action": "half_none", "label": "Delete the old copy", "danger": True,
+                                    "confirm": f"Delete the old copy of {x['name']}? Choose this if another file took its place."})
+                items.append({"key": x["path"], "title": x["name"], "files": f"in folder {x['folder']}", "buttons": buttons})
+            out.append({"id": "halfway:" + _short(*[x["path"] for x in halfway]), "group": "halfway", "noun": "file",
+                        "text": f"Replacing {'a music file' if one else f'{len(halfway)} music files'} stopped half way, so "
+                                f"{'it is' if one else 'they are'} missing from setlists. Nothing is lost: choose which copy to keep.",
+                        "items": items, "fixes": []})
         gone = sorted(keepsafe.held(view))
         if gone:
             names = {p["folder"]: p["name"] for p in s["parts"]}
@@ -349,6 +369,17 @@ def fix(view, issue_id, action, form):
     item_actions = {b["action"] for x in issue["items"] if isinstance(x, dict) for b in x["buttons"]}
     if action not in [f["action"] for f in issue["fixes"]] and action not in item_actions:
         raise FixProblem("That fix doesn't apply to this issue.")
+
+    if action in ("half_old", "half_new", "half_none"):
+        from . import library
+        if form.get("file") not in [x["key"] for x in issue["items"]]:
+            raise FixProblem("That file isn't part of this issue any more.")
+        try:
+            x = library.finish_interrupted(view, form.get("file"), action[len("half_"):])
+        except library.LibraryError as e:
+            raise FixProblem(str(e))
+        return {"half_old": f"The old copy of {x['name']} is back.", "half_new": f"The new copy of {x['name']} is in place.",
+                "half_none": f"Deleted the old copy of {x['name']}."}[action]
 
     if action in ("empty_one", "empty_all"):
         folders = issue["folders"] if action == "empty_all" else [f for f in issue["folders"] if f == form.get("file")]

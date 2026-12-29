@@ -467,13 +467,89 @@ def prepare(view, piece_title, items, new_parts=None):
 # Editing a piece: replace some of its files, or add more
 #
 # The new files are uploaded beside the old ones under a temporary name ("<name>.uploading",
-# which nothing reads as music); finish_edit() then deletes the files being replaced and moves
-# the new ones into place, so a failed upload never loses the old music. A file that keeps its
+# which nothing reads as music); finish_edit() then moves the files being replaced aside ("<name>.replaced"),
+# moves the new ones into place and only then deletes the old. If Dropbox refuses part way, everything is put
+# back; if the website itself stops there, Things to fix offers either copy (interrupted()). A file that keeps its
 # name keeps its players' annotations (and Kobos see it has changed); a single file replaced by a
 # single file keeps the old one's name for that reason.
 # ---------------------------------------------------------------------------
 
 UPLOADING = ".uploading"
+REPLACED = ".replaced"
+
+
+def _swap(view, store, gone, new):
+    """One folder's replacement: gone (the piece's files to go) out, new ([{path, upload}]) in. All or nothing:
+    the old music is deleted last, and put back if anything fails (then StoreError)."""
+    aside, placed = [], []
+    try:
+        for f in gone:
+            s = _store(view, f["storage"])
+            if _exists(s, f["path"] + REPLACED):
+                s.delete(f["path"] + REPLACED)       # left from an earlier replacement that did finish
+            aside.append((s, f["path"]))
+            s.move(f["path"], f["path"] + REPLACED)
+        for x in new:
+            placed.append(x)
+            store.move(x["upload"], x["path"])
+    except StoreError:
+        # a move that failed may still have happened (the answer got lost), so each is checked, not assumed
+        for x in placed:
+            _put_back(store, x["path"], x["upload"])
+        for s, path in aside:
+            _put_back(s, path + REPLACED, path)
+        _forget(view)
+        raise
+    for s, path in aside:
+        try:
+            s.delete(path + REPLACED)
+        except StoreError:
+            pass                                     # the new music is in place: only space is wasted
+
+
+def _put_back(store, now, before):
+    try:
+        if store.exists(now) and not store.exists(before):
+            store.move(now, before)
+    except StoreError:
+        pass                                         # still there under the other name: interrupted() finds it
+
+
+def interrupted(view):
+    """Replacements that stopped half way: the old copy is still aside and no music has its name.
+    [{path (as music), folder, name, storage, new (the new copy is there too)}]"""
+    every = {}
+    for e in view.music.list_files(MUSIC):
+        every[(getattr(e, "storage", 1), e.path.lower())] = e
+    out = []
+    for (n, low), e in sorted(every.items()):
+        if not low.endswith(".pdf" + REPLACED):
+            continue
+        path = e.path[: -len(REPLACED)]
+        if any((k, path.lower()) in every for k, _s in view.music.stores):
+            continue
+        out.append({"path": path, "folder": path.split("/")[2], "name": path.rsplit("/", 1)[-1], "storage": n,
+                    "new": (n, path.lower() + UPLOADING) in every})
+    return out
+
+
+def finish_interrupted(view, path, keep):
+    """Settle one of interrupted(): keep = "old", "new", or "none" (the old copy isn't wanted: a file of another
+    name took its place)."""
+    x = next((x for x in interrupted(view) if x["path"].lower() == str(path).lower()), None)
+    if x is None or (keep == "new" and not x["new"]):
+        raise LibraryError("That file has been sorted out already.")
+    store = _store(view, x["storage"])
+    if keep == "old":
+        store.move(x["path"] + REPLACED, x["path"])
+        if x["new"]:
+            store.delete(x["path"] + UPLOADING)
+    else:
+        if keep == "new":
+            store.move(x["path"] + UPLOADING, x["path"])
+        store.delete(x["path"] + REPLACED)
+    _forget(view)
+    return x
 
 
 def _piece_storage(view, piece):
@@ -545,7 +621,11 @@ def prepare_edit(view, piece_title, items, replace=None, new_parts=None):
         view.store.write(workbook.ENSEMBLE_FILE, data)
         view._settings = view._library = None
     store = _store(view, n)
+    halfway = {x["path"].lower() for x in interrupted(view)}
     for f in plan:
+        if f["path"].lower() in halfway:
+            raise LibraryError(f"An earlier replacement of {f['name']} stopped half way. Choose which copy to keep under "
+                               "Things to fix, then try again.")
         if _exists(store, f["upload_path"]):
             store.delete(f["upload_path"])        # left from an earlier try
         f["url"] = store.upload_link(f["upload_path"])
@@ -586,13 +666,14 @@ def finish_edit(view, piece_title, storage, files, replace, shift=None):
                     store.delete(x["upload"])
             kept.append(folder)
             continue
-        for f in gone:
-            if f["folder"] == folder:
+        out = [f for f in gone if f["folder"] == folder]
+        if new:
+            _swap(view, store, out, new)
+        else:
+            for f in out:
                 _store(view, f["storage"]).delete(f["path"])
-                removed.append(f["name"])
-        for x in new:
-            store.move(x["upload"], x["path"])
-            saved.append(x["name"])
+        removed += [f["name"] for f in out]
+        saved += [x["name"] for x in new]
     _forget(view)
     if removed:
         keepsafe.release(view, {f["folder"] for f in gone if f["folder"] not in kept})

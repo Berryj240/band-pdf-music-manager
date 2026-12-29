@@ -10,7 +10,7 @@ an old name still being passed to Kobos) is refused: two people can't be merged 
 import json
 
 from . import renames, site, workbook
-from .ensemble import ANNOTATIONS, EnsembleView, site_names
+from .ensemble import ANNOTATIONS, EnsembleView, safe_name, site_names
 from .storage import NotFound, StoreError
 
 
@@ -31,30 +31,37 @@ def check(old, new):
         raise RenameError("That's the name they have already.")
     if new.lower() in names and new.lower() != old.lower():
         raise RenameError(f"{names[new.lower()]} is already on the names list. Choose another name.")
+    same = next((n for low, n in names.items() if low != old.lower() and safe_name(n).lower() == safe_name(new).lower()), None)
+    if same:                                  # "John S" and "John S.": Dropbox would keep them in one folder
+        raise RenameError(f"{new} is too like {same}: their annotations would be mixed up. Choose another name.")
     if new.lower() in renames.taken_names():
         raise RenameError(f"{new} was renamed lately and Kobos are still being told; choose another name for now.")
     return old, new
 
 
 def _move_annotations(view, old, new):
-    """/Annotations/<old>/… → /Annotations/<new>/…, each record's player too. Returns how many."""
+    """/Annotations/<old>/… → /Annotations/<new>/…, each record's player too. Returns how many. The folders are the
+    names made safe for Dropbox (safe_name: "John S." is in "John S"), which takes no notice of capitals."""
+    others = {n.lower() for n in site_names()} - {old.lower(), new.lower()}
     n = 0
     prefix = f"{ANNOTATIONS}/"
     emptied = set()
     for e in view.store.list_files(ANNOTATIONS):
         rel = e.path[len(prefix):]
         bits = rel.split("/")
-        if len(bits) != 3 or bits[0].lower() != old.lower():
+        if len(bits) != 3 or bits[0].lower() != safe_name(old).lower():
             continue
         try:
             record = json.loads(view.store.read(e.path))
         except (NotFound, ValueError):
             continue
         if isinstance(record, dict):
+            if str(record.get("player") or "").lower() in others:
+                continue            # another player's, in the same folder (their names differ only by a dot, say)
             record["player"] = new
-        view.store.write(f"{ANNOTATIONS}/{new}/{bits[1]}/{bits[2]}",
-                         json.dumps(record, ensure_ascii=False, separators=(",", ":")))
-        if bits[0] != new:          # (a change of capitals only writes over the same file)
+        dst = f"{ANNOTATIONS}/{safe_name(new)}/{bits[1]}/{bits[2]}"
+        view.store.write(dst, json.dumps(record, ensure_ascii=False, separators=(",", ":")))
+        if dst.lower() != e.path.lower():      # else it's the same file to Dropbox: deleting it would lose it
             view.store.delete(e.path)
             emptied.add(f"{ANNOTATIONS}/{bits[0]}")
         n += 1

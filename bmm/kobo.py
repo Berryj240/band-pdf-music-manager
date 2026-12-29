@@ -613,7 +613,7 @@ def annotations_pull(player, cursor=""):
             continue
         mine = []
         for e in entries:
-            rest = e.path[len(base):] if e.path.startswith(base) else None
+            rest = e.path[len(base):] if e.path.lower().startswith(base.lower()) else None
             if not rest or rest.count("/") != 1 or not rest.endswith(".json") or rest.endswith(".cleared.json"):
                 continue
             mine.append(((e.modified or ""), e.path, rest))
