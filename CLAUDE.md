@@ -111,6 +111,12 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **29 Dec 2026:** **Two people editing one setlist**: the builder's page carries the setlist as it was when opened
+  (`setlist.contents` / `mark`); a save that finds it changed isn't made, says what changed, and offers **Save mine anyway**
+  (John), Look at theirs, or another title (`app._setlist_clash`). Archiving and playlist updates don't count. Trusted
+  Kobos aren't checked. Tested in Chrome at phone size. **pypdf 6.17 → 7.4.2** (published weaknesses): it only changes a page
+  already in a PdfWriter, so annotations go on after `add_page`. 97 pages (parts, pieces, annotations, turned and cropped
+  pages, the guide) drawn by both versions: no difference.
 - **29 Dec 2026:** **An interrupted piece rename can be finished**: the plan is kept in the ensemble's record (`ens["renaming"]`)
   until every step is done (`library.finish_rename`, each step safe to repeat); Things to fix offers to finish it, and devices
   leave the ensemble as it is meanwhile (`kobo._changing`). **Editing the names list** asks "same person?" when a name goes

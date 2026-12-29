@@ -32,7 +32,7 @@ from bmm import logos as Logos
 from bmm import settings_editor as SettingsEditor
 from bmm.build import BuildError, _fetch, build_part
 from bmm.config import config, hash_password as config_hash_password
-from bmm.ensemble import PLANS as PLANS_FOLDER, EnsembleView, forget_plans, site_names
+from bmm.ensemble import PLANS as PLANS_FOLDER, EnsembleView, forget_plans, safe_name, site_names
 from bmm.annotations import Annotations, AnnotationsError
 from bmm.storage import NotFound, StoreError
 
@@ -1118,9 +1118,35 @@ def _youtube_playlist(view, title, pieces, choice):
         return None, ("" if quiet else f"The YouTube playlist wasn't updated: {e}")
 
 
+def _setlist_base(title):
+    """The setlist as the builder's page had it when opened, if it's the one being saved; else None."""
+    same = lambda t: safe_name(t).lower()
+    if not request.form.get("editing") or same(request.form["editing"]) != same(title):
+        return None
+    try:
+        base = json.loads(request.form.get("base") or "null")
+    except ValueError:
+        base = None
+    return base if isinstance(base, dict) else None
+
+
+def _setlist_clash(title, old):
+    """(29 Dec, John) Would saving undo someone else's work? Yes when the setlist on the site isn't the one this page
+    was opened with, unless they've been shown that version and chose Save mine anyway, or were asked "replace
+    it?" about one that was there already and hasn't been saved since."""
+    if request.form.get("replace") == Setlist.mark(old):
+        return False
+    base = _setlist_base(title)
+    if base is not None:
+        return Setlist.mark(base) != Setlist.mark(old)
+    knew = request.form.get("knew", "").strip().lower() == title.lower()
+    return not (knew and str(old.get("updated") or "") <= request.form.get("opened", ""))
+
+
 @app.route("/ensembles/<ens_id>/builder", methods=["GET", "POST"])
 def builder(ens_id):
     view = _view(ens_id)
+    clash = None
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         try:
@@ -1141,6 +1167,11 @@ def builder(ens_id):
         elif old is not None and not can_change_plan(view, old):
             flash(f"There's already a setlist called “{old.get('title', title)}”. Only its ensemble's lead can "
                   "replace it, so give yours another title (for example with V2 on the end).")
+        elif old is not None and _setlist_clash(title, old):
+            clash = {"title": old.get("title", title), "mark": Setlist.mark(old),
+                     "pieces": sum(1 for p in old.get("pieces") or [] if not Setlist.is_divider(p))}
+            base = _setlist_base(title)
+            clash["changes"] = Setlist.changes(base, old) if base is not None else None
         else:
             # YouTube playlist: only the lead and admin see the tick box; anyone else's save keeps the
             # setlist's choice.
@@ -1189,7 +1220,12 @@ def builder(ens_id):
     all_plans = view.plans()
     existing = [p["title"] for p in all_plans]
     editing = request.form.get("editing") or request.args.get("plan") or ""
+    # the setlist as it was when this page was first opened, and when that was (kept through a refused save)
+    base = request.form.get("base", "") if request.method == "POST" else \
+        json.dumps(Setlist.contents(plan)) if plan.get("created") else ""
+    opened = request.form.get("opened", "") if request.method == "POST" else time.strftime("%Y-%m-%dT%H:%M:%S")
     return render_template("builder.html", mode="setlist", view=view, plan=plan, library=library, existing=existing,
+                           base=base, opened=opened, clash=clash,
                            editing=editing, all_plans=all_plans, filters=view.filters(), divider=Setlist.DIVIDER,
                            yt=youtube.status() if can_manage(view.ens) and any(v.get("link") for v in videos.values()) else None,
                            logos=Logos.list_logos(),

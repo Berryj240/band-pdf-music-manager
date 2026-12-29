@@ -390,7 +390,8 @@ def _shown_to_page(page):
 
 
 def add_annotations(page, ops):
-    """Draw annotations (the ops of one page) onto a pypdf page."""
+    """Draw annotations (the ops of one page) onto a pypdf page that's already in a PdfWriter (what add_page
+    returned): pypdf 7 won't change a page still in the file it was read from."""
     if not ops:
         return
     tr, (w, h) = _shown_to_page(page)
@@ -542,14 +543,14 @@ def build_part(store, plan, folder, videos=None, annotations=None):
             records[i] = ((annotations(f.get("folder") or folder, f["file"]) if annotations else None) or {}).get("pages") or {}
         pg = readers[i].pages[j]
         ops = records[i].get(str(j + 1))
+        pg = writer.add_page(pg)
         if isinstance(ops, list) and ops:
             add_annotations(pg, ops)
-        writer.add_page(pg)
 
     for page, rect, target in L["links"]:
         writer.add_annotation(page_number=page, annotation=Link(rect=RectangleObject(rect), target_page_index=target))
     for label, page in L["outline"]:
-        writer.add_outline_item(label, page)
+        writer.add_outline_item(title=label, page_number=page)
     writer.add_metadata({"/Title": L["title"], "/Producer": "Band Music Manager"})
 
     buf = io.BytesIO()

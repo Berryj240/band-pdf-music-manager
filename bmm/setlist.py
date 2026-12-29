@@ -20,6 +20,8 @@ Filters ("packs")
     Choosing filters in the builder shows only their pieces (and their dividers, ready to add).
 """
 
+import hashlib
+import json
 import re
 
 DIVIDER = "@divider:"
@@ -56,6 +58,49 @@ def divider_name(entry):
 def make_divider(name):
     name = " ".join(str(name or "").split())[:80]
     return DIVIDER + name if name else ""
+
+
+# Two people changing one setlist (29 Dec 2026, John): the builder's page carries the setlist as it was when
+# opened; a save that finds it changed since shows what changed and asks (app.builder).
+
+def contents(plan):
+    """What someone sets in the builder, to tell whether a setlist has changed: not its status (archiving), its
+    playlist's address or its times."""
+    plan = plan if isinstance(plan, dict) else {}
+    pieces = [" ".join(p.split()) for p in plan.get("pieces") or [] if isinstance(p, str)]
+    return {"pieces": pieces, "include_title": bool(plan.get("include_title")),
+            "include_index": bool(plan.get("include_index")), "youtube": bool(plan.get("youtube")),
+            "logo": str(plan.get("logo") or "")}
+
+
+def mark(plan):
+    """A short fingerprint of contents()."""
+    return hashlib.sha256(json.dumps(contents(plan), sort_keys=True).encode("utf-8")).hexdigest()[:16]
+
+
+def changes(before, now):
+    """What was changed from one version of a setlist to the next, in words: ["Added: Slaidburn", ...]."""
+    a, b = contents(before), contents(now)
+    name = lambda p: f"{divider_name(p)} (divider)" if is_divider(p) else p
+    gone, came = list(a["pieces"]), []
+    for p in b["pieces"]:
+        if p in gone:
+            gone.remove(p)
+        else:
+            came.append(p)
+    out = []
+    if came:
+        out.append("Added: " + ", ".join(map(name, came)))
+    if gone:
+        out.append("Removed: " + ", ".join(map(name, gone)))
+    if [p for p in a["pieces"] if p in b["pieces"]] != [p for p in b["pieces"] if p in a["pieces"]]:
+        out.append("The order")
+    for key, label in (("include_title", "Title page"), ("include_index", "Index page"), ("youtube", "YouTube playlist")):
+        if a[key] != b[key]:
+            out.append(f"{label} turned {'on' if b[key] else 'off'}")
+    if a["logo"] != b["logo"]:
+        out.append(f"Logo: {b['logo'] or 'none'}")
+    return out
 
 
 def _strip_pdf(s):

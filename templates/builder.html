@@ -25,10 +25,25 @@
 </form>
 {% endif %}
 {% else %}
-<h1>{{ 'Edit setlist' if plan.created else 'New setlist' }}</h1>
+<h1>{{ 'Edit setlist' if plan.created or editing else 'New setlist' }}</h1>
+{% if clash %}
+<div class="note warn" role="alert">
+  {% if clash.changes is not none %}
+  <p><b>Someone else has changed “{{ clash.title }}” since you opened it, so yours isn't saved yet.</b> What they changed:</p>
+  <ul>{% for c in clash.changes %}<li>{{ c }}</li>{% endfor %}</ul>
+  {% else %}
+  <p><b>There's already a setlist called “{{ clash.title }}” ({{ clash.pieces }} piece{{ '' if clash.pieces == 1 else 's' }}), so yours isn't saved yet.</b></p>
+  {% endif %}
+  <p>Yours is below, just as you left it. Save it anyway, which replaces theirs, or give yours another title and choose Save setlist.</p>
+  <div class="actions">
+    <button class="danger small" type="button" id="save-anyway" data-mark="{{ clash.mark }}">Save mine anyway</button>
+    <a class="button quiet small" href="{{ url_for('plan_page', ens_id=view.id, title=clash.title) }}" target="_blank" rel="noopener">Look at theirs</a>
+  </div>
+</div>
+{% endif %}
 <p class="lead">Add pieces from the library, put them in order and save. Kobos build their parts from the saved setlist.</p>
 {% if plan.from %}<div class="note">Started from “{{ plan.from }}”. Give it a new title; the original isn't changed.</div>{% endif %}
-{% if not plan.created and all_plans %}
+{% if not plan.created and not editing and all_plans %}
 <form method="get" class="actions">
   <label for="from" class="sr">Start from</label>
   <select id="from" name="from">
@@ -114,6 +129,12 @@
   {% endif %}
   <input type="hidden" name="pieces" id="pieces">
   <input type="hidden" name="editing" value="{{ editing }}">
+  {% if not F %}
+  <input type="hidden" name="base" value="{{ base }}">
+  <input type="hidden" name="opened" value="{{ opened }}">
+  <input type="hidden" name="knew" id="knew">
+  <input type="hidden" name="replace" id="replace">
+  {% endif %}
   <div class="actions"><button type="submit">{{ 'Save filter' if F else 'Save setlist' }}</button>{% if F %}<a class="button quiet" href="{{ url_for('filters_page', ens_id=view.id) }}">Cancel</a>{% endif %}</div>
 </form>
 {% endblock %}
@@ -250,13 +271,22 @@
       e.preventDefault();
       return;
     }
-    if (existing.indexOf(t) >= 0 && t !== editing &&
-        !confirm("There's already a {{ 'filter' if F else 'setlist' }} called \u201c" + title + "\u201d. Do you really want to replace it?")) {
+    var rep = document.getElementById("replace"), anyway = !!(rep && rep.value);   // they've just been shown it
+    var there = existing.indexOf(t) >= 0 && t !== editing && !anyway;
+    if (there && !confirm("There's already a {{ 'filter' if F else 'setlist' }} called \u201c" + title + "\u201d. Do you really want to replace it?")) {
       e.preventDefault();
       return;
     }
+    if (document.getElementById("knew")) document.getElementById("knew").value = there ? title : "";
     document.getElementById("pieces").value = JSON.stringify(setlist);
   });
+  // Not a submit button itself: Enter in the title box presses a form's first one
+  var sure = document.getElementById("save-anyway");
+  if (sure) sure.onclick = function () {
+    document.getElementById("replace").value = sure.getAttribute("data-mark");
+    document.getElementById("plan-form").requestSubmit();
+    document.getElementById("replace").value = "";
+  };
   draw();
 })();
 </script>

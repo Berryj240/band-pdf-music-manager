@@ -1165,11 +1165,11 @@ def piece_pdf(view, title, with_annotations=False):
             pages = (rec or {}).get("pages") or {}
             for j, pg in enumerate(reader.pages):
                 ops = pages.get(str(j + 1))
+                pg = writer.add_page(pg)
                 if isinstance(ops, list) and ops:
                     build.add_annotations(pg, ops)
-                writer.add_page(pg)
             if len(writer.pages) > start:
-                writer.add_outline_item(text, start)
+                writer.add_outline_item(title=text, page_number=start)
     if not writer.pages:
         raise LibraryError("The piece has no pages to put in a PDF.")
     writer.add_metadata({"/Title": piece["title"], "/Producer": "Band Music Manager"})
