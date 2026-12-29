@@ -111,6 +111,8 @@ Sheet music, setlists and annotations for a band (brass bands first), for e-read
 
 Add a line here for each change (newest first), and keep the list short: move old lines out once they no longer help.
 
+- **29 Dec 2026:** a part added from Things to fix went to everyone: the workbook's ready-made x under Allow all wasn't
+  cleared (`workbook.add_parts_row`). Now nobody has it until it's ticked, as the page says. Tested with the test client.
 - **29 Dec 2026:** **Devices keep their music when something goes missing** (from a code review; John). Workbook missing or
   unreadable, a part folder (or all of Music) suddenly empty, `ensembles.json` / `kobos.json` / Site Settings missing:
   nothing is deleted; Things to fix asks about emptied folders (a player who keeps such a part gets nothing new for that

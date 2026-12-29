@@ -493,7 +493,8 @@ def add_parts_row(data, folder, name, allow_all=False):
         ws.cell(row=1, column=last_head + 1, value=ALLOW_ALL)
         cols = [last_head + 1]
     for col in cols:
-        ws.cell(row=row, column=col, value="x" if allow_all else None)
+        # set on the cell itself: ws.cell(..., value=None) leaves what's there (openpyxl), so the ready x stayed
+        ws.cell(row=row, column=col).value = "x" if allow_all else None
     return _save(wb)
 
 
